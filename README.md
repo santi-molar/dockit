@@ -1,0 +1,74 @@
+# Dockit
+
+<img src="marca/logo.png" alt="dockit" width="206">
+
+**Español** · [English](README.en.md)
+
+Convertí una tablet o un celular viejo en un tablero de tu PC con Windows. Gratis y de código abierto.
+
+![Inicio de Dockit en una tablet: accesos, clima, estado de la PC y reproductor](capturas/es/inicio.png)
+
+## Qué hace
+
+- **Música:** maneja lo que suene en la PC, en cualquier app, y muestra la letra al ritmo de la canción.
+- **Mezclador:** el volumen de cada programa por separado.
+- **Estado de la PC:** uso de la CPU, la GPU y la RAM y, si instalás esa parte, las temperaturas. También la apaga y activa el Modo juego.
+- **Accesos:** abre programas, sitios y atajos de teclado de la PC.
+- **Avisos:** muestra las notificaciones de Windows.
+- **Widgets:** clima, pomodoro, Spotify y Claude Code (te avisa cuando un chat terminó o te está esperando). Elegís cuáles van y dónde, por separado para la tablet y para el celular: puede ser una pantalla entera de accesos.
+
+Todo se configura en la PC. El dispositivo solo muestra y controla, así que alcanza con uno viejo.
+
+| | |
+|---|---|
+| ![Inicio con los widgets de Spotify, pomodoro, Claude y PC](capturas/es/widgets.png) | ![Letra sincronizada](capturas/es/letra.png) |
+| ![Pantalla de Spotify con playlists](capturas/es/spotify.png) | ![Organizar Inicio desde la PC](capturas/es/pc.png) |
+
+*Las capturas usan canciones, playlists y chats inventados.*
+
+## Qué necesitás
+
+- Una PC con Windows 10 (versión 1903 o posterior) u 11, de 64 bits.
+- Una tablet o un celular con Chrome 84 o posterior. La app de Dockit para el dispositivo es opcional y pide Android 6 o posterior.
+- Un cable USB, o que los dos estén en la misma red WiFi.
+
+## Instalación
+
+1. Bajá `Dockit-Setup` de la [página de versiones](https://github.com/santi-molar/dockit/releases/latest) y abrilo. No pide administrador, salvo que elijas instalar la lectura de temperaturas.
+2. El instalador no está firmado, así que Windows puede mostrar «Windows protegió su PC». Para seguir, elegí **Más información** y después **Ejecutar de todas formas**. Hacelo solo si lo bajaste de esta página.
+3. En la ventana de Dockit, entrá a **Dispositivos** y seguí los pasos para conectar el tuyo por cable o por WiFi.
+
+## Conexiones opcionales
+
+| Conexión | Qué agrega | Qué pide |
+|---|---|---|
+| **Spotify** | Búsqueda, playlists, cola y dispositivos | Crear una app gratis en el panel de desarrolladores de Spotify. La cuenta dueña de esa app necesita Premium |
+| **Made For You** (experimental) | Descubrimiento semanal y mixes diarios | Autorizarlo aparte. **Usa una API privada de Spotify, va contra sus condiciones y puede dejar de andar** |
+| **Discord** | Micrófono, ensordecer, salir del canal y soundboard | Crear una app gratis en el portal de desarrolladores de Discord |
+
+Las tres vienen apagadas. Se conectan en **Conexiones**, en la ventana de la PC, que explica cada paso.
+
+## Privacidad
+
+Dockit no tiene servidores propios ni junta estadísticas. Tus datos quedan en tu PC, en `%APPDATA%\Dockit`. Por WiFi, los dispositivos se vinculan con un código y la conexión va cifrada.
+
+Se conecta a internet solo para esto:
+
+- **Open-Meteo:** el clima y el buscador de ciudades.
+- **LRCLIB:** la letra. Recibe el título, el artista, el álbum y la duración de la canción.
+- **GitHub:** al iniciar y una vez por día, para ver si hay una versión nueva, y para bajarla si la instalás. Se puede pausar en General.
+- **Los sitios que agregues como accesos:** para bajar sus íconos.
+- **Spotify y Discord:** solo si los conectás.
+- **Microsoft:** durante la instalación, solo si a Windows le falta WebView2.
+
+El widget de Claude Code lee en tu PC el nombre, la carpeta y el estado de los chats abiertos. Mientras está puesto, los dispositivos vinculados pueden ver esos datos.
+
+## Desarrollo
+
+Cómo correrlo desde el código, probarlo y armar el instalador: [DESARROLLO.md](DESARROLLO.md).
+
+## Licencia
+
+GPL-3.0: ver [LICENSE](LICENSE). Los programas, bibliotecas e íconos de terceros están en [TERCEROS.md](TERCEROS.md).
+
+Dockit es un proyecto independiente. No está afiliado a Anthropic, Discord, Microsoft ni Spotify, y ninguna de esas empresas lo respalda. Sus nombres y logos son de cada una. La mascota del widget de Claude es de Anthropic.

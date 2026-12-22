@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dockit Launcher: muestra Dockit a pantalla completa, por cable o por WiFi. Es una app común; si se elige en Ajustes de
+     Dockit, también la pantalla de inicio. Nada de interfaz nativa (GUIA-ESTILO.md §11).
+     El paquete de acá es el del código: el ID con el que se instala lo pone compilar.ps1 (producto.json, idAndroid). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="app.dockit.launcher"
+    android:versionCode="6"
+    android:versionName="1.5">
+
+    <!-- Android 15 en adelante no instala apps hechas para una versión anterior a la 24. -->
+    <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34" />
+
+    <!-- Lista de apps del equipo (reloj presionado). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Por WiFi: usar siempre la red de la casa y que no se duerma mientras se ve Dockit. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <application
+        android:label="Dockit"
+        android:icon="@drawable/icono"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="true"
+        android:hardwareAccelerated="true"
+        android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+
+        <activity
+            android:name=".Principal"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:clearTaskOnLaunch="true"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|keyboard|keyboardHidden|navigation|smallestScreenSize|screenLayout|uiMode"
+            android:windowSoftInputMode="adjustNothing">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- Pantalla de inicio: apagada de fábrica. La prende y la apaga Principal.usarInicio. -->
+        <activity-alias
+            android:name="app.dockit.launcher.Inicio"
+            android:targetActivity="app.dockit.launcher.Principal"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+    </application>
+</manifest>

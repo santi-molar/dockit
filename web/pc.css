@@ -1,0 +1,284 @@
+/* Accesos rápidos desde la PC (/pc). Mismos tokens que la tablet, pero para el navegador de la PC, con mouse y teclado. */
+* { box-sizing: border-box; }
+html { height: 100%; }
+body { display: flex; gap: 12px; height: 100%; max-width: 2000px; margin: 0 auto; padding: 21px 22px; background: var(--bg); color: var(--text); font: 400 15px/1.4 Inter, sans-serif; }
+button, input { border: 0; background: none; color: inherit; font: inherit; }
+button { cursor: pointer; }
+button:disabled, button[aria-disabled="true"] { opacity: .4; cursor: default; }
+svg, img { display: block; }
+::selection { background: var(--primary-container); color: var(--on-primary-container); }
+/* Barras de desplazamiento: una pastilla fina sobre el fondo, sin flechas ni pista. */
+::-webkit-scrollbar { width: 14px; height: 14px; }
+::-webkit-scrollbar-thumb { min-height: 48px; border: 4px solid transparent; border-radius: 7px; background: var(--outline) content-box; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--outline-2); }
+::-webkit-scrollbar-thumb:active { background-color: var(--primary); }
+::-webkit-scrollbar-corner { background: transparent; }
+main::-webkit-scrollbar-track { margin: 26px 0; }   /* no pisa las esquinas redondeadas */
+dialog::-webkit-scrollbar-track { margin: 30px 0; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+
+/* Secciones (pc-nav.js): las medidas de las categorías de Ajustes, frame 09. */
+nav { flex: none; width: 300px; overflow-y: auto; }
+/* El logo (docs/marca): símbolo y nombre en Outfit, que solo se usa acá. */
+@font-face { font-family: Outfit; font-weight: 600; font-display: block; src: url(assets/fuentes/outfit-latin.woff2) format("woff2"); }
+h1 { display: flex; align-items: center; gap: 10px; margin: 0; padding: 14px 8px 22px; font: 600 40px/43px Outfit, Inter, sans-serif; letter-spacing: -1px; }
+.cat { display: flex; align-items: center; gap: 16px; width: 100%; height: 76px; margin-bottom: 4px; padding: 0 18px; border-radius: 38px; text-align: left; }
+.cat:hover { background: var(--surface); }
+.cat[aria-current="page"] { background: var(--surface-elegida); }
+.cat:focus-visible { outline-offset: -3px; }
+.cat-ico { display: flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; border-radius: 22px; }
+.cat-tx { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cat-tx span:first-child { font-size: 17px; font-weight: 500; }
+.cat-tx span:last-child { color: var(--text-3); font-size: 14px; }
+main { flex: 1; min-width: 0; padding: 30px 18px 30px 32px; scrollbar-gutter: stable; border-radius: var(--r-tarjeta); background: var(--surface); overflow-y: auto; }
+#titulo { margin: 6px 0 18px; font-size: 40px; font-weight: 400; line-height: normal; }
+/* Una sección por vez. data-s puede nombrar varias (el aviso de que no se pudo leer la configuración). */
+body[data-seccion="dispositivos"] main > [data-s]:not([data-s~="dispositivos"]),
+body[data-seccion="accesos"] main > [data-s]:not([data-s~="accesos"]),
+body[data-seccion="personalizacion"] main > [data-s]:not([data-s~="personalizacion"]),
+body[data-seccion="conexiones"] main > [data-s]:not([data-s~="conexiones"]),
+body[data-seccion="general"] main > [data-s]:not([data-s~="general"]),
+body[data-seccion="dispositivos"] #config > *, body[data-seccion="accesos"] #config > *,
+body[data-seccion="personalizacion"] #config > :not([data-s~="personalizacion"]),
+body[data-seccion="conexiones"] #config > :not([data-s~="conexiones"]),
+body[data-seccion="general"] #config > :not([data-s~="general"]) { display: none; }
+h2 { margin: 0 0 18px; font-size: 24px; font-weight: 600; }   /* título de un diálogo */
+h3 { margin: 24px 0 10px; color: var(--primary); font-size: 14px; font-weight: 600; }
+#estado { display: flex; align-items: center; gap: 8px; margin: 0 0 18px; color: var(--text-3); }
+#estado i { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); }
+#estado.bien i { background: var(--success); }
+#estado.mal i { background: var(--danger); }
+.columnas { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 32px; align-items: start; }
+.nota { margin: 16px 0 0; color: var(--text-3); font-size: 14px; }
+
+/* Grilla: 16 lugares, en orden (una fila más si hay guardados de más) */
+#grilla { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 112px; justify-items: center; align-items: center; }
+.acceso { position: relative; padding: 6px; border-radius: 28px; touch-action: none; user-select: none; }
+.acceso:hover { background: var(--surface-2); }
+.acceso[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--primary); }
+.acceso.destino { background: var(--primary-container); }
+.acceso.llevando { z-index: 2; pointer-events: none; }
+.cuadro { display: flex; align-items: center; justify-content: center; flex: none; width: 77px; height: 77px; border-radius: 21px; overflow: hidden; color: #fff; font-size: 32px; font-weight: 600; }
+.cuadro img { width: 53px; height: 53px; object-fit: contain; pointer-events: none; }
+.cuadro.propio img { width: 77px; height: 77px; object-fit: cover; }
+.cuadro.mas { border: 2px dashed var(--outline); color: var(--text-3); }
+.libre { width: 77px; height: 77px; border-radius: 21px; background: var(--surface-2); opacity: .45; }
+.favorito { position: absolute; right: 0; top: 0; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: var(--on-primary); }
+
+/* Acceso elegido */
+.cabeza { display: flex; align-items: center; gap: 20px; }
+.cabeza > div { flex: 1; min-width: 0; }
+.campo { width: 100%; height: 48px; flex: none; padding: 0 18px; border-radius: 24px; background: var(--surface-2); }
+.campo::placeholder { color: var(--text-3); }
+#nombre { font-size: 18px; font-weight: 600; }
+.abre { margin: 8px 0 0 18px; color: var(--text-3); font-size: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { height: 40px; padding: 0 16px; border: 1px solid var(--outline); border-radius: var(--r-chip); font-weight: 500; }
+.chip[aria-pressed="true"] { border-color: var(--primary-container); background: var(--primary-container); color: var(--on-primary-container); }
+#marcas .campo { margin: 12px 0; }
+.resultados { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 64px; gap: 8px; height: 140px; padding: 2px; overflow-y: auto; }
+.resultados .nota { grid-column: 1 / -1; margin: 0; }
+.marca { display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--surface-2); }
+.marca img { width: 32px; height: 32px; }
+.marca:hover, .opcion:hover:enabled { background: var(--surface-elegida); }
+.marca[aria-pressed="true"] { background: var(--primary-container); box-shadow: 0 0 0 2px var(--primary); }
+.colores { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.color { width: 40px; height: 40px; border-radius: 12px; }
+.color[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary); }
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+.boton { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 20px; border-radius: 20px; background: var(--surface-2); font-weight: 600; }
+.boton.principal { background: var(--primary-container); color: var(--on-primary-container); }
+.boton.peligro { background: var(--danger-container); color: var(--danger); }
+.acciones .peligro { margin-left: auto; }
+
+/* Configuración (pc-config.js) */
+.cfg-bloque { max-width: 720px; }
+.cfg-bloque .chips { margin-top: 12px; }
+.cfg-playlists { max-height: 232px; overflow-y: auto; }
+.cfg-playlists .chip { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cfg-playlists .chip:disabled { opacity: .45; }
+.cfg-bloque .nota { margin-top: 8px; }
+.cfg-estado { margin: 0; font-size: 18px; font-weight: 600; }
+.cfg-estado.bien { color: var(--success); }
+.cfg-bloque > .campo { margin-top: 16px; }
+.cfg-resultados { margin-top: 8px; }
+.cfg-resultados .nota { margin: 8px 0 0; }
+.cfg-bloque a { color: var(--primary); }
+.cfg-pasos { margin: 12px 0 0; padding-left: 22px; color: var(--text-2); font-size: 14px; }
+.cfg-pasos li { margin-bottom: 12px; padding-left: 4px; }
+.cfg-pasos .campo { margin-top: 8px; color: var(--text); font-size: 15px; }
+.cfg-copiar { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.cfg-copiar code { flex: 1; min-width: 0; padding: 10px 14px; border-radius: var(--r-chip); background: var(--surface-2); color: var(--text); font: 500 14px/1.2 Inter, sans-serif; overflow-wrap: anywhere; user-select: all; }
+.cfg-pais { display: flex; align-items: center; gap: 12px; margin-top: 20px; color: var(--text-2); font-size: 14px; }
+.cfg-pais span { flex: 1; }
+.cfg-pais .campo { width: 72px; text-align: center; text-transform: uppercase; }
+/* Un número con sus botones, en lugar de las flechitas del navegador. */
+.numero { display: flex; align-items: center; flex: none; border-radius: 24px; background: var(--surface-2); }
+.numero button { width: 48px; height: 48px; border-radius: 24px; color: var(--text); font-size: 22px; line-height: 1; }
+.numero button:not([aria-disabled="true"]):hover { background: var(--surface-elegida); }
+.cfg-pais .numero .campo { width: 48px; padding: 0; border-radius: var(--r-chip); -moz-appearance: textfield; }
+.numero .campo::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.cfg-fila { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 14px 18px; border-radius: var(--r-fila-interna); background: var(--surface-2); }
+.cfg-nombre { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.cfg-nombre b { font-weight: 600; }
+.cfg-nombre span { color: var(--text-3); font-size: 14px; }
+.cfg-fila .boton { flex: none; }
+.interruptor { position: relative; flex: none; width: 52px; height: 32px; border: 2px solid var(--outline-2); border-radius: 16px; background: var(--surface-2); }
+/* Mismo dibujo que .interruptor de componentes.css (la tablet). */
+.interruptor i { position: absolute; left: 2px; top: 2px; width: 24px; height: 24px; border-radius: 12px; background: var(--outline-2); transform: scale(.6667); transition: transform 150ms; }
+.interruptor[aria-checked="true"] { border-color: var(--primary); background: var(--primary); }
+.interruptor[aria-checked="true"] i { background: var(--on-primary); transform: translateX(20px); }
+
+/* Personalización: cada tarjeta muestra el acento, el tonal y el relleno gris de su tema (pc-personalizacion.js) */
+.temas { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; }
+.tema { padding: 12px; border-radius: var(--r-fila); background: var(--surface-2); color: var(--text); text-align: left; }
+.tema[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--primary); }
+.tema-muestra { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; height: 64px; }
+.tema-muestra i { border-radius: 14px; background: var(--primary-container); }
+.tema-muestra i:first-child { grid-column: 1 / 3; background: var(--primary); }
+.tema-muestra i:last-child { background: var(--silenciado); }
+.tema-pie { display: flex; align-items: center; justify-content: space-between; margin: 10px 2px 0; font-weight: 500; }
+.tema-pie svg { color: var(--primary); }
+
+/* Organizar Inicio: la pantalla de la tablet, a escala (pc-inicio.js) */
+.org { margin-top: 14px; }
+.org-titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.org-vistas { display: flex; gap: 4px; padding: 4px; border-radius: 24px; background: var(--surface-2); }
+.org-vistas button { height: 40px; padding: 0 20px; border-radius: 20px; color: var(--text-3); font-weight: 500; }
+.org-vistas button[aria-pressed="true"] { background: var(--primary-container); color: var(--on-primary-container); }
+/* Siempre del mismo tamaño: si no entra, pc-inicio.js la achica entera con zoom, y --letra compensa los nombres. */
+.org-tablet { position: relative; width: 720px; aspect-ratio: 1280 / 800; border: 2px solid var(--outline); border-radius: 24px; background: var(--bg); overflow: hidden; }
+.org-boton, .org-barra { position: absolute; border-radius: 10px; background: var(--surface); }
+.org-barra { border-radius: 24px; }
+.org-lugar { position: absolute; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; border: 2px solid transparent; border-radius: 18px; background: var(--surface); color: var(--text); text-align: left; overflow: hidden; }
+.org-lugar:hover { background: var(--surface-2); }
+.org-lugar.vacio { align-items: center; justify-content: center; border: 2px dashed var(--outline); background: transparent; color: var(--text-3); }
+.org-lugar.destino { border: 2px dashed var(--primary); }
+.org-lugar[aria-pressed="true"] { border: 2px solid var(--primary); }
+.org-lugar:focus-visible, .org-destino:focus-visible { outline-offset: -5px; }
+.org-destino { position: absolute; border: 2px dashed var(--primary); border-radius: 18px; }
+.org-cab { display: flex; align-items: center; gap: 8px; max-width: 100%; }
+.org-ico { display: flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; border-radius: 16px; background: var(--surface-3); color: var(--primary); }
+.org-n { min-width: 0; font-size: calc(15px * var(--letra, 1)); font-weight: 600; line-height: 1.2; }
+.org-sub { color: var(--text-3); font-size: calc(14px * var(--letra, 1)); }
+.org-destino { display: flex; align-items: center; justify-content: center; color: var(--text); font-weight: 600; background: var(--scrim); }
+.org-dir, .org-dir:hover { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 2px; align-items: stretch; padding: 0; background: transparent; }
+.org-dir.cuatro { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.org-dir.en-fila { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+.org-dir span { display: flex; align-items: center; justify-content: center; min-height: 0; overflow: hidden; border-radius: 4px; background: var(--surface-2); color: #fff; }
+.org-dir img, .org-dir svg { width: 48px; height: 48px; object-fit: contain; }
+.cuatro img, .cuatro svg, .en-fila img, .en-fila svg { width: 42px; height: 42px; }
+.org-dir i, .dir-op i { font-size: 24px; font-style: normal; font-weight: 600; }
+.con-franja img, .con-franja svg { width: 32px; height: 32px; }
+.con-franja span:nth-child(n+4), .con-franja.cuatro span:nth-child(n+3), .con-franja.en-fila span { padding-bottom: 46px; }
+/* La vista del celular: sus dos páginas, a 800 × 360. */
+.org-pagina + .org-pagina { margin-top: 16px; }
+.org-pagina { max-width: 500px; }
+.org-pagina-cab { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-bottom: 8px; }
+.org-pagina-cab b { font-weight: 600; }
+.org-celular { width: 500px; aspect-ratio: 800 / 360; }
+.org-fila { position: absolute; display: flex; gap: 1.1%; }
+.org-fila .org-lugar { position: relative; flex: 1 1 0; min-width: 0; height: 100%; }
+.org-fila .org-dir { grid-template-rows: repeat(3, minmax(0, 1fr)); }
+.org-fila .org-dir img, .org-fila .org-dir svg { width: 30px; height: 30px; }
+.org-fila .pegado { margin-left: -.7%; }
+.org-reloj { position: absolute; display: flex; align-items: center; font-size: 72px; font-weight: 600; letter-spacing: -3px; }
+.org-reloj b { color: var(--primary); font-weight: 600; }
+.org-flecha { position: absolute; display: flex; align-items: center; justify-content: center; width: 28px; height: 40px; padding: 0; border: 3px solid var(--bg); border-radius: 14px; background: var(--primary); color: var(--on-primary); transform: translate(-50%, -50%) scale(var(--flecha, 1)); }
+.org-flecha svg { flex: none; }
+.org-flecha.arriba { width: 40px; height: 28px; }
+.org-abre { position: absolute; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 14px; background: var(--primary-container); color: var(--on-primary-container); font-size: calc(14px * var(--letra, 1)); text-align: left; white-space: nowrap; overflow: hidden; }
+.org-abre-tx { display: flex; flex-direction: column; min-width: 0; line-height: 1.29; }
+.chica .org-abre:not(.entera) small { display: none; }
+.org-abre b { font-weight: 600; }
+.org-abre-ico { display: flex; }
+.org-abre .aviso-t, #widgets .aviso-t { color: var(--warning); }
+.org-abre.entera { flex-direction: column; justify-content: center; gap: 0; border: 2px solid var(--primary); border-radius: 18px; white-space: normal; text-align: center; }
+.org-abre.entera b { font-size: calc(17px * var(--letra, 1)); line-height: 1.4; }
+.org-abre.entera small { margin-top: 4px; font-size: calc(14px * var(--letra, 1)); }
+.org-abre.entera .org-abre-ico { align-items: center; justify-content: center; width: 44px; height: 44px; margin-bottom: 6px; border-radius: 22px; background: var(--primary); color: var(--on-primary); }
+.dir-elegir { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; max-height: 320px; margin-top: 14px; padding: 3px; overflow-y: auto; }
+.dir-elegir .nota { grid-column: 1 / -1; }
+.dir-op { position: relative; display: flex; align-items: center; justify-content: center; height: 76px; border-radius: 18px; background: var(--surface-2); color: #fff; }
+.dir-op img, .dir-op svg { width: 36px; height: 36px; object-fit: contain; }
+.dir-op[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--primary); }
+.dir-op b { position: absolute; right: 5px; top: 5px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--primary); color: var(--on-primary); font-size: 14px; line-height: 22px; text-align: center; }
+.dir-op b:empty { display: none; }
+.principal:disabled { opacity: .45; }
+.org-pie { display: flex; flex-direction: column; min-height: 42px; margin-top: 14px; }
+.org-pie b { font-weight: 600; }
+.org-pie span { color: var(--text-3); font-size: 14px; }
+.org-pie .aviso-t { color: var(--warning); }
+.org .acciones { margin-top: 12px; }
+.org .acciones .peligro { margin-left: 0; }
+
+/* Celulares por WiFi (pc-wifi.js) */
+#wifi { margin-top: 32px; }
+#usb h3 { margin-top: 0; }
+.wifi-cabeza { display: flex; align-items: center; gap: 8px; }
+.wifi-cabeza h3 { flex: 1; margin: 0; }
+.wifi-fila { display: flex; align-items: center; gap: 8px; min-height: 64px; margin-top: 12px; padding: 12px 18px; border-radius: var(--r-fila-interna); background: var(--surface-2); }
+.wifi-fila .peligro { background: var(--danger-container); }
+.wifi-nombre { display: flex; flex-direction: column; flex: 1; min-width: 0; margin-left: 8px; }
+.wifi-nombre b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wifi-nombre span { color: var(--text-3); font-size: 14px; }
+.wifi-nombre .bien { color: var(--success); }
+.wifi-nombre .aviso-t { color: var(--warning); }
+.wifi-nombre .mal-t { color: var(--danger); }
+.nota.mal { color: var(--danger); }
+#sin-red { margin: 0 0 18px; }
+.codigo { margin: 24px 0 8px; font-size: 64px; font-weight: 500; text-align: center; font-variant-numeric: tabular-nums; }
+.nota.centro { margin-top: 0; text-align: center; }
+
+/* Diálogos */
+dialog { width: 600px; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); padding: 32px 36px; border: 0; border-radius: var(--r-dialogo); background: var(--dialog); color: var(--text); }
+dialog::backdrop { background: var(--scrim); }
+#confirmar, #codigo, #instalar, #widgets { width: 480px; }
+.qr { width: 222px; height: 222px; margin: 20px auto; border-radius: var(--r-chip); background: var(--text); fill: var(--bg); }
+.qr svg { display: block; }
+.direccion { margin: 4px 0 16px; font-size: 22px; font-weight: 500; text-align: center; user-select: all; }
+#confirmar p { margin: 0; color: var(--text-2); }
+.seccion { display: flex; flex-direction: column; gap: 12px; height: 400px; max-height: calc(100vh - 250px); padding: 14px 2px 0; }
+.seccion > .nota { margin: 0; }
+.lista { flex: 1; min-height: 0; overflow-y: auto; }
+.lista .nota { margin: 8px 0; }
+.opcion { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; margin-bottom: 3px; padding: 0 18px; border-radius: var(--r-fila-interna); background: var(--surface-2); font-weight: 500; text-align: left; }
+.opcion small { margin-left: auto; color: var(--text-3); font-size: 14px; font-weight: 400; }
+.fila { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.fila .izquierda { margin-right: auto; }
+.teclas { display: flex; align-items: center; justify-content: center; flex: none; width: 100%; height: 112px; border: 2px dashed var(--outline); border-radius: 24px; font-size: 22px; font-weight: 600; }
+
+/* Aviso breve: popover para que quede por encima de los diálogos */
+#aviso { inset: auto auto 32px 50%; width: max-content; max-width: min(560px, calc(100vw - 32px)); margin: 0; padding: 14px 22px; border: 0; border-radius: 16px; background: var(--surface-3); color: var(--text); font-weight: 500; transform: translateX(-50%); }
+
+/* ---------- Tamaños de ventana ---------- */
+/* Ancha: los bloques van en dos columnas, alternados (.par: pc-config.js). Uno que crece no cambia de columna a los demás. */
+@media (min-width: 1600px) {
+  #config { display: flow-root; margin-top: -10px; }
+  .cfg-bloque { float: left; clear: left; width: calc(50% - 20px); max-width: none; }
+  .cfg-bloque.par { float: right; clear: right; }
+  [data-s="dispositivos"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+  #wifi { margin-top: 0; }
+}
+/* Angosta: las secciones quedan en sus círculos y el editor pasa abajo de la grilla. */
+@media (max-width: 1100px) { nav { width: 80px; } .cat-tx, h1 { display: none; } }
+@media (max-width: 940px) { .columnas { grid-template-columns: minmax(0, 480px); } }
+/* Baja: las cinco secciones entran sin desplazar. */
+@media (max-height: 680px) { h1 { padding: 4px 8px 12px; } .cat { height: 64px; } }
+/* Muy angosta: las secciones pasan abajo. */
+@media (max-width: 680px) {
+  body { flex-direction: column; gap: 8px; padding: 8px 12px; }
+  nav { order: 1; width: auto; overflow: visible; }
+  #secciones { display: flex; justify-content: space-around; }
+  .cat { justify-content: center; width: 72px; height: 56px; margin: 0; padding: 0; border-radius: 28px; }
+  main { min-height: 0; padding: 18px 6px 24px 20px; border-radius: 28px; }
+  #titulo { margin: 4px 0 14px; font-size: 30px; }
+  #aviso { bottom: 84px; }
+  dialog { padding: 24px 22px; }
+  .temas { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+  .resultados { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
+  .dir-elegir { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+  .cfg-fila, .wifi-fila { flex-wrap: wrap; }
+  .cfg-nombre, .wifi-nombre { flex-basis: 200px; }
+  .codigo { font-size: 48px; }
+}

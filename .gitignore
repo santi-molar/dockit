@@ -1,0 +1,22 @@
+# Secretos: nunca al repositorio
+.env
+.env.*
+!.env.example
+
+# Configuración local de esta PC (los accesos van en %APPDATA%\Dockit)
+.claude/settings.local.json
+
+# Generados
+node_modules/
+logs/
+*.log
+
+# APK de Dockit Launcher (se genera con launcher\compilar.ps1)
+launcher/build/
+
+# App de la PC (se genera con app\compilar.ps1; paquetes: el SDK de WebView2 que baja)
+app/build/
+app/paquetes/
+
+# Instalador (se genera con instalador\armar.ps1)
+instalador/build/

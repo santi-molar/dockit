@@ -1,0 +1,45 @@
+/* Letra: pantalla completa, fondo --bg-letra. Coordenadas de la pantalla (0, 0). Igual que en el celular: portada,
+   tiempo y controles en una columna a la izquierda; título y letra a la derecha; sin cartel del equipo ni estado. */
+.lt-arriba { position: absolute; left: 22px; top: 21px; width: 1236px; display: flex; align-items: center; gap: 12px; }
+.lt-redondo { width: 56px; height: 56px; border-radius: 28px; background: transparent; color: var(--text-2); }
+.lt-redondo[aria-expanded="true"], .lt-redondo[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+.lt-hueco { flex: 1; }
+
+.lt-tapa { position: absolute; left: 100px; top: 100px; width: 440px; height: 440px; overflow: hidden; border-radius: 28px; background: var(--surface-3); }
+.lt-tapa img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lt-tapa-nada { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: var(--text-3); }
+
+.lt-controles { position: absolute; left: 130px; top: 628px; width: 380px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 14px; }
+.lt-lado { display: flex; align-items: center; justify-content: space-between; }
+.lt-ctl { position: relative; width: 48px; height: 48px; color: var(--text); }
+.lt-ctl.lt-chico { width: 44px; color: var(--text-3); }
+.lt-ctl.lt-chico[aria-pressed="true"] { color: var(--primary); }
+/* Repetir una canción: un "1" chico (GUIA-ESTILO.md §9) */
+.lt-ctl.uno::after { content: '1'; position: absolute; right: 2px; top: 3px; font-size: 12px; line-height: 1; font-weight: 600; color: var(--primary); }
+.lt-play { width: 84px; height: 72px; border-radius: 24px; background: var(--primary); color: var(--on-primary); }
+/* Me gusta: corazón suelto a la derecha del título; marcado, en --primary. */
+.lt-gusta { flex: none; width: 48px; height: 48px; margin: 0 -8px -12px 0; border-radius: 24px; color: var(--text-3); }
+.lt-gusta[aria-pressed="true"] { color: var(--primary); }
+
+.lt-der { position: absolute; left: 620px; right: 56px; top: 104px; bottom: 32px; display: flex; flex-direction: column; }
+.lt-cab { display: flex; align-items: center; gap: 12px; flex: none; }
+.lt-titulo { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 38px; font-weight: 400; line-height: 52px; }
+.lt-artista { flex: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin: 2px 52px 0 0; font-size: 20px; color: var(--text-3); }
+.lt-ventana { position: relative; flex: 1; min-height: 0; margin-top: 28px; overflow: hidden; }
+.lt-ventana.libre { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.lt-lineas { display: flex; flex-direction: column; gap: 18px; }
+.ln { margin: 0; font-size: 24px; font-weight: 400; line-height: 1.3; color: var(--letra-2); }
+.ln.l-p1, .ln.l-n2 { color: var(--letra-1); }
+.ln.l-n1 { color: var(--text-3); }
+.ln.l-0 { font-size: 34px; font-weight: 600; color: var(--text); }
+.letra-grande .ln { font-size: 30px; }
+.letra-grande .ln.l-0 { font-size: 42px; }
+.lt-aviso { margin: 0; font-size: 24px; line-height: 1.3; color: var(--text-3); }
+.lt-texto { white-space: pre-line; font-size: 22px; line-height: 1.5; color: var(--text-2); padding-bottom: 24px; }
+.letra-grande .lt-texto { font-size: 28px; }
+
+/* Tiempo: debajo de la portada, sin cápsula. */
+.lt-pie { --onda-fondo: var(--bg-letra); position: absolute; left: 100px; top: 556px; width: 440px; height: 56px; display: flex; align-items: center; gap: 12px; }
+.lt-t { width: 44px; flex: none; font-size: 15px; color: var(--text-3); }
+.lt-t-der { text-align: right; }
+.lt-pista { flex: 1; min-width: 0; display: flex; align-items: center; height: 56px; touch-action: none; cursor: pointer; }

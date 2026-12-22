@@ -1,0 +1,19 @@
+/* Base: pantalla fija de 1280 × 800, sin selección de texto ni rebote, botones sin estilo del navegador. */
+/* touch-action: sin zoom por doble toque. El WebView de la tablet, recién abierto, ignoraba user-scalable=no y demoraba cada
+   toque unos 300 ms esperando un segundo; con esto el clic sale al levantar el dedo. */
+html, body { touch-action: manipulation; margin: 0; height: 100%; overflow: hidden; background: var(--bg); overscroll-behavior: none; }
+body {
+  font-family: var(--fuente); color: var(--text); font-size: 16px; line-height: 1.25;
+  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
+}
+* { box-sizing: border-box; }
+input { font-family: inherit; -webkit-user-select: text; user-select: text; }
+button { font-family: inherit; }
+img, svg { display: block; }
+
+/* Raíz de la interfaz: todo se posiciona sobre el lienzo de diseño de 1280 × 800. */
+#app { position: relative; width: 1280px; height: 800px; overflow: hidden; background: var(--bg); }
+
+.oculto { display: none !important; }
+.recorte { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

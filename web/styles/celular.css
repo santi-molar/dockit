@@ -1,0 +1,282 @@
+/* Modo celular (nucleo/formato.js): lienzo de 360 px de alto y ancho flexible, siempre horizontal. Boceto aprobado:
+   docs/bocetos/celular.html. Todo va debajo de .movil: en la tablet este archivo no cambia nada.
+   Márgenes de 8 px; barra lateral de 56 en x = 8; contenido desde x = 72; barra inferior de 60. */
+
+/* El fondo llega a los bordes de la pantalla y #app deja libre el lado de la cámara (notch o agujero): el margen de 8
+   ya cuenta, así que se corre solo lo que falta. --ancho, --alto y --escala los pone nucleo/formato.js. */
+.movil {
+  --izq: calc(env(safe-area-inset-left, 0px) / var(--escala, 1));
+  --der: calc(env(safe-area-inset-right, 0px) / var(--escala, 1));
+}
+.movil #app {
+  --mi: max(0px, calc(var(--izq) - 8px)); --md: max(0px, calc(var(--der) - 8px));
+  position: absolute; left: var(--mi); top: 0; width: calc(var(--ancho, 100%) - var(--mi) - var(--md)); height: var(--alto, 100%); overflow: visible;
+}
+/* Las pantallas completas pintan también la franja de la cámara (borde sólido, sin difuminar). */
+.movil .sus { box-shadow: 0 0 0 80px var(--bg-suspension); }
+.movil .letra { box-shadow: 0 0 0 80px var(--bg-letra); }
+
+/* ---------- Estructura ---------- */
+.movil .pantalla { left: 72px; right: 8px; top: 8px; bottom: 76px; width: auto; height: auto; }
+.movil .pantalla.completa { left: 0; right: 0; top: 0; bottom: 0; }
+
+.movil .lateral { left: 8px; top: 8px; height: auto; gap: 2px; }
+.movil .lateral .btn { width: 48px; height: 48px; border-radius: 16px; }
+.movil .lateral .pildora { border-radius: 16px; }
+.movil .reloj { left: 8px; top: auto; bottom: 84px; width: 56px; height: 60px; border-radius: 16px; }
+.movil .reloj-h, .movil .reloj-m { font-size: 24px; letter-spacing: 0; }
+.movil .reloj-f { display: none; }
+
+.movil .barra-inf { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; height: 60px; gap: 8px; padding: 0 8px; border-radius: 30px; }
+.movil .barra-ctl { gap: 4px; }
+.movil .barra-ctl .fab { width: 48px; height: 48px; border-radius: 16px; }
+.movil .mini { flex: 1; width: auto; min-width: 0; height: 48px; gap: 10px; padding: 0 12px 0 6px; border-radius: 16px; }
+.movil .mini-portada { width: 36px; height: 36px; border-radius: 10px; }
+.movil .mini-titulo { font-size: 15px; font-weight: 500; }
+.movil .mini-artista { font-size: 13px; }
+.movil .mini-nota { display: none; }
+.movil .mini-pista { left: 52px; right: 12px; bottom: 2px; height: 2px; }
+.movil .barra-inf .desl-h { width: 112px; height: 48px; }
+
+/* ---------- Ventanas y avisos ---------- */
+.movil .oscurecido { left: calc(0px - var(--mi)); right: calc(0px - var(--md)); width: auto; height: auto; bottom: 72px; }
+.movil .sin-barras .oscurecido { height: auto; bottom: 0; }
+.movil .dialogo { max-width: calc(100% - 80px); max-height: calc(100% - 16px); overflow-y: auto; padding: 14px 20px 18px; border-radius: 28px; }
+.movil .dialogo-titulo { font-size: 19px; }
+.movil .dialogo-cuerpo { margin-top: 10px; }
+.movil .dialogo-acciones { margin-top: 16px; }
+.movil .dialogo-acciones .btn { height: 48px; border-radius: 24px; }
+.movil .apps-tablet { max-height: none; overflow: visible; }
+.movil .toast { bottom: 84px; max-width: calc(100% - 88px); padding: 12px 18px; border-radius: 14px; font-size: 14px; }
+.movil .aviso { left: auto; right: 8px; top: 8px; width: 440px; max-width: calc(100% - 80px); gap: 12px; padding: 12px 16px; border-radius: 24px; }
+.movil .aviso .btn-chico { height: 44px; border-radius: 22px; }
+
+/* ---------- Inicio ---------- */
+/* Páginas de hasta 3 widgets en fila; el ancho de cada uno (flex) lo pone inicio.js. Los puntos van en los 8 px que las
+   separan de la barra. */
+.movil .inicio { touch-action: pan-y; }
+.movil .pag { position: absolute; left: -4px; top: 0; right: -4px; bottom: 0; display: flex; }
+.movil .pag .wg { position: relative; flex: 1 1 0; min-width: 0; margin: 0 4px; border-radius: 24px; }
+.movil .pag .pegado { margin-left: 0; }
+.movil .puntos { position: absolute; left: 0; right: 0; bottom: -6px; display: flex; justify-content: center; pointer-events: none; }
+.movil .puntos.oculto { display: none; }
+.movil .puntos i { width: 4px; height: 4px; margin: 0 2px; border-radius: 2px; background: var(--outline); }
+.movil .inicio:not(.dos) .puntos i:first-child, .movil .dos .puntos i:last-child { width: 14px; background: var(--primary); }
+
+.movil .directos { grid-template-rows: repeat(3, minmax(0, 1fr)); }
+.movil .directo img, .movil .directo svg { width: 54px; height: 54px; }
+.movil .directo .acceso-ico.propio img { border-radius: 15px; }
+.movil .acceso-inicial { font-size: 34px; }
+
+/* Resumen: clima, CPU/GPU/RAM y Modo juego + apagar, en 280 px o lo que le toque. Las tarjetas vecinas se tocan y se ven como una. */
+.movil .clima { position: absolute; left: 0; right: 0; top: 0; height: 84px; border-radius: 24px; background: var(--clima); }
+.movil .clima-ico { position: absolute; right: 14px; top: 18px; width: 48px; height: 48px; }
+.movil .clima-temp { position: absolute; left: 14px; top: 20px; font-size: 44px; font-weight: 300; letter-spacing: -2px; line-height: 1; }
+.movil .clima-desc { position: absolute; left: 92px; right: 66px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; font-size: 15px; font-weight: 500; line-height: 1.15; }
+.movil .clima.sin-datos .clima-desc { left: 16px; right: 16px; }
+.movil .clima.sin-datos .clima-temp { display: none; }
+.movil .clima-desc span { margin: 3px 0 0; font-size: 12px; font-weight: 400; color: var(--clima-text); white-space: nowrap; }
+
+.movil .metrica { position: absolute; top: 92px; bottom: 80px; width: 33.34%; height: auto; gap: 0; border-radius: 0; }
+.movil .metrica-cpu { left: 0; border-radius: 24px 0 0 24px; }
+.movil .metrica-gpu { left: 33.33%; }
+.movil .metrica-ram { right: 0; border-radius: 0 24px 24px 0; }
+.movil .metrica .anillo { margin: -26px; transform: scale(.56); }
+.movil .metrica .anillo-num { font-size: 28px; }
+.movil .metrica .anillo-num span { display: none; }
+.movil .metrica-nombre { margin-top: 5px; font-size: 12px; white-space: nowrap; }
+
+.movil .juego { position: absolute; left: 0; right: 67px; top: auto; bottom: 0; width: auto; height: 72px; gap: 8px; padding: 0 4px 0 16px; border-radius: 24px 0 0 24px; }
+.movil .estado { position: absolute; left: auto; right: 0; top: auto; bottom: 0; width: 68px; height: 72px; padding: 0; justify-content: center; border-radius: 0 24px 24px 0; }
+.movil .estado .estado-textos { display: none; }
+.movil .estado-titulo { font-size: 15px; }
+.movil .estado-sub { margin-top: 2px; font-size: 13px; }
+
+.movil .entre-tres .clima-ico, .movil .angosto .clima-desc span, .movil .angosto .metrica-nombre span, .movil .angosto .juego .estado-sub { display: none; }
+.movil .entre-tres .clima-desc { right: 8px; }
+.movil .angosto .juego { gap: 4px; padding-left: 12px; }
+.movil .angosto .juego .estado-titulo { font-size: 13px; }
+
+.movil .wg-spotify.medio { padding: 18px 14px 0 18px; }
+.movil .wg-spotify .mu-tapa { width: 42px; height: 42px; }
+.movil .wg-spotify .mu-fila + .mu-fila { margin-top: 9px; }
+.movil .wg-pomodoro { padding: 16px 0; }
+.movil .wg-pomodoro .pom-reloj { width: 144px; height: 144px; }
+.movil .wg-pomodoro .pom-tiempo { font-size: 34px; line-height: 38px; }
+.movil .wg-pomodoro .pom-play { width: 60px; margin: 0 6px; }
+.movil .wg-claude.medio .clau-lado { padding: 18px 16px; }
+.movil .wg-claude .clau-fig { height: 126px; }
+.movil .wg-claude .clau-tit { font-size: 19px; line-height: 24px; }
+
+/* Widget de Discord: ocupa todo el contenido, para ver el soundboard completo. */
+.movil .widget-columna { left: 0; top: 0; right: 0; bottom: 0; z-index: 2; width: auto; height: auto; }
+.movil .dc { gap: 8px; padding: 8px 0; border-radius: 24px; }
+.movil .dc-cab { gap: 8px; padding: 0 8px 0 12px; }
+.movil .dc-logo { width: 40px; height: 40px; margin: 0; }
+.movil .dc-logo img { width: 26px; height: 26px; }
+.movil .dc-titulo { font-size: 15px; }
+.movil .dc-sub { margin-top: 1px; }
+.movil .dc-btn { width: 48px; height: 48px; border-radius: 24px; }
+.movil .dc-sonidos { flex: 1; min-height: 0; max-height: none; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); align-content: start; justify-content: stretch; gap: 5px 0; padding: 0 12px; }
+.movil .dc-sonido { gap: 2px; width: auto; line-height: 15px; }
+.movil .dc-sonido-ico { width: 44px; height: 44px; border-radius: 14px; }
+.movil .dc-sonido-ico svg { width: 20px; height: 20px; }
+
+/* ---------- Filas agrupadas ---------- */
+.movil .fila { min-height: 56px; gap: 12px; padding: 8px 16px; }
+.movil .fila-titulo { font-size: 15px; }
+.movil .fila-valor { margin-top: 1px; font-size: 13px; }
+.movil .grupo { --r-fila: 20px; }
+.movil .equipo-nota { margin-top: 10px; font-size: 13px; }
+
+/* ---------- Spotify ---------- */
+.movil .sp-barra { z-index: 1; width: 100%; height: 48px; gap: 8px; }
+.movil .sp-redondo { width: 48px; height: 48px; border-radius: 24px; }
+.movil .sp-buscar { height: 48px; gap: 12px; padding: 0 18px; border-radius: 24px; }
+.movil .sp-borrar { width: 44px; height: 44px; margin-right: -16px; border-radius: 22px; }
+.movil .sp-vistas { width: 100%; height: 100%; }
+.movil .sp-vista { top: 56px; bottom: 0; width: 100%; height: auto; }
+.movil .sp-nota { margin: 10px 8px; font-size: 14px; }
+.movil .sp-t48 { width: 36px; height: 36px; border-radius: 10px; }
+
+/* Inicio de Spotify: se desplaza todo junto debajo de la búsqueda. */
+.movil .sp-inicio { overflow-y: auto; -webkit-overflow-scrolling: touch; border-radius: 18px 18px 0 0; }
+.movil .sp-h, .movil .sp-recs, .movil .sp-listas { position: static; width: auto; }
+.movil .sp-h { margin: 2px 4px 6px; font-size: 16px; }
+.movil .sp-h-pl { margin-top: 10px; }
+.movil .sp-inicio.sin-recs .sp-h-pl { margin-top: 2px; }
+.movil .sp-recs { height: 118px; gap: 8px; }
+.movil .sp-rec { width: 118px; height: 118px; border-radius: 18px; }
+.movil .sp-rec-osc { height: 72px; }
+.movil .sp-rec-tx { left: 12px; right: 12px; bottom: 10px; }
+.movil .sp-rec-t { font-size: 14px; }
+.movil .sp-rec-s { display: none; }
+.movil .sp-listas { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); grid-auto-rows: 60px; gap: 8px; overflow: visible; }
+.movil .sp-pl { height: 60px; gap: 12px; padding: 0 10px; border-radius: 18px; }
+.movil .sp-t60 { width: 42px; height: 42px; border-radius: 12px; }
+.movil .sp-megusta.sp-t60 svg { width: 20px; height: 20px; }
+.movil .sp-pl-tx { gap: 1px; }
+.movil .sp-pl-t { font-size: 15px; }
+
+/* Listas de canciones (búsqueda, detalle, cola): filas de 52 pegadas, sin número. */
+.movil .sp-det-l, .movil .sp-cola-l, .movil .sp-res-l { border-radius: 20px; }
+.movil .sp-fila { height: 52px; gap: 12px; margin-bottom: 3px; padding: 0 12px; border-radius: 6px; background: var(--surface-2); }
+.movil .sp-fila:last-child { margin-bottom: 0; }
+.movil .sp-fila:active { background: var(--surface-3); }
+.movil .sp-fila.quieta:active { background: var(--surface-2); }
+.movil .sp-fila.sonando { background: var(--fila-sonando); }
+.movil .sp-num { display: none; }
+.movil .sp-fila-t { font-size: 15px; }
+.movil .sp-fila-s { margin-top: 1px; }
+.movil .sp-dur { font-size: 13px; }
+.movil .sp-fila.quieta .sp-mas { display: none; }
+
+/* Detalle y cola: columna de 176 con Volver arriba, y la lista a todo el alto. */
+.movil [data-vista="detalle"] .sp-barra, .movil [data-vista="cola"] .sp-barra { width: 48px; }
+.movil [data-vista="detalle"] .sp-barra > :not(.sp-volver), .movil [data-vista="cola"] .sp-barra > :not(.sp-volver) { display: none; }
+.movil .sp-detalle, .movil .sp-cola { top: 0; }
+.movil .sp-izq { width: 176px; height: 100%; padding: 56px 0 0; border-radius: 0; background: transparent; }
+.movil .sp-der { left: 192px; right: 0; width: auto; height: 100%; padding: 0; background: transparent; }
+.movil .sp-fab { width: 64px; height: 48px; border-radius: 16px; }
+.movil .sp-det-tapa, .movil .sp-det-img, .movil .sp-det-tapa.redonda .sp-det-img { width: 108px; height: 108px; margin: 0; }
+.movil .sp-det-img, .movil .sp-cola-img { border-radius: 18px; }
+.movil .sp-det-tapa .sp-megusta svg { width: 44px; height: 44px; }
+.movil .sp-det-n, .movil .sp-cola-n { display: block; margin-top: 8px; font-size: 17px; line-height: 22px; white-space: nowrap; text-overflow: ellipsis; }
+.movil .sp-det-m, .movil .sp-cola-a { margin-top: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; line-height: 17px; }
+.movil .sp-det-bt { gap: 8px; }
+.movil .sp-det-bt .sp-redondo.sp-r3 { background: var(--surface-2); }
+.movil .sp-cola .sp-k { position: absolute; left: 60px; top: 0; right: 0; height: 48px; display: flex; align-items: center; font-size: 13px; line-height: 1.25; }
+.movil .sp-cola-tapa { margin-top: 0; }
+.movil .sp-cola-img { width: 160px; height: 160px; }
+.movil .sp-cola-nada svg { width: 56px; height: 56px; }
+.movil .sp-cola-t { margin: 0 0 6px 12px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--primary); }
+
+/* Búsqueda: filtros en una línea; mejor resultado a la izquierda. */
+.movil .sp-chips { right: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.movil .sp-chips::-webkit-scrollbar { display: none; }
+.movil .sp-chips .chip { flex: none; height: 44px; padding: 0 14px; font-size: 14px; }
+.movil .sp-chips .chip[aria-pressed="true"] { padding: 0 15px; }
+.movil .sp-b-vacio { top: 60px; margin: 0 6px; }
+.movil .sp-mejor { top: 52px; bottom: 0; width: 200px; height: auto; padding: 14px; border-radius: 20px; }
+.movil .sp-mejor-k, .movil .sp-res-t { display: none; }
+.movil .sp-mejor-abrir { margin-top: 0; }
+.movil .sp-t180 { width: 76px; height: 76px; border-radius: 16px; }
+.movil .sp-mejor-n { display: block; max-width: 172px; margin-top: 10px; font-size: 18px; line-height: 24px; white-space: nowrap; text-overflow: ellipsis; }
+.movil .sp-mejor-s { max-width: 172px; margin-top: 0; font-size: 13px; }
+.movil .sp-mejor .sp-fab { position: absolute; right: 14px; top: 28px; margin: 0; }
+.movil .sp-res { left: 208px; right: 0; top: 52px; bottom: 0; width: auto; height: auto; padding: 0; background: transparent; }
+
+/* Dispositivos */
+.movil .dialogo.sp-equipos { padding: 14px 14px 6px; }
+.movil .sp-equipos .dialogo-cab { margin-bottom: 8px; }
+.movil .sp-equipos .dialogo-subtitulo { margin-top: 1px; font-size: 13px; }
+.movil .sp-equipos-l { max-height: 258px; overflow-y: auto; border-radius: 20px; }
+.movil .sp-equipo { flex: none; height: 56px; gap: 12px; padding: 0 12px; border-radius: 20px; }
+.movil .sp-equipo-ico { width: 40px; height: 40px; border-radius: 20px; }
+.movil .sp-equipo-tx { gap: 1px; }
+.movil .sp-equipo-n { font-size: 15px; }
+.movil .sp-equipo-s { font-size: 13px; }
+
+/* ---------- Letra: portada, tiempo y controles a la izquierda (columna de 300); título y letra a la derecha ---------- */
+.movil .lt-arriba { left: 8px; right: 12px; top: 8px; width: auto; gap: 4px; }
+.movil .lt-redondo { width: 48px; height: 48px; border-radius: 24px; }
+.movil .lt-tapa { left: 62px; top: 16px; width: 208px; height: 208px; border-radius: 24px; }
+.movil .lt-tapa-nada svg { width: 64px; height: 64px; }
+.movil .lt-controles { left: 26px; top: 280px; width: 280px; column-gap: 8px; }
+.movil .lt-ctl.lt-chico { width: 48px; }
+.movil .lt-play { width: 64px; height: 56px; border-radius: 18px; }
+.movil .lt-play svg { width: 28px; height: 28px; }
+.movil .lt-der { left: 344px; right: 16px; top: 60px; bottom: 16px; width: auto; }
+.movil .lt-cab { gap: 8px; align-items: center; }
+.movil .lt-titulo { display: block; flex: 1; font-size: 22px; line-height: 30px; white-space: nowrap; text-overflow: ellipsis; }
+.movil .lt-gusta { margin: -2px -4px -16px 0; }
+.movil .lt-artista { margin: 0 52px 0 0; font-size: 15px; }
+.movil .lt-ventana { margin-top: 14px; }
+.movil .lt-lineas { gap: 12px; }
+.movil .ln { font-size: 18px; }
+.movil .ln.l-0 { font-size: 23px; }
+.movil .letra-grande .ln { font-size: 22px; }
+.movil .letra-grande .ln.l-0 { font-size: 28px; }
+.movil .lt-aviso { font-size: 18px; }
+.movil .lt-texto { font-size: 17px; }
+.movil .letra-grande .lt-texto { font-size: 21px; }
+.movil .lt-pie { --onda-fondo: var(--bg-letra); left: 16px; top: 228px; width: 300px; height: 44px; gap: 8px; padding: 0; border-radius: 0; background: transparent; }
+.movil .lt-pista { flex: 1; min-width: 0; height: 44px; }
+.movil .onda { flex: none; }
+.movil .lt-t { width: 34px; font-size: 12px; color: var(--text-3); }
+.movil .pestana { gap: 8px; padding: 12px 0; }
+.movil .pestana .desl-v { height: 180px; }
+
+/* ---------- Mezclador: usa todo el alto; las apps que no entran se desplazan de costado ---------- */
+.movil .dialogo.mezclador { height: calc(var(--alto) - 16px); padding: 10px 16px 14px; overflow: hidden; }
+.movil .mezclador .dialogo-cab { padding-left: 4px; }
+.movil .mezclador .dialogo-cuerpo { margin-top: 4px; }
+.movil .mx-cab { flex: 1 1 0; }
+.movil .mezclador .dialogo-cab .btn-icono { flex: none; }
+.movil .mx-salida { flex: 0 1 auto; min-width: 0; max-width: 100%; height: 44px; }
+.movil .mx-canales { min-height: 0; align-items: stretch; }
+.movil .mx-canal { width: var(--canal, 92px); gap: 6px; }
+.movil .mx-valor { height: 20px; font-size: 15px; }
+.movil .mx-valor.mudo, .movil .mx-valor.apagado { font-size: 13px; }
+.movil .mx-canal .desl-v { flex: 1; width: 60px; height: auto; min-height: 0; border-radius: 26px; }
+.movil .mx-canal .desl-v .desl-relleno { padding-top: 14px; }
+.movil .mx-nombre { flex: none; max-width: 86px; margin: 0; font-size: 13px; }
+.movil .mx-mudo { flex: none; height: 44px; }
+.movil .mx-nota { position: static; flex: none; margin-top: 6px; }
+.movil .mx-nota:empty { display: none; }
+.movil .mx-menu { max-height: calc(var(--alto) - 90px); }
+
+/* ---------- Suspensión ---------- */
+.movil .sus { width: 100%; height: 100%; }
+.movil .sus-fecha { margin-top: -34px; font-size: 16px; }
+.movil .sus-hora { margin: 4px 0 0 -8px; font-size: 200px; letter-spacing: -10px; }
+.movil .sus-clima { margin-top: 10px; font-size: 16px; }
+.movil .sus-cancion { bottom: 12px; max-width: calc(100% - 32px); height: 36px; font-size: 14px; }
+
+/* ---------- Siempre horizontal: en vertical (solo pasa en el navegador) se pide girarlo ---------- */
+.girar { display: none; }
+@media (orientation: portrait) {
+  .movil #app { display: none; }
+  .movil .girar { position: fixed; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; font-size: 18px; color: var(--text-2); }
+  .movil .girar svg { transform: rotate(90deg); color: var(--primary); }
+}

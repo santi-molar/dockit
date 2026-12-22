@@ -1,0 +1,17 @@
+{
+  "name": "Dockit",
+  "short_name": "Dockit",
+  "description": "Controlá la PC desde la tablet por USB.",
+  "lang": "es-AR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#0f0f11",
+  "theme_color": "#0f0f11",
+  "icons": [
+    { "src": "assets/iconos/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/iconos/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

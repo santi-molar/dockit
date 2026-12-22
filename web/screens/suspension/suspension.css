@@ -1,0 +1,16 @@
+/* Suspensión (frame 20): pantalla completa negra, se mira desde la cama. */
+.sus:focus { outline: none; }
+.sus { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg-suspension); cursor: pointer; }
+.sus-fecha { margin-top: -40px; font-size: 26px; letter-spacing: .2px; color: var(--text-3); }
+.sus-hora { margin: 6px 0 0 -20px; font-size: 440px; font-weight: 300; line-height: .9; letter-spacing: -22px; white-space: nowrap; }
+.sus-h { color: var(--primary); }
+.sus-dos { color: var(--primary-tenue); }
+.sus-m { color: var(--text-ico); }
+.sus-clima { display: flex; align-items: center; gap: 10px; margin-top: 26px; font-size: 24px; color: var(--text-3); }
+.sus-clima:empty { display: none; }
+.sus-cancion {
+  position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+  max-width: 900px; height: 44px; box-sizing: border-box; overflow: hidden; padding: 0 20px; border-radius: 22px; background: #141416; font-size: 15px; color: var(--text-3); white-space: nowrap;
+}
+.sus-cancion svg { flex: none; color: var(--primary); }
+.sus-tema { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-ico); }

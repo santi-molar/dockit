@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Desde Android 8 cada equipo recorta el ícono a su manera; antes, se usa drawable/icono.png. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/icono_fondo" />
+    <foreground android:drawable="@drawable/icono_frente" />
+    <monochrome android:drawable="@drawable/icono_frente" />
+</adaptive-icon>

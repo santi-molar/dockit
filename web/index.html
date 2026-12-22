@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280, user-scalable=no">
+<script src="nucleo/idioma.js"></script>
+<script src="idiomas/en.js"></script>
+<script src="nucleo/formato.js"></script>
+<script src="nucleo/preferencias.js"></script>
+<meta name="theme-color" content="#0f0f11">
+<title>Dockit</title>
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/iconos/app-192.png">
+<script>/* ?debug=1: muestra en pantalla los errores de JavaScript (la tablet no tiene consola a mano) */(function () {
+  if (!/(^|[?&])debug=1(&|$)/.test(location.search)) return;
+  var caja = null, cola = [];
+  function poner(t) {
+    if (!document.body) { cola.push(t); return; }
+    if (!caja) {   // aparece con el primer error; tocarla la cierra
+      caja = document.createElement('pre'); caja.className = 'errores-debug'; document.body.appendChild(caja);
+      caja.addEventListener('click', function () { caja.style.display = 'none'; });
+      caja.textContent = 'Navegador: ' + navigator.userAgent + (navigator.serviceWorker && navigator.serviceWorker.controller ? ' · con service worker' : '') + '\n';
+    }
+    caja.style.display = '';
+    caja.textContent += t + '\n';
+  }
+  window.addEventListener('error', function (e) {
+    if (e.target && e.target !== window && (e.target.src || e.target.href)) return /\/api\/img\?/.test(e.target.src || '') ? null : poner('No cargó: ' + (e.target.src || e.target.href));
+    poner((e.message || 'Error') + ' · ' + (e.filename || '').replace(location.origin, '') + ':' + (e.lineno || 0) + ':' + (e.colno || 0));
+  }, true);
+  window.skDebug = poner;   // arranque.js avisa si no se pudo instalar una versión nueva
+  window.addEventListener('unhandledrejection', function (e) { poner('Promesa: ' + (e.reason && e.reason.message || e.reason)); });
+  document.addEventListener('DOMContentLoaded', function () { cola.forEach(poner); cola = []; });
+})();</script>
+<link rel="preload" href="assets/fuentes/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fuentes/inter-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fuentes/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles/fuentes.css">
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/temas.css">
+<link rel="stylesheet" href="styles/base.css">
+<link rel="stylesheet" href="styles/componentes.css">
+<link rel="stylesheet" href="styles/estructura.css">
+<link rel="stylesheet" href="screens/inicio/inicio.css">
+<link rel="stylesheet" href="screens/mezclador/mezclador.css">
+<link rel="stylesheet" href="screens/spotify/spotify.css">
+<link rel="stylesheet" href="screens/letra/letra.css">
+<link rel="stylesheet" href="screens/suspension/suspension.css">
+<link rel="stylesheet" href="styles/celular.css">
+</head>
+<body>
+<div id="app">
+</div>
+<div class="girar"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><span data-t>Girá el celular para usar Dockit</span></div>
+<script>SK.traducirPagina();</script>
+<script src="components/sk.js"></script>
+<script src="components/iconos.js"></script>
+<script src="nucleo/api.js"></script>
+<script src="components/deslizador.js"></script>
+<script src="components/graficos.js"></script>
+<script src="components/clima.js"></script>
+<script src="components/clima-datos.js"></script>
+<script src="components/iconos-apps.js"></script>
+<script src="components/ventanas.js"></script>
+<script src="components/avisos.js"></script>
+<script src="components/controles.js"></script>
+<script src="nucleo/reproductor.js"></script>
+<script src="nucleo/navegacion.js"></script>
+<script src="nucleo/lugares.js"></script>
+<script src="components/tablet.js"></script>
+<script src="components/equipo.js"></script>
+<script src="components/barra-lateral.js"></script>
+<script src="components/barra-inferior.js"></script>
+<script src="screens/inicio/inicio.js"></script>
+<script src="screens/inicio/pomodoro.js"></script>
+<script src="screens/inicio/musica.js"></script>
+<script src="screens/inicio/claude.js"></script>
+<script src="screens/inicio/discord.js"></script>
+<script src="screens/mezclador/mezclador.js"></script>
+<script src="screens/spotify/spotify.js"></script>
+<script src="screens/spotify/busqueda.js"></script>
+<script src="screens/spotify/detalle.js"></script>
+<script src="screens/spotify/cola.js"></script>
+<script src="screens/letra/letra.js"></script>
+<script src="screens/suspension/suspension.js"></script>
+<script src="nucleo/notificaciones.js"></script>
+<script src="nucleo/arranque.js"></script>
+</body>
+</html>

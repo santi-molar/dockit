@@ -1,0 +1,89 @@
+/* Estructura fija de pantalla (GUIA-ESTILO.md §3): barra lateral, área de contenido y barra inferior. */
+
+/* ---------- Área de contenido: 112–1258 × 21–675 ---------- */
+.pantalla { position: absolute; left: 112px; top: 21px; width: 1146px; height: 654px; }
+/* Letra y Suspensión ocupan toda la pantalla, sin barras. */
+.pantalla.completa { left: 0; top: 0; width: 1280px; height: 800px; }
+#app.sin-barras .lateral, #app.sin-barras .reloj, #app.sin-barras .barra-inf { display: none; }
+
+/* ---------- Capas fijas (solo en la tablet) ----------
+   La Tab 2 dibuja por software: rearmar una pantalla entera tarda unos 300 ms y con display: none había que hacerlo en
+   cada cambio (al entrar y otra vez al terminar la animación). Por eso acá las pantallas ya abiertas no se destruyen:
+   quedan dibujadas en su capa, tapadas por el fondo de #app (::before), y cambiar es solo traer una al frente.
+   Es la excepción a "will-change solo mientras dura la animación" (§7): medido en la tablet, la capa fija es lo barato.
+   Las barras también tienen la suya, para que marcar un botón no vuelva a dibujar el resto. */
+html:not(.movil) #app { isolation: isolate; }
+html:not(.movil) #app::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; background: var(--bg); will-change: transform; }
+html:not(.movil) .pantalla { z-index: 1; background: var(--bg); contain: layout style; will-change: transform, opacity; }
+html:not(.movil) .pantalla.oculto { display: block !important; z-index: -1; }
+html:not(.movil) .pantalla.letra { background: var(--bg-letra); }
+html:not(.movil) .pantalla.suspension { background: var(--bg-suspension); }
+html:not(.movil) .lateral, html:not(.movil) .reloj, html:not(.movil) .barra-inf { will-change: transform; }
+/* Letra y Suspensión tapan las barras sin sacarlas; la lateral va más arriba (z-index 55) y se esconde. */
+html:not(.movil) .pantalla.completa:not(.oculto) { z-index: 46; }
+html:not(.movil) #app.sin-barras .reloj, html:not(.movil) #app.sin-barras .barra-inf { display: flex; }
+html:not(.movil) #app.sin-barras .lateral { display: flex; visibility: hidden; }
+
+/* ---------- Barra lateral: sin fondo, botones de 56 en x = 28 ---------- */
+/* Va por encima del oscurecido de los diálogos (frame 07): se puede cambiar de pantalla con el mezclador abierto. */
+.lateral { position: absolute; left: 28px; top: 21px; width: 56px; height: 654px; display: flex; flex-direction: column; align-items: center; gap: 12px; z-index: 55; }
+.lateral .btn { width: 56px; height: 56px; border-radius: 18px; color: var(--text-3); }
+/* Solo los botones reciben toques: la franja vacía deja pasar el toque al oscurecido. */
+.lateral { pointer-events: none; }
+.lateral .btn { pointer-events: auto; }
+.lateral .btn.marcado { background: var(--primary); color: var(--on-primary); }
+/* Píldora de selección (SK.pildora): mientras se desliza, el botón marcado deja ver la píldora. */
+.lateral .btn { position: relative; }
+.lateral .pildora { border-radius: 18px; background: var(--primary); }
+.lateral.moviendo .btn.marcado { background: transparent; }
+
+/* Reloj vertical: tocarlo entra en suspensión. */
+.reloj { position: absolute; left: 16px; top: 540px; width: 80px; height: 130px; flex-direction: column; border-radius: 24px; line-height: 1; z-index: 30; }
+.reloj-h, .reloj-m { font-size: 38px; font-weight: 400; letter-spacing: -1px; }
+.reloj-h { color: var(--primary); }
+.reloj-m { margin-top: 2px; color: var(--text); }
+.reloj-f { margin-top: 10px; font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--text-3); }
+
+/* ---------- Barra inferior: los controles empiezan al principio (sin el orb del diseño original) ---------- */
+.barra-inf {
+  position: absolute; left: 22px; top: 695px; z-index: 40; width: 1236px; height: 84px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 18px 0 40px; border-radius: var(--r-barra); background: var(--surface);
+}
+.barra-ctl { display: flex; align-items: center; gap: 30px; }
+.barra-ctl .plano { width: 48px; height: 48px; color: var(--text); }
+
+.mini {
+  position: relative; overflow: hidden; width: 440px; height: 62px; display: flex; align-items: center; gap: 14px; padding: 0 20px 0 8px;
+  border-radius: 20px; background: var(--mini); text-align: left; color: var(--text);
+}
+.mini-portada { width: 46px; height: 46px; flex: none; border-radius: 12px; background: var(--mini-pista); object-fit: cover; }
+.mini-portada.sin-img { content: url("data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="); }
+.mini-textos { flex: 1; min-width: 0; }
+.mini-titulo, .mini-artista, .mini-avance { display: block; }
+.mini-titulo { font-size: 16px; font-weight: 600; }
+.mini-artista { font-size: 14px; color: var(--mini-text); }
+.mini-nota { flex: none; color: var(--text); }
+.mini-pista { position: absolute; left: 66px; right: 20px; bottom: 6px; height: 3px; overflow: hidden; border-radius: 2px; background: var(--mini-pista); }
+.mini-avance { width: 100%; height: 100%; border-radius: 2px; background: var(--text); transform: translateX(-100%); will-change: transform; }   /* capa fija: se mueve cada segundo (los saltos se animan desde barra-inferior.js) */
+
+.letra { background: var(--bg-letra); }
+
+/* ?debug=1: contador de FPS (solo para medir). */
+.fps { position: fixed; right: 6px; bottom: 6px; z-index: 99; padding: 2px 6px; border-radius: 4px; background: #000; font-size: 12px; color: #0f0; pointer-events: none; }
+
+/* Cambio de pantalla (§7): el contenido entra desde abajo con opacity. La clase se pone al mostrar la pantalla y se
+   quita al terminar (navegacion.js), así el transform y el will-change duran solo lo que dura la animación.
+   Suspensión no se anima. */
+@keyframes sk-entra { from { opacity: 0; transform: translateY(var(--desplazamiento)); } to { opacity: 1; transform: none; } }
+.pantalla.entra { will-change: transform, opacity; animation: sk-entra var(--motion-lento) var(--ease-entra); }
+
+/* Movimiento reducido: apaga todas las animaciones y transiciones de CSS. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  /* Excepción: el anillo de "mantener presionado 1 s" para apagar no es decoración, marca cuánto falta. */
+  .apagar.cargando .carga b { transition: transform .5s linear !important; }
+  .apagar.cargando .carga .izq b { transition-delay: .5s !important; }
+}
+
+/* ?debug=1: errores de JavaScript en pantalla (index.html) */
+.errores-debug { position: absolute; left: 100px; right: 20px; bottom: 120px; z-index: 99; max-height: 300px; margin: 0; padding: 10px 14px; overflow: auto; border-radius: 12px; background: var(--danger-container); color: var(--danger); font: 12px/1.4 monospace; white-space: pre-wrap; pointer-events: auto; }

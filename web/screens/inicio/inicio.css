@@ -1,0 +1,269 @@
+/* Inicio (frames 01 y 21). Coordenadas relativas al área de contenido (112, 21): restar 112 y 21 a las del frame. */
+
+/* Cada widget de Inicio va en una caja (.wg) que ubica inicio.js según nucleo/lugares.js (GUIA-ESTILO.md §13); lo de
+   adentro se adapta: 528 o 606 de ancho (258 o 297 en medio) y 300 o 342 de alto. */
+.wg { position: absolute; }
+.tapado { visibility: hidden; }
+/* Accesos directos (§13): celdas de color a 4 px. inicio.js redondea solo las puntas de afuera del bloque. */
+.directos { width: 100%; height: 100%; overflow: hidden; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.directos.cuatro { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.directos.en-fila { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+.directo { display: flex; align-items: center; justify-content: center; border-radius: 8px; background: var(--surface-2); }
+.acceso-ico { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: #fff; transition: transform var(--motion-rapido) var(--ease-estandar); }
+.directo:active .acceso-ico { transform: scale(.94); }
+.directo img, .directo svg { width: 92px; height: 92px; object-fit: contain; }
+.directo .acceso-ico.propio img { border-radius: 21px; }
+.cuatro .directo img, .cuatro .directo svg { width: 78px; height: 78px; }
+.acceso-inicial { font-size: 56px; font-style: normal; font-weight: 600; line-height: 1; }
+
+/* Reloj grande (frame 21): en (22, 543), sin tarjeta, debajo de 3 accesos directos en fila. Si no se ve, el de la barra lateral.
+   La clase con-reloj-grande de #app decide los dos a la vez (inicio.js). */
+.reloj-grande { position: absolute; left: -90px; top: 522px; width: 618px; height: 132px; white-space: nowrap; }
+.rg-hora { position: absolute; left: 0; top: -1px; font-size: 148px; font-weight: 600; letter-spacing: -7px; line-height: 132px; color: var(--text); font-variant-numeric: tabular-nums; }
+.rg-h { color: var(--primary); }
+.rg-dos { position: relative; top: -12px; color: var(--text-3); }
+.rg-dia, .rg-fecha { position: absolute; right: 38px; }
+.rg-dia { bottom: 42px; font-size: 26px; font-weight: 600; line-height: 32px; color: var(--primary); }
+.rg-fecha { bottom: 8px; font-size: 18px; font-weight: 400; line-height: 26px; color: var(--text-3); }
+.reloj, .reloj-grande { transition: transform var(--motion-rapido) var(--ease-estandar), opacity var(--motion-normal) var(--ease-estandar), visibility 0s; } /* permitido: visibility no se anima, solo saca del foco al que no se ve */
+.reloj-grande, .con-reloj-grande .reloj { opacity: 0; visibility: hidden; transition-delay: 0s, 0s, var(--motion-normal); }
+.con-reloj-grande .reloj-grande { opacity: 1; visibility: visible; transition-delay: 0s; }
+
+/* Clima (frames 21 y 22): "Ahora" y próximas horas, alineadas con CPU/GPU/RAM. En medio, solo "Ahora".
+   Los colores por familia, en tokens.css. */
+.wg-clima { display: flex; gap: 12px; }
+.cl-ahora { flex: none; width: 194px; }
+.cl-horas { flex: 1; min-width: 0; }
+.medio .cl-ahora { flex: 1; }
+.medio .cl-horas { display: none; }
+.cl-ahora svg, .cl-barra svg { display: block; }
+.gotas { stroke: var(--gota, currentColor); }
+.cl-forma { position: absolute; left: 22px; top: 24px; }
+.cl-temp { position: absolute; left: 22px; bottom: 64px; font-size: 80px; font-weight: 400; letter-spacing: -4px; line-height: 76px; }
+.cl-texto { position: absolute; left: 24px; right: 16px; bottom: 30px; font-size: 18px; font-weight: 600; line-height: 24px; }
+.cl-ahora.cl-sol { background: var(--clima-sol); color: var(--on-clima-sol); }
+.cl-ahora.cl-luna { background: var(--clima-luna); color: var(--on-clima-luna); }
+.cl-ahora.cl-lluvia { background: var(--clima-lluvia); color: var(--on-clima-lluvia); --gota: var(--on-clima-lluvia); }
+.cl-ahora.cl-nube { background: var(--clima-nube); color: var(--on-clima-nube); }
+.cl-sol .cl-forma { color: var(--clima-sol-forma); }
+.cl-luna .cl-forma { color: var(--primary); }
+.cl-lluvia .cl-forma, .cl-nube .cl-forma { color: var(--clima-nube-forma); }
+
+.cl-frase { position: absolute; left: 24px; right: 20px; top: 24px; font-size: 20px; font-weight: 600; line-height: 26px; }
+.cl-frase, .cl-detalle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-frase.larga { white-space: normal; }   /* sin ubicación: no hay detalle ni barras debajo */
+.cl-detalle { position: absolute; left: 24px; right: 20px; top: 54px; font-size: 14px; line-height: 20px; color: var(--text-3); }
+.cl-barras { position: absolute; left: 22px; right: 22px; bottom: 22px; display: flex; justify-content: space-between; align-items: flex-end; }
+.cl-hora { display: flex; flex-direction: column; align-items: center; width: 50px; }
+.cl-hora b { margin-bottom: 6px; font-size: 16px; font-weight: 600; line-height: 20px; }
+.cl-hora span { margin-top: 8px; font-size: 14px; line-height: 18px; color: var(--text-3); }
+.cl-hora.ahora span { font-weight: 600; color: var(--text); }
+.cl-barra { display: flex; align-items: flex-end; justify-content: center; width: 50px; box-sizing: border-box; padding-bottom: 13px; border-radius: 25px; }
+.izquierda .cl-hora, .izquierda .cl-barra { width: 42px; }   /* la columna izquierda es más angosta */
+.cl-sol .cl-barra { background: var(--clima-sol-barra); color: var(--clima-sol); }
+.cl-luna .cl-barra { background: var(--clima-luna-barra); color: var(--primary); }
+.cl-lluvia .cl-barra { background: var(--clima-lluvia-barra); color: var(--clima-lluvia); }
+.cl-nube .cl-barra { background: var(--clima-nube-barra); color: var(--clima-nube); }
+.cl-sol.ahora .cl-barra { background: var(--clima-sol); color: var(--on-clima-sol); }
+.cl-luna.ahora .cl-barra { background: var(--primary); color: var(--on-primary); }
+.cl-lluvia.ahora .cl-barra { background: var(--clima-lluvia); color: var(--on-clima-lluvia); }
+.cl-nube.ahora .cl-barra { background: var(--clima-nube); color: var(--on-clima-nube); }
+
+/* PC: CPU / GPU / RAM y, abajo, Conectado + apagado y Modo juego. En medio, todo en una sola tarjeta, con una
+   barra por medida en lugar de los anillos. */
+.wg-pc { display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: 1fr 132px; gap: 12px; }
+.wg-pc .metrica { grid-column: span 2; }
+.wg-pc .estado, .wg-pc .juego { grid-column: span 3; }
+.pc-filas { display: none; }
+.wg-pc.medio { display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; padding: 22px; border-radius: var(--r-tarjeta); background: var(--surface); }
+.wg-pc.medio .metrica { display: none; }
+.wg-pc.medio .estado { order: -1; padding: 0; border-radius: 0; overflow: visible; }
+.wg-pc.medio .estado-titulo { font-weight: 600; }
+.wg-pc.medio .juego { height: 68px; padding: 0 14px 0 18px; border-radius: var(--r-fila); background: var(--surface-2); }
+.wg-pc.medio .juego .estado-titulo { font-size: 16px; font-weight: 500; }
+.wg-pc.medio .juego .estado-sub { margin-top: 0; font-size: 13px; }
+.wg-pc.medio .pc-filas { display: flex; flex-direction: column; }
+.pc-fila { display: flex; align-items: center; height: 26px; font-size: 15px; font-weight: 500; }
+.pc-fila + .pc-fila { margin-top: 16px; }
+.pc-fila span { flex: none; width: 46px; }
+.pc-barra { flex: 1; height: 12px; border-radius: 6px; overflow: hidden; background: var(--track); }
+.pc-barra i { display: block; height: 100%; border-radius: 6px; background: var(--primary); transform: translateX(-100%); }
+.pc-fila b { flex: none; width: 56px; font-size: 18px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.pc-fila small { flex: none; width: 38px; font-size: 14px; font-weight: 400; text-align: right; color: var(--text-3); }
+.wg-pc.medio.bajo { padding: 18px; }
+.wg-pc.medio.bajo .pc-fila + .pc-fila { margin-top: 11px; }
+.wg-pc.medio.bajo .juego { height: 60px; }
+.metrica {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+}
+.metrica-nombre { font-size: 15px; font-weight: 500; }
+.metrica-nombre span { font-weight: 400; color: var(--text-3); }
+
+/* Conectado + apagado, Modo juego */
+.estado, .juego {
+  min-width: 0; box-sizing: border-box;
+  display: flex; align-items: center; gap: 14px;
+}
+.estado { padding: 0 20px 0 24px; }
+.juego { padding: 0 22px 0 24px; }
+.estado-textos { flex: 1; min-width: 0; }
+.estado-titulo { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 500; }
+.estado-titulo i { display: block; width: 9px; height: 9px; border-radius: 5px; background: var(--outline-2); }
+.estado-titulo.ok i { background: var(--success); }
+.estado-sub { margin-top: 4px; font-size: 14px; color: var(--text-3); }
+.juego .interruptor[disabled] { opacity: .45; }
+
+/* Apagar: mantener presionado ~1 s. El anillo se llena con dos mitades que giran (solo transform). */
+.apagar { position: relative; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.apagar svg { position: relative; }
+.carga { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; }
+.apagar.cargando .carga { opacity: 1; }
+.carga .mitad { position: absolute; top: 0; width: 50%; height: 100%; overflow: hidden; }
+.carga .der { left: 50%; }
+.carga .izq { left: 0; }
+.carga b {
+  position: absolute; top: 0; width: 200%; height: 100%; box-sizing: border-box;
+  border: 3px solid transparent; border-radius: 50%; transform: rotate(-135deg);
+}
+.carga .der b { left: -100%; border-top-color: var(--danger); border-right-color: var(--danger); }
+.carga .izq b { left: 0; border-bottom-color: var(--danger); border-left-color: var(--danger); }
+.apagar.cargando .carga b { transform: rotate(45deg); transition: transform .5s linear; }
+.apagar.cargando .carga .izq b { transition-delay: .5s; }
+
+/* Pomodoro (GUIA-ESTILO.md §13): solo medio. El descanso lleva otro color, distinto del acento de cada tema. */
+.wg-pomodoro { display: flex; flex-direction: column; align-items: center; justify-content: space-between; box-sizing: border-box; padding: 22px 0; --pom: var(--primary); }
+.wg-pomodoro.descanso { --pom: var(--azul); }
+[data-tema="lavanda"] .wg-pomodoro.descanso, [data-tema="cielo"] .wg-pomodoro.descanso { --pom: var(--verde); }
+.pom-fase { font-size: 17px; font-weight: 600; line-height: 22px; color: var(--pom); }
+.pom-reloj { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; width: 184px; height: 184px; }
+.pom-reloj svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.pom-reloj circle { fill: none; stroke-width: 8; stroke-linecap: round; }
+.pom-pista { stroke: var(--anillo-libre); }
+.pom-falta { stroke: var(--pom); }
+.pom-tiempo { position: relative; font-size: 38px; font-weight: 600; letter-spacing: -1px; line-height: 42px; font-variant-numeric: tabular-nums; }
+.pom-ronda { position: relative; margin-top: 2px; font-size: 14px; line-height: 18px; color: var(--text-3); }
+.pom-botones { display: flex; align-items: center; }
+.pom-play { width: 68px; height: 52px; margin: 0 10px; border-radius: var(--r-fab); background: var(--primary); color: var(--on-primary); }
+.wg-pomodoro.bajo { padding: 18px 0 20px; }
+.bajo .pom-fase { font-size: 16px; line-height: 20px; }
+.bajo .pom-reloj { width: 156px; height: 156px; }
+
+/* Discord (GUIA-ESTILO.md §13): fijo o, solo al usarlo, encima de lo que haya en su lugar (inicio.js lo oculta con
+   .tapado: visibility y no display, así nada se mueve). Fijo no lleva ✕: se saca al organizar. */
+.widget { position: absolute; }
+.widget.fijo .dc-cerrar { display: none; }
+
+/* Discord (frame 02) */
+.dc { display: flex; flex-direction: column; gap: 31px; box-sizing: border-box; padding-top: 42px; }
+.dc-cab { display: flex; align-items: center; gap: 14px; padding: 0 22px; }
+.dc-logo { display: flex; align-items: center; justify-content: center; flex: none; width: 46px; height: 46px; margin: 3px; border-radius: 12px; background: #5863d4; }
+.dc-logo img { display: block; width: 30px; height: 30px; }
+.dc-textos { flex: 1; min-width: 0; }
+.dc-titulo { font-size: 17px; font-weight: 500; }
+.dc-sub { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 13px; color: var(--text-3); }
+.dc-espera .dc-sub { white-space: normal; }
+.dc-punto { display: block; flex: none; width: 8px; height: 8px; border-radius: 4px; background: var(--success); }
+.dc-btn { flex: none; width: 52px; height: 52px; border-radius: 26px; background: var(--surface-2); color: var(--text-ico); }
+.dc-btn.apagado { background: var(--danger-container); color: var(--danger); }
+.dc-salir { background: var(--danger-container); color: var(--danger); }
+.dc-btn[disabled] { opacity: .45; }
+.dc-cerrar { width: 44px; height: 44px; border-radius: 22px; background: transparent; color: var(--text-3); }
+.dc-sonidos {
+  display: grid; grid-template-columns: repeat(7, 62px); justify-content: space-between; row-gap: 14px;
+  max-height: 170px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 24px;
+}
+.dc-sonidos:empty { display: none; }
+.dc-sonido { flex-direction: column; gap: 7px; width: 62px; min-width: 0; background: transparent; white-space: nowrap; }
+.dc-sonido-ico { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 18px; }
+.dc-sonido-ico { transition: transform var(--motion-rapido) var(--ease-estandar); }
+.dc-sonido:active .dc-sonido-ico, .dc-sonido.sonando .dc-sonido-ico { transform: scale(.92); }
+.dc-sonido-nombre { max-width: 62px; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 500; color: var(--text); }
+.dc-nota { margin: 0; padding: 40px 24px 0; font-size: 15px; color: var(--text-3); text-align: center; }
+
+/* En los lugares de 300 de alto. */
+.dc.bajo { gap: 24px; padding-top: 24px; }
+
+/* Spotify (GUIA-ESTILO.md §13). Medio: las que siguen, sin botones. Ancho: Cola y Playlists. */
+.wg-spotify { box-sizing: border-box; padding: 20px 22px; }
+.wg-spotify.medio { padding: 20px 18px 0 20px; }
+.mu-tit { font-size: 17px; font-weight: 600; line-height: 22px; color: var(--primary); }
+.wg-spotify:not(.medio) .mu-tit, .wg-spotify.medio .mu-solapas { display: none; }
+.mu-solapas { display: flex; }
+.mu-solapas .chip { flex: none; height: 44px; margin-right: 8px; padding: 0 18px; border: 1px solid var(--outline); }
+.mu-solapas .chip[aria-pressed="true"] { padding: 0 18px; border: 1px solid var(--primary-container); }
+.mu-lista { margin-top: 14px; }
+.mu-lista .sp-nota { margin: 6px 0; }
+.mu-fila { display: flex; align-items: center; }
+.mu-tapa { width: 54px; height: 54px; border-radius: var(--r-chip); }
+.mu-tx { flex: 1; min-width: 0; margin-left: 12px; text-align: left; }
+.mu-n, .mu-a { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mu-n { font-size: 15px; font-weight: 500; line-height: 20px; color: var(--text); }
+.mu-a { font-size: 13px; font-weight: 400; line-height: 18px; color: var(--text-3); }
+.medio .mu-fila + .mu-fila { margin-top: 16px; }
+.medio.bajo .mu-lista { margin-top: 12px; }
+.medio.bajo .mu-tapa { width: 46px; height: 46px; }
+.medio.bajo .mu-fila + .mu-fila { margin-top: 12px; }
+.wg-spotify:not(.medio) .mu-fila { width: 100%; height: 58px; padding: 0 18px 0 8px; border-radius: var(--r-fila-interna); background: var(--surface-2); }
+.wg-spotify:not(.medio) .mu-fila + .mu-fila { margin-top: 3px; }
+.wg-spotify:not(.medio) .mu-fila:first-child { border-top-left-radius: 20px; border-top-right-radius: 20px; }
+.wg-spotify:not(.medio) .mu-fila:last-child { border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
+.wg-spotify:not(.medio) .mu-tapa { width: 44px; height: 44px; }
+.wg-spotify:not(.medio) .mu-tx { margin-left: 14px; }
+.wg-spotify:not(.medio) .mu-n { font-size: 16px; }
+.mu-dur { flex: none; margin-left: 14px; font-size: 14px; font-weight: 400; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.mu-cuadros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.mu-cuadro { position: relative; display: block; width: 100%; height: 113px; overflow: hidden; border-radius: var(--r-app); background: var(--azul); color: var(--on-azul); text-align: left; }
+.mu-cuadro:nth-child(2) { background: var(--rosa); color: var(--on-rosa); }
+.mu-cuadro:nth-child(3) { background: var(--verde); color: var(--on-verde); }
+.mu-cuadro:nth-child(4) { background: var(--amarillo); color: var(--on-amarillo); }
+.mu-cuadro .mu-portada { position: absolute; right: 10px; top: 10px; width: 64px; height: 64px; border-radius: var(--r-chip); background: none; }
+.mu-cn { position: absolute; left: 12px; right: 84px; bottom: 10px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 18px; white-space: normal; overflow-wrap: break-word; }
+.wg-spotify.bajo:not(.medio) { padding: 16px 22px; }
+.bajo .mu-solapas + .mu-lista { margin-top: 12px; }
+.wg-spotify.bajo:not(.medio) .mu-fila { height: 50px; }
+.wg-spotify.bajo:not(.medio) .mu-tapa { width: 38px; height: 38px; }
+.bajo .mu-cuadro { height: 100px; }
+
+/* Claude (GUIA-ESTILO.md §13). La mascota se mueve de a saltos y solo mientras trabaja, espera o acaba de terminar. */
+.wg-claude { display: flex; box-sizing: border-box; padding: 0; overflow: hidden; }
+.clau-lado { flex: none; box-sizing: border-box; display: flex; flex-direction: column; }
+.wg-claude.medio .clau-lado { width: 100%; padding: 26px 24px 22px; }
+.medio .clau-fig { display: flex; align-items: flex-end; justify-content: center; box-sizing: border-box; height: 158px; padding-bottom: 20px; }
+.medio.bajo .clau-fig { height: 134px; padding-bottom: 14px; }
+.medio .clau-textos { margin-top: auto; }
+.medio .clau-lista { display: none; }
+.clau-mascota { display: block; overflow: visible; fill: var(--claude); }
+.clau-ojo { fill: var(--claude-ojo); }
+.clau-tit { font-size: 17px; font-weight: 600; line-height: 22px; }
+.medio .clau-tit { font-size: 22px; line-height: 28px; }
+.clau-linea, .clau-pie, .clau-chat-n, .clau-chat-s { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.clau-linea { min-height: 20px; margin-top: 4px; font-size: 15px; line-height: 20px; }
+.clau-pie { min-height: 20px; margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--text-3); }
+.wg-claude.medio.en-reposo { color: var(--text-3); }
+.wg-claude.medio.en-espera { background: var(--amarillo); color: var(--on-amarillo); }
+.wg-claude.medio.en-listo { background: var(--verde); color: var(--on-verde); }
+.wg-claude.medio.en-espera .clau-pie, .wg-claude.medio.en-listo .clau-pie { color: inherit; }
+.wg-claude:not(.medio) .clau-lado { width: 176px; padding: 0 18px; align-items: center; justify-content: center; background: var(--surface-2); }
+.wg-claude:not(.medio) .clau-textos { margin-top: 26px; text-align: center; }
+.clau-lista { flex: 1; min-width: 0; box-sizing: border-box; padding: 0 22px; display: flex; flex-direction: column; justify-content: center; }
+.clau-chat { flex: none; display: flex; align-items: center; box-sizing: border-box; height: 92px; padding: 0 18px; border-radius: var(--r-fila-interna); background: var(--surface-2); }
+.bajo .clau-chat { height: 82px; }
+.clau-chat + .clau-chat { margin-top: 3px; }
+.clau-chat:first-child { border-top-left-radius: var(--r-fila); border-top-right-radius: var(--r-fila); }
+.clau-chat:last-child { border-bottom-left-radius: var(--r-fila); border-bottom-right-radius: var(--r-fila); }
+.clau-chat-tx { flex: 1; min-width: 0; }
+.clau-chat-n { font-size: 16px; font-weight: 500; line-height: 21px; }
+.clau-chat-s { margin-top: 3px; font-size: 13px; line-height: 18px; color: var(--text-3); }
+.clau-estado { flex: none; margin-left: 12px; height: 30px; padding: 0 12px; border-radius: 15px; font-size: 13px; font-weight: 600; line-height: 30px; background: var(--primary-container); color: var(--on-primary-container); }
+.clau-estado.espera { background: var(--amarillo); color: var(--on-amarillo); }
+.clau-estado.listo { background: var(--on-verde); color: var(--verde); }
+.clau-nada { font-size: 15px; line-height: 21px; color: var(--text-3); }
+@keyframes clau-cuerpo { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(.75px); } }
+@keyframes clau-paso { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+@keyframes clau-mano { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
+.trabaja .clau-cuerpo { animation: clau-cuerpo .8s steps(2, jump-none) infinite; }
+.trabaja .clau-paso { animation: clau-paso .8s steps(2, jump-none) infinite; }
+.trabaja .clau-paso.b { animation-delay: -.4s; }
+.espera .clau-mano { animation: clau-mano 1s steps(2, jump-none) infinite; }
+.clau-mascota.listo .clau-todo { animation: clau-mano .5s steps(3, jump-none) 2; }
+.quieta .clau-mascota g, .quieta .clau-mano { animation: none; }

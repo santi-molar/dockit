@@ -1,0 +1,210 @@
+/* Componentes (GUIA-ESTILO.md §4). Medidas tomadas de los frames. Sin sombras difusas, degradados ni filtros.
+   Lo que se mueve al tocar (deslizadores, interruptor, aviso) cambia solo transform. */
+
+/* ---------- Tarjeta ---------- */
+.tarjeta { position: relative; overflow: hidden; background: var(--surface); border-radius: var(--r-tarjeta); color: var(--text); }
+
+/* ---------- Botones ---------- */
+.btn {
+  display: flex; align-items: center; justify-content: center; flex: none;
+  margin: 0; padding: 0; border: 0; background: transparent; color: inherit;
+  font: inherit; cursor: pointer; white-space: nowrap; outline: none;
+}
+.btn:focus-visible, .desl:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.btn:disabled { opacity: .38; cursor: default; }
+/* Tocar un botón (§7): se achica a .96 mientras se mantiene presionado y vuelve en --motion-rapido.
+   Quedan afuera los accesos (achican su ícono) y las filas y elementos a lo ancho (listas, filas de Ajustes,
+   categorías), donde .96 corre los bordes muchos píxeles. */
+.btn { transition: transform var(--motion-rapido) var(--ease-estandar); }
+.btn:not(:disabled):not(.acceso):not(.sp-pl):not(.sp-equipo):not(.mx-opcion):not(.fila):active { transform: scale(.96); }
+
+.btn-tonal, .btn-contorno, .btn-peligro, .btn-texto { height: 40px; padding: 0 20px; gap: 8px; border-radius: 20px; font-size: 15px; font-weight: 600; }
+.btn-tonal { background: var(--primary-container); color: var(--on-primary-container); }
+.btn-contorno { border: 1px solid var(--outline); color: var(--primary); }
+.btn-peligro { background: var(--danger-container); color: var(--danger); }
+.btn-texto { padding: 0 14px; color: var(--primary); }
+/* Variante chica (aviso flotante, frame 04). */
+.btn-chico { height: 36px; padding: 0 16px; border-radius: 18px; font-size: 14px; }
+.btn-texto.btn-chico { padding: 0 14px; }
+
+/* Botón circular con ícono: 48 px; .t52 / .t56 para los de 52 y 56 de los frames. */
+.btn-icono { width: 48px; height: 48px; border-radius: 50%; background: var(--surface-3); color: var(--text); }
+.btn-icono.t52 { width: 52px; height: 52px; }
+.btn-icono.t56 { width: 56px; height: 56px; }
+.btn-icono.gris { background: var(--surface-2); color: var(--text-ico); }
+.btn-icono.plano { background: transparent; }
+.btn-icono.peligro { background: var(--danger-container); color: var(--danger); }
+.btn-icono.apagar { background: var(--danger-container-2); color: var(--danger); }   /* frame 01 */
+.btn-icono.activo, .btn-icono[aria-expanded="true"] { background: var(--primary); color: var(--on-primary); }
+
+/* FAB de reproducir (barra inferior). */
+.fab { width: 68px; height: 56px; border-radius: var(--r-fab); background: var(--primary); color: var(--on-primary); }
+
+/* ---------- Grupo de botones unidos (segmented) ---------- */
+.segmentado { display: flex; gap: 3px; }
+.segmentado > .btn { height: 40px; padding: 0 16px; gap: 6px; border-radius: 6px; background: var(--surface-3); color: var(--text-2); font-size: 13px; font-weight: 600; }
+.segmentado > .btn:first-of-type { border-radius: 20px 6px 6px 20px; }
+.segmentado > .btn:last-of-type { border-radius: 6px 20px 20px 6px; }
+.segmentado > .btn:only-of-type { border-radius: 20px; }
+.segmentado > .btn[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+.segmentado.chico > .btn { height: 36px; }
+
+/* ---------- Chip de filtro ---------- */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { height: 40px; padding: 0 16px; gap: 6px; border: 1px solid var(--outline); border-radius: var(--r-chip); color: var(--text-ico); font-size: 15px; font-weight: 500; }
+.chip[aria-pressed="true"] { padding: 0 14px; border: 0; background: var(--primary-container); color: var(--on-primary-container); }
+
+/* ---------- Filas agrupadas (Ajustes) ---------- */
+.seccion { margin: 22px 0 10px 24px; font-size: 14px; font-weight: 600; color: var(--primary); }
+.grupo { display: flex; flex-direction: column; gap: var(--gap-filas); }
+.fila {
+  display: flex; align-items: center; gap: 16px; width: 100%; min-height: 76px; padding: 14px 24px;
+  border-radius: var(--r-fila-interna); background: var(--surface-2); color: var(--text); text-align: left; white-space: normal;
+}
+.grupo > .fila:first-child { border-top-left-radius: var(--r-fila); border-top-right-radius: var(--r-fila); }
+.grupo > .fila:last-child { border-bottom-left-radius: var(--r-fila); border-bottom-right-radius: var(--r-fila); }
+.fila-textos { flex: 1; min-width: 0; }
+.fila-titulo { font-size: 17px; font-weight: 500; }
+.fila-valor { margin-top: 3px; font-size: 14px; color: var(--text-3); }
+.fila-flecha { color: var(--text-3); flex: none; }
+/* Ventana de Ajustes del dispositivo (components/equipo.js) */
+.equipo-pc { margin-bottom: var(--gap-grupo); }
+.equipo-nota { margin: 14px 6px 0; font-size: 14px; line-height: 1.4; color: var(--text-3); }
+
+/* ---------- Interruptor (Material 3, 52 × 32) ---------- */
+.interruptor { position: relative; width: 52px; height: 32px; border: 2px solid var(--outline-2); border-radius: 16px; background: var(--surface-2); }
+.interruptor i {
+  position: absolute; left: 2px; top: 2px; width: 24px; height: 24px; border-radius: 12px;
+  background: var(--outline-2); transform: scale(.6667);
+}
+/* Área táctil de 48 px de alto sin cambiar el dibujo. */
+.interruptor::before { content: ""; position: absolute; left: -2px; right: -2px; top: -10px; bottom: -10px; }
+.interruptor[aria-checked="true"] { border-color: var(--primary); background: var(--primary); }
+.interruptor[aria-checked="true"] i { background: var(--on-primary); transform: translateX(20px); }
+
+/* ---------- Deslizadores ----------
+   El relleno ocupa toda la pista y se corre con transform (no cambia el tamaño: no recalcula el diseño).
+   La pista recorta lo que sobra; como los dos son píldoras, se ve igual que un relleno de alto variable. */
+.desl { position: relative; flex: none; overflow: hidden; background: var(--track); touch-action: none; cursor: pointer; }
+.desl-relleno { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: flex; border-radius: inherit; background: var(--primary); color: var(--on-primary); }
+.desl-v { width: 72px; height: 356px; border-radius: 36px; }
+.desl-v .desl-relleno { justify-content: center; padding-top: 16px; transform: translateY(100%); }
+.desl-h { width: 190px; height: 48px; border-radius: 24px; }
+.desl-h .desl-relleno { transform: translateX(-100%); }
+.desl-ico { position: absolute; left: 14px; top: 50%; margin-top: -11px; color: var(--on-primary); }
+.desl.silenciado .desl-relleno { background: var(--silenciado); color: var(--text-2); }
+.desl.silenciado .desl-ico { color: var(--text-2); }
+.desl.inactivo { cursor: default; }
+
+/* ---------- Anillo (CPU / GPU / RAM) ---------- */
+.anillo { position: relative; width: 116px; height: 116px; flex: none; }
+.anillo path { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.anillo .usada { stroke: var(--primary); }
+.anillo .libre { stroke: var(--anillo-libre); }
+.anillo .tapa { stroke: var(--surface); stroke-width: 11; }   /* esconde la pista en los huecos: color de la tarjeta */
+.anillo > svg, .anr, .anr-cont { position: absolute; left: 0; top: 0; width: 116px; height: 116px; }
+.anr-recorte, .anr-giro { position: absolute; top: 0; width: 58px; height: 116px; overflow: hidden; }
+.anr-der { left: 58px; }
+.anr-izq { left: 0; }
+.anr-der .anr-giro { left: -58px; transform-origin: 100% 50%; }
+.anr-izq .anr-giro { left: 58px; transform-origin: 0 50%; }
+.anr-der .anr-cont { left: 0; }
+.anr-izq .anr-cont { left: -58px; }
+.anr-cont { pointer-events: none; }
+.anillo-punta { position: absolute; left: 0; top: 0; width: 116px; height: 116px; pointer-events: none; }
+.anillo-punta svg { display: block; }
+.anillo-punta.usada circle { fill: var(--primary); }
+.anillo-punta.pista circle { fill: var(--anillo-libre); }
+.anillo.sin-uso .anillo-punta, .anillo.sin-pista .anillo-punta.pista { visibility: hidden; }
+.anillo-num { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 600; }
+.anillo-num span { margin-left: 1px; font-size: 15px; font-weight: 500; color: var(--text-3); }
+
+/* ---------- Barra de progreso (Letra) ---------- */
+.onda .reproducida { fill: none; stroke: var(--primary); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.onda { position: relative; height: 24px; }
+.onda-recorte { position: absolute; left: 0; top: 0; height: 24px; overflow: hidden; }
+.onda-recorte > svg { display: block; }
+.onda-tapa { position: absolute; left: 0; top: 0; height: 24px; background: var(--onda-fondo, var(--surface)); }
+.onda-marca { position: absolute; left: 0; top: 2px; width: 5px; height: 20px; border-radius: 2.5px; background: var(--primary); }
+.onda-punta { position: absolute; left: -2.5px; top: 9.5px; width: 5px; height: 5px; border-radius: 2.5px; background: var(--primary); }
+.onda-resto { position: absolute; left: 15.5px; top: 9.5px; height: 5px; border-radius: 2.5px; background: var(--track-2); }
+.onda-fin { position: absolute; top: 9.5px; width: 5px; height: 5px; border-radius: 2.5px; background: var(--track-2); }
+
+/* ---------- Ventanas: oscurecido, diálogo, pestaña ---------- */
+.oscurecido { position: absolute; left: 0; top: 0; width: 1280px; height: 690px; background: var(--scrim); z-index: 50; }
+.sin-barras .oscurecido { height: 800px; }   /* pantalla completa (Letra): no hay barra inferior que dejar libre */
+.dialogo:focus { outline: none; }
+.dialogo { position: absolute; z-index: 51; display: flex; flex-direction: column; padding: 26px 36px 30px; border-radius: var(--r-dialogo); background: var(--dialog); color: var(--text); }
+.dialogo-cab { display: flex; align-items: center; gap: 14px; }
+.dialogo-titulo { font-size: 24px; font-weight: 600; }
+.dialogo-subtitulo { margin-top: 4px; font-size: 14px; color: var(--text-3); }
+.dialogo-titulos .dialogo-titulo { font-weight: 400; }
+.dialogo-cab .btn-icono { margin-left: auto; }
+.dialogo-cuerpo { margin-top: 20px; }
+.dialogo-texto { font-size: 16px; line-height: 1.4; color: var(--text-2); }
+.dialogo-acciones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+
+/* Apps de la tablet (Dockit Launcher, GUIA-ESTILO.md §11): grilla de 6 con ícono de Android y nombre. */
+.apps-tablet { display: grid; grid-template-columns: repeat(6, 1fr); row-gap: 12px; max-height: 452px; overflow-y: auto; }
+.app-tablet { flex-direction: column; gap: 8px; min-width: 0; padding: 12px 4px; border-radius: 20px; background: transparent; transition: transform var(--motion-rapido) var(--ease-estandar); }
+.app-tablet img { display: block; width: 64px; height: 64px; }
+.app-tablet-nombre { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; color: var(--text); }
+.app-tablet:active { transform: scale(.96); }
+.apps-tablet-nota { grid-column: 1 / -1; margin: 0; padding: 24px 0; font-size: 15px; color: var(--text-3); text-align: center; }
+
+.pestana { position: absolute; z-index: 52; width: 92px; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 0 18px; border-radius: 30px; background: var(--surface-3); }
+.pestana .desl-v { width: 60px; height: 220px; border-radius: 30px; background: var(--track-2); }
+.pestana .desl-v .desl-relleno { padding-top: 14px; }
+.pestana .btn-icono { background: var(--track); color: var(--text-ico); }
+.pestana .btn-icono.peligro { background: var(--danger-container); color: var(--danger); }
+
+/* ---------- Aviso flotante (notificaciones de la PC, frame 04) ---------- */
+.aviso {
+  position: absolute; left: 652px; top: 21px; z-index: 60; width: 606px; display: flex; gap: 16px;
+  padding: 18px 20px 16px; border-radius: 28px; background: var(--surface-3); box-shadow: 0 0 0 1px var(--track-2); touch-action: none;
+}
+.aviso-logo { width: 42px; height: 42px; margin: 3px; flex: none; box-sizing: border-box; border-radius: 14px; object-fit: contain; }
+.aviso-logo.con-fondo { padding: 8px; }
+.aviso-cuerpo { flex: 1; min-width: 0; }
+.aviso-meta { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-3); }
+.aviso-meta .aviso-extra { margin-left: auto; }
+.aviso-titulo { margin-top: 6px; font-size: 17px; font-weight: 600; }
+.aviso-texto { margin-top: 3px; font-size: 15px; color: var(--text-ico); }
+.aviso-texto b { font-weight: 500; color: var(--primary); }
+.aviso-acciones { display: flex; gap: 8px; margin-top: 14px; }
+
+/* ---------- Aviso breve (toast), centrado arriba de la barra inferior ---------- */
+.toast {
+  position: absolute; bottom: 121px; z-index: 70; max-width: 720px; padding: 14px 22px;
+  border-radius: 16px; background: var(--surface-3); color: var(--text); font-size: 15px; font-weight: 500; text-align: center;
+}
+
+/* ---------- Animaciones de ventanas, aviso y toast (GUIA-ESTILO.md §7): solo transform y opacity ----------
+   La clase la pone SK.animar y dura solo la animación; las de salida quedan hasta que se quita el elemento. */
+@keyframes sk-fundido-entra { from { opacity: 0; } }
+@keyframes sk-fundido-sale { to { opacity: 0; } }
+@keyframes sk-dialogo-entra { from { opacity: 0; transform: translateY(16px); } }
+@keyframes sk-dialogo-sale { to { opacity: 0; transform: translateY(16px); } }
+@keyframes sk-aviso-entra { from { opacity: 0; transform: translateY(-12px); } }
+@keyframes sk-aviso-sale { to { opacity: 0; transform: translateY(calc(var(--dy, 0px) - 12px)); } }
+@keyframes sk-toast-entra { from { opacity: 0; transform: translateY(10px); } }
+.oscurecido.entra { will-change: opacity; animation: sk-fundido-entra var(--motion-normal) var(--ease-entra); }
+.oscurecido.sale { will-change: opacity; animation: sk-fundido-sale var(--motion-rapido) var(--ease-sale) forwards; pointer-events: none; }
+.dialogo.entra { will-change: transform, opacity; animation: sk-dialogo-entra var(--motion-normal) var(--ease-entra); }
+.dialogo.sale { will-change: transform, opacity; animation: sk-dialogo-sale var(--motion-rapido) var(--ease-sale) forwards; pointer-events: none; }
+.aviso.entra { will-change: transform, opacity; animation: sk-aviso-entra var(--motion-normal) var(--ease-entra); }
+.aviso.sale { will-change: transform, opacity; animation: sk-aviso-sale var(--motion-rapido) var(--ease-sale) forwards; pointer-events: none; }
+.toast.entra { will-change: transform, opacity; animation: sk-toast-entra var(--motion-normal) var(--ease-entra); }
+.toast.sale { will-change: opacity; animation: sk-fundido-sale var(--motion-rapido) var(--ease-sale) forwards; pointer-events: none; }
+
+/* ---------- Píldora de selección (§7, SK.pildora): existe solo mientras se desliza ---------- */
+.pildora { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; will-change: transform, opacity; animation: sk-pildora var(--motion-normal) var(--ease-estandar); }
+@keyframes sk-pildora { from { transform: var(--desde); opacity: var(--desde-op); } }
+/* Grupo de botones: mientras se mueve, los fondos pasan a ::before (debajo de la píldora) y el grupo recorta las puntas. */
+.segmentado > .btn { position: relative; }
+.segmentado .pildora { border-radius: 6px; background: var(--primary); }
+.segmentado.moviendo { isolation: isolate; overflow: hidden; border-radius: 20px; }
+.segmentado.moviendo > .btn, .segmentado.moviendo > .btn[aria-pressed="true"] { background: transparent; }
+/* Sin escala mientras se desliza: un botón con transform es un contexto de apilamiento y su ::before taparía la píldora. */
+.segmentado.moviendo > .btn { transform: none !important; }
+.segmentado.moviendo > .btn::before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: -1; border-radius: inherit; background: var(--surface-3); }

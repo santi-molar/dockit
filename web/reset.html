@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280, user-scalable=no">
+<meta name="theme-color" content="#0f0f11">
+<title>Dockit · reiniciar la interfaz</title>
+<style>
+  /* Página de rescate: no usa los estilos de la app (puede ser justo lo que está roto). Colores de tokens.css. */
+  body { margin: 0; padding: 48px 64px; background: #0f0f11; color: #e6e1e9; font: 18px/1.5 sans-serif; }
+  h1 { margin: 0 0 24px; font-size: 32px; font-weight: 400; }
+  pre { margin: 0 0 24px; padding: 16px 20px; border-radius: 16px; background: #1b1b1f; color: #c9c5d0; font: 14px/1.5 monospace; white-space: pre-wrap; }
+  a { display: inline-block; padding: 12px 24px; border-radius: 24px; background: #34d399; color: #06281c; font-weight: 600; text-decoration: none; }
+</style>
+</head>
+<body>
+<h1>Reiniciando la interfaz de Dockit…</h1>
+<pre id="log"></pre>
+<a href="/" id="volver">Volver a Dockit</a>
+<script>
+/* Borra la versión de la interfaz que guardó el service worker (web/sw.js) y vuelve a Dockit limpio. Esta página no
+   está en la lista del service worker (server/index.js, SIN_SW): siempre se baja del servidor, aunque la caché esté
+   trabada. Antes de borrar, anota qué había, para poder ver qué falló. */
+(function () {
+  var log = document.getElementById('log');
+  function anotar(t) { log.textContent += t + '\n'; }
+  function listo() {
+    anotar('Listo. Volviendo a Dockit en 3 s…');
+    setTimeout(function () { location.replace('/'); }, 3000);
+  }
+  anotar('Navegador: ' + navigator.userAgent);
+  if (!navigator.serviceWorker) { anotar('Sin service worker.'); return listo(); }
+  // Uno por vez, encadenando callbacks (sin juntar las promesas).
+  function cadaUno(lista, fn, fin) {
+    var i = 0;
+    (function sig() { if (i >= lista.length) return fin(); fn(lista[i++]).then(sig, sig); })();
+  }
+  function fallo(e) { anotar('Error: ' + (e && e.message || e)); listo(); }
+  navigator.serviceWorker.getRegistrations().then(function (regs) {
+    anotar('Service workers: ' + regs.length);
+    regs.forEach(function (r) {
+      anotar('  activo: ' + (r.active ? r.active.scriptURL + ' (' + r.active.state + ')' : 'ninguno') +
+        (r.installing ? ' · instalando' : '') + (r.waiting ? ' · esperando' : ''));
+    });
+    cadaUno(regs, function (r) { return r.unregister(); }, function () {
+      if (!window.caches) return listo();
+      caches.keys().then(function (claves) {
+        anotar('Versiones guardadas: ' + (claves.length ? claves.join(', ') : 'ninguna'));
+        cadaUno(claves, function (k) { return caches.delete(k); }, listo);
+      }, fallo);
+    });
+  }, fallo);
+})();
+</script>
+</body>
+</html>

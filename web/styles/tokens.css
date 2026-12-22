@@ -1,0 +1,102 @@
+/* Tokens de Dockit (GUIA-ESTILO.md §2). Solo colores sólidos.
+   Los marcados "frame" no figuran en la tabla de la guía: son valores que los frames usan siempre para lo mismo. */
+:root {
+  /* Fondos y superficies */
+  --bg: #0f0f11;
+  --bg-suspension: #000000;
+  --bg-letra: #121318;           /* frame 11–12 */
+  --surface: #1b1b1f;            /* tarjetas, barra inferior */
+  --surface-2: #26252b;          /* filas, botones grises, chips, controles */
+  --surface-3: #2b2a31;          /* diálogos chicos, aviso flotante, pestaña de volumen, toast */
+  --dialog: #222127;             /* diálogo grande (guía §4) */
+  --surface-elegida: #24382f;    /* frame 09: categoría elegida en Ajustes */
+  --fila-sonando: #1a3329;       /* frame 15: canción que suena en una lista */
+  --letra-1: #7a7886;            /* frame 11: líneas a una o dos de la actual */
+  --letra-2: #5d5b66;            /* frame 11: líneas más lejanas */
+  --track: #34333c;              /* pista vacía de deslizadores */
+  --track-2: #3a3942;            /* pista sobre --surface-3 (pestaña de volumen, barra de Letra) */
+  --anillo-libre: #2f2e37;       /* frame 01: parte libre de los anillos CPU/GPU/RAM */
+  --silenciado: #4a4955;         /* relleno de un deslizador silenciado (guía §4) */
+  --scrim: rgba(0, 0, 0, .55);   /* oscurecido de los diálogos, hasta y = 690 */
+
+  /* Bordes */
+  --outline: #47464f;
+  --outline-2: #8f8d9a;          /* frame 01: interruptor apagado */
+
+  /* Texto */
+  --text: #f4f3f7;
+  --text-2: #cfcdd8;
+  --text-3: #a9a7b4;
+  --text-ico: #e5e1ec;           /* frames: íconos sobre botones grises, texto de chips */
+
+  /* Acento (los verdes del logo, el tema de fábrica; los demás temas lo cambian en temas.css). En los frames es lavanda. */
+  --primary: #34d399;
+  --on-primary: #06281c;
+  --primary-container: #0f4a37;
+  --on-primary-container: #a9f2d3;
+  --primary-tenue: #1f7f5c;       /* frame 20: los dos puntos de la hora en suspensión */
+
+  /* Estados */
+  --danger: #ffb4ab;
+  --danger-container: #4a2321;
+  --danger-container-2: #3a2220; /* frame 01: botón de apagar en la tarjeta Conectado */
+  --warning: #ffd166;
+  --warning-container: #45351a;
+  --success: #b8e07a;            /* más amarillo que el acento, para no confundirlos */
+  --success-2: #8ee0a8;
+  --on-success: #073b1c;
+
+  /* Tonos de acento para íconos genéricos (fondo / ícono) */
+  --azul: #a8c7fa;     --on-azul: #0b2a52;
+  --rosa: #ffb3c6;     --on-rosa: #4c1229;
+  --verde: #8ee0a8;    --on-verde: #073b1c;
+  --amarillo: #ffd166; --on-amarillo: #3d2c00;
+  --lavanda: #c8bfff;  --on-lavanda: #2a2459;
+
+  /* Mascota del widget de Claude */
+  --claude: #d97757;   --claude-ojo: #2a1710;
+
+  /* Mini reproductor (frame 01, valores fijos) */
+  --mini: #2b2722;
+  --mini-text: #bdb3a6;
+  --mini-pista: #4a443c;
+
+  /* Clima (frames 21 y 22), por familia: fondo de "Ahora" / texto, forma grande y fondo de las otras barras.
+     La luna usa --primary para la forma y la barra "Ahora". */
+  --clima-sol: #ffd166;    --on-clima-sol: #3d2c00;    --clima-sol-forma: #fff4d6;  --clima-sol-barra: #45351a;
+  --clima-luna: #0f4a37;   --on-clima-luna: #c4f2df;                                --clima-luna-barra: #0d3a2c;
+  --clima-lluvia: #a8c7fa; --on-clima-lluvia: #0b2a52;                              --clima-lluvia-barra: #22344f;
+  --clima-nube: #cfcdd8;   --on-clima-nube: #2b2a31;   --clima-nube-forma: #ffffff; --clima-nube-barra: #34333c;
+  /* La tarjeta del celular */
+  --clima: #20375a;
+  --clima-text: #b7c8e6;
+
+  /* Forma */
+  --r-tarjeta: 32px;
+  --r-dialogo: 36px;
+  --r-barra: 42px;
+  --r-fila: 24px;
+  --r-fila-interna: 6px;
+  --r-app: 22px;
+  --r-fab: 20px;
+  --r-chip: 12px;
+
+  /* Espaciado */
+  --margen-x: 22px;
+  --margen-top: 21px;
+  --gap-bloque: 12px;   /* entre tarjetas: 12 px en todas las pantallas (los frames usan 20); las posiciones absolutas de cada pantalla ya lo descuentan */
+  --gap-grupo: 12px;
+  --gap-filas: 3px;
+  --tactil: 48px;
+
+  --fuente: Inter, -apple-system, system-ui, sans-serif;
+
+  /* Movimiento (GUIA-ESTILO.md §7): solo transform y opacity, 150–250 ms. */
+  --motion-rapido: 150ms;
+  --motion-normal: 200ms;
+  --motion-lento: 250ms;
+  --ease-estandar: cubic-bezier(.2, 0, 0, 1);
+  --ease-entra: cubic-bezier(.33, 1, .68, 1);
+  --ease-sale: cubic-bezier(.3, 0, 1, 1);
+  --desplazamiento: 12px;
+}
