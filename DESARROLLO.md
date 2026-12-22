@@ -12,12 +12,14 @@ Cómo correr Dockit desde el código y cómo armar el instalador.
 
 ```
 npm start                 # servidor en http://127.0.0.1:3000
-scripts\iniciar.bat       # adb reverse tcp:3000 tcp:3000 + npm start, con consola
-scripts\cerrar.bat        # detiene lo que escuche en el 3000 y quita el adb reverse
 ```
+
+Se cierra con Ctrl+C.
 
 - Interfaz del dispositivo: `http://127.0.0.1:3000` (por USB, la misma dirección en el dispositivo).
 - Página de la PC: `http://127.0.0.1:3000/pc` (dispositivos, accesos, personalización, conexiones y general). Cada sección tiene su dirección, como `/pc#accesos`.
+- Dispositivo por USB: Dockit le pasa el puerto solo; si no, `adb reverse tcp:3000 tcp:3000`.
+- Temperaturas: `sensors\sensors.ps1`, como administrador. Necesita LibreHardwareMonitor (su biblioteca y el driver PawnIO).
 - Los datos quedan en `%APPDATA%\Dockit` (o en `DOCKIT_DATA_DIR`).
 
 ## Pruebas
@@ -75,10 +77,6 @@ Dockit tiene un solo idioma para la PC y todos los dispositivos. Se elige en `/p
 - Quedan en español: el registro de la consola, los errores de `?debug=1`, `reset.html`, los scripts y los motivos de `sensors.ps1` y del ayudante de medios (llegan por la API, pero la interfaz no los muestra).
 
 > **Pruebas visuales:** la compilación 84.0.4147.0 de Chromium no aplica `gap` en flexbox, así que junta los íconos con el texto y no sirve para juzgar espacios ni textos cortados. Usarla para la compatibilidad de JavaScript, y mirar las pantallas en un navegador más nuevo. Falta confirmar `gap` en un WebView 84 real.
-
-## Tareas programadas (opcional)
-
-`scripts\instalar-tareas.bat` (pide administrador) registra al iniciar sesión el servicio de sensores, la app y el apagado y encendido de la pantalla del dispositivo por adb. `scripts\quitar-tareas.bat` las borra. Las temperaturas necesitan LibreHardwareMonitor (su biblioteca y el driver PawnIO).
 
 ## Medir en el dispositivo
 

@@ -62,7 +62,7 @@
   "Las temperaturas están desactivadas en la PC.": "Temperatures are turned off on the PC.",
   "La dirección del servicio de sensores debe apuntar a 127.0.0.1 o localhost ({0}).": "The sensor service address must point to 127.0.0.1 or localhost ({0}).",
   "Configurá {0} con una dirección local, por ejemplo {1}.": "Set {0} to a local address, for example {1}.",
-  "Iniciá el servicio de sensores: lo corre la tarea programada Dockit-Sensors (scripts\\instalar-tareas.bat como administrador).": "Start the sensor service: it’s run by the Dockit-Sensors scheduled task (scripts\\instalar-tareas.bat as administrator).",
+  "Iniciá el servicio de sensores: ejecutá sensors\\sensors.ps1 como administrador.": "Start the sensor service: run sensors\\sensors.ps1 as administrator.",
   "Modo de respaldo: abrí LibreHardwareMonitor como administrador y activá Options → Remote Web Server.": "Fallback mode: open LibreHardwareMonitor as administrator and turn on Options → Remote Web Server.",
   "El servicio de sensores respondió estado {0}.": "The sensor service responded with status {0}.",
   "LibreHardwareMonitor devolvió una respuesta inválida.": "LibreHardwareMonitor returned an invalid response.",

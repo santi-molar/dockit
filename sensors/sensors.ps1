@@ -198,7 +198,7 @@ $StartupError = $null
 if (-not (Test-Path -LiteralPath $DllPath -PathType Leaf)) {
   $StartupError = New-Failure "No se encontró LibreHardwareMonitorLib.dll en $DllPath." 'Instalá LibreHardwareMonitor o configurá DOCKIT_THERMALS_DLL con la ruta completa de la biblioteca.'
 } elseif (-not (Test-IsAdmin)) {
-  $StartupError = New-Failure 'El servicio de sensores necesita permisos de administrador para abrir el driver de hardware.' 'Ejecutá scripts\instalar-tareas.bat como administrador para registrar la tarea Dockit-Sensors (RunLevel Highest) y volvé a iniciar sesión.'
+  $StartupError = New-Failure 'El servicio de sensores necesita permisos de administrador para abrir el driver de hardware.' 'Ejecutá este archivo como administrador.'
 } else {
   try {
     [void][System.Reflection.Assembly]::LoadFrom($DllPath)
@@ -214,7 +214,7 @@ if (-not (Test-Path -LiteralPath $DllPath -PathType Leaf)) {
       try { $Computer.Close() } catch { }
       $Computer = $null
     }
-    $StartupError = New-Failure ('No se pudo iniciar el acceso a los sensores: ' + $_.Exception.Message) 'Verificá que la tarea Dockit-Sensors se ejecute como administrador (RunLevel Highest) y que el driver de LibreHardwareMonitor esté instalado.'
+    $StartupError = New-Failure ('No se pudo iniciar el acceso a los sensores: ' + $_.Exception.Message) 'Verificá que se ejecute como administrador y que el driver de LibreHardwareMonitor esté instalado.'
   }
 }
 
@@ -228,7 +228,7 @@ if ($Once) {
     Write-Output (Format-Json $snapshot)
     exit 0
   } catch {
-    Write-Output (Format-Json (New-Failure ('No se pudieron leer los sensores: ' + $_.Exception.Message) 'Verificá que la tarea Dockit-Sensors se ejecute como administrador.'))
+    Write-Output (Format-Json (New-Failure ('No se pudieron leer los sensores: ' + $_.Exception.Message) 'Verificá que el servicio se ejecute como administrador.'))
     exit 1
   } finally {
     if ($null -ne $Computer) { try { $Computer.Close() } catch { } }
@@ -269,7 +269,7 @@ try {
           $body = Get-Snapshot -Computer $Computer
         } catch {
           $status = 503
-          $body = New-Failure ('No se pudieron leer los sensores: ' + $_.Exception.Message) 'Verificá que la tarea Dockit-Sensors se ejecute como administrador.'
+          $body = New-Failure ('No se pudieron leer los sensores: ' + $_.Exception.Message) 'Verificá que el servicio se ejecute como administrador.'
         }
       }
       Send-Json -Response $context.Response -Status $status -Body $body

@@ -7,7 +7,7 @@ var TX = require('../../idioma');
 var DEFAULT_HELPER_URL = 'http://127.0.0.1:8086/thermals';
 var DEFAULT_LHM_URL = 'http://127.0.0.1:8085/data.json';
 var TIMEOUT = 2500, TTL = 1000;
-var HELPER_HINT = 'Iniciá el servicio de sensores: lo corre la tarea programada Dockit-Sensors (scripts\\instalar-tareas.bat como administrador).';
+var HELPER_HINT = 'Iniciá el servicio de sensores: ejecutá sensors\\sensors.ps1 como administrador.';
 var INSTALAR_HINT = 'Instalá el servicio de temperaturas en la página de la PC, en Conexiones. Si ya está, reiniciá la PC.';
 var LHM_HINT = 'Modo de respaldo: abrí LibreHardwareMonitor como administrador y activá Options → Remote Web Server.';
 var inflight = null, cache = null, config = require('../../config');
