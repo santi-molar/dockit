@@ -6,7 +6,7 @@
   var SK = window.SK, $ = SK.$, L = SK.lugares, DESHACER = 20;
   var W = {
     dir1: [SK.t('Accesos directos'), 'directos'], dir2: [SK.t('Accesos directos'), 'directos'], clima: [SK.t('Clima'), 'nube'],
-    pc: ['PC', 'salida'], pomodoro: ['Pomodoro', 'temporizador'], spotify: ['Spotify', 'spotify'], claude: ['Claude', 'claude'], discord: ['Discord', 'auriculares'], resumen: [SK.t('Clima y PC'), 'salida']
+    pc: ['PC', 'salida'], pomodoro: ['Pomodoro', 'temporizador'], spotify: ['Spotify', 'spotify'], claude: ['Claude', 'claude'], notas: [SK.t('Notas'), 'nota'], discord: ['Discord', 'auriculares'], resumen: [SK.t('Clima y PC'), 'salida']
   };
   // vista: la que se organiza. e: la distribución de la tablet en uso; sel: { q, h } (un lugar), { inv: id } (uno que se ve solo al
   // usarlo), { cel: id } (un widget del celular) o null. antes: los pasos para deshacer, los de cada vista por su lado.

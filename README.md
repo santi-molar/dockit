@@ -16,7 +16,7 @@ Convertí una tablet o un celular viejo en un tablero de tu PC con Windows. Grat
 - **Accesos:** abre programas, sitios y atajos de teclado de la PC.
 - **Avisos:** muestra las notificaciones de Windows.
 - **Docki, la mascota:** cambia según lo que pasa en la PC, te da los avisos con el color de cada app y te dice si se cortó la conexión. Se puede ocultar.
-- **Widgets:** clima, pomodoro, Spotify y Claude Code (te avisa cuando un chat terminó o te está esperando). Elegís cuáles van y dónde, por separado para la tablet y para el celular: puede ser una pantalla entera de accesos.
+- **Widgets:** clima, pomodoro, notas con texto, listas, fotos y dibujos (las hacés en la PC, también con Alt + Shift + N desde cualquier programa, y tildás las tareas desde el dispositivo), Spotify y Claude Code (te avisa cuando un chat terminó o te está esperando). Elegís cuáles van y dónde, por separado para la tablet y para el celular: puede ser una pantalla entera de accesos.
 
 Todo se configura en la PC. El dispositivo solo muestra y controla, así que alcanza con uno viejo.
 
@@ -63,6 +63,8 @@ Se conecta a internet solo para esto:
 - **Microsoft:** durante la instalación, solo si a Windows le falta WebView2.
 
 El widget de Claude Code lee en tu PC el nombre, la carpeta y el estado de los chats abiertos. Mientras está puesto, los dispositivos vinculados pueden ver esos datos.
+
+Las notas que escribís se guardan en tu PC. Los dispositivos vinculados pueden leerlas y tildar tareas.
 
 ## Desarrollo
 

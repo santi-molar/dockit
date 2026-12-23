@@ -34,6 +34,13 @@ if (!fs.existsSync(EXE)) { console.log('Falta ' + EXE + ': compilalo con app\\co
     app = abrir(['--bandeja']);
     t('--bandeja: arranca el servidor', await hasta(vive, 15000));
     t('--bandeja: no crea la ventana', !(await pagina()));
+    function atajo(b) { return fetch('http://127.0.0.1:' + puerto + '/api/notas/atajo', b ? { method: 'POST', headers: { 'X-Dockit': '1' }, body: JSON.stringify(b) } : {}).then(function (x) { return x.json(); }); }
+    r = await atajo();
+    t('nota rápida: la app pide su atajo a Windows', r.estado === 'bien' || r.estado === 'ocupado', JSON.stringify(r));   // ocupado: con otro Dockit abierto
+    r = await atajo({ teclas: ['ctrl', 'alt', 'shift', 'f20'] });
+    t('nota rápida: y lo cambia', r.estado === 'bien', JSON.stringify(r));
+    r = await atajo({ teclas: ['ctrl', 'shift', 'esc'] });
+    t('nota rápida: uno que Windows no da se rechaza, y sigue el de antes', r.error === 'busy' && r.estado === 'bien' && r.teclas[3] === 'f20', JSON.stringify(r));
     app2 = abrir(['--bandeja']);
     t('una segunda app termina sola', await fin(app2, 5000) && app2.codigo === 0 && app.codigo === null);
     app2 = abrir();

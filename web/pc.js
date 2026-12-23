@@ -387,42 +387,49 @@
       });
     }
     function verAtajo() {
-      var n = sec.appendChild(campo(SK.t('Nombre'))), caja, mods, m = {}, tecla = null, chips = {};
+      var n = sec.appendChild(campo(SK.t('Nombre'))), g;
       n.maxLength = 24;
-      caja = sec.appendChild(boton('teclas', ''));
-      mods = sec.appendChild(SK.el('div', 'chips'));
-      MODS.forEach(function (k) { chips[k] = mods.appendChild(boton('chip', SK.atajo([k]), function () { m[k] = !m[k]; ver(); })); });
+      g = grabador(sec);
       sec.appendChild(SK.texto('p', 'nota', SK.t('Se aprieta en la ventana que esté al frente en la PC. Si Windows se queda con la combinación (pasa con la tecla Win), apretá solo la tecla y marcá el resto con los botones.')));
-      function lista() { return MODS.filter(function (k) { return m[k]; }).concat(tecla ? [tecla] : []); }
-      function ver() { caja.textContent = lista().length ? SK.atajo(lista()) : SK.t('Hacé clic y apretá las teclas'); MODS.forEach(function (k) { marcar(chips[k], m[k]); }); }
-      caja.addEventListener('keydown', function (e) {
-        var k = teclaDe(e.code);
-        if (e.key === 'Tab' && !e.ctrlKey && !e.altKey) return;   // Tab sigue sirviendo para moverse
-        e.preventDefault();
-        if (!k) { if (!/^(Control|Alt|AltGraph|Shift|Meta)$/.test(e.key)) avisar(SK.t('Esa tecla no se puede usar en un atajo')); return; }
-        poner(k, e);
-      });
-      // Sin modificadores apretados quedan los que se marcaron con los botones.
-      function poner(k, e) {
-        tecla = k;
-        if (e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) m = { ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey, win: e.metaKey };
-        ver();
-      }
-      caja.addEventListener('keyup', function (e) {
-        e.preventDefault();
-        if (e.code === 'PrintScreen') poner('imppant', e);   // Windows solo avisa cuando se suelta
-      });   // la barra espaciadora no hace clic
-      ver();
       fila.appendChild(boton('boton principal', SK.t('Agregar'), function () {
         var nombre = n.value.trim();
         if (!nombre) { n.focus(); return avisar(SK.t('Poné un nombre')); }
-        if (!tecla) { caja.focus(); return avisar(SK.t('Falta la tecla')); }
-        agregar({ nuevos: [{ type: 'teclas', name: nombre, teclas: lista() }] }, nombre);
+        if (!g.tecla()) { g.caja.focus(); return avisar(SK.t('Falta la tecla')); }
+        agregar({ nuevos: [{ type: 'teclas', name: nombre, teclas: g.lista() }] }, nombre);
       }));
       n.focus();
     }
   }
-  // Código de tecla del navegador → nombre que usa el servidor (TECLAS en sistema/apps.js).
+  // Donde se aprieta una combinación de teclas, con los modificadores también como botones. cambio (opcional): se llama con cada cambio.
+  function grabador(sec, cambio) {
+    var caja, mods, m = {}, tecla = null, chips = {};
+    caja = sec.appendChild(boton('teclas', ''));
+    mods = sec.appendChild(SK.el('div', 'chips'));
+    MODS.forEach(function (k) { chips[k] = mods.appendChild(boton('chip', SK.atajo([k]), function () { m[k] = !m[k]; ver(); })); });
+    function lista() { return MODS.filter(function (k) { return m[k]; }).concat(tecla ? [tecla] : []); }
+    function ver() { caja.textContent = lista().length ? SK.atajo(lista()) : SK.t('Hacé clic y apretá las teclas'); MODS.forEach(function (k) { marcar(chips[k], m[k]); }); if (cambio) cambio(lista(), tecla); }
+    caja.addEventListener('keydown', function (e) {
+      var k = teclaDe(e.code);
+      if (e.key === 'Tab' && !e.ctrlKey && !e.altKey) return;   // Tab sigue sirviendo para moverse
+      if (k === 'esc' && cambio && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) return;   // ahí Esc solo no sirve de atajo: cierra el diálogo
+      e.preventDefault();
+      if (!k) { if (!/^(Control|Alt|AltGraph|Shift|Meta)$/.test(e.key)) avisar(SK.t('Esa tecla no se puede usar en un atajo')); return; }
+      poner(k, e);
+    });
+    // Sin modificadores apretados quedan los que se marcaron con los botones.
+    function poner(k, e) {
+      tecla = k;
+      if (e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) m = { ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey, win: e.metaKey };
+      ver();
+    }
+    caja.addEventListener('keyup', function (e) {
+      e.preventDefault();
+      if (e.code === 'PrintScreen') poner('imppant', e);   // Windows solo avisa cuando se suelta
+    });   // la barra espaciadora no hace clic
+    ver();
+    return { caja: caja, lista: lista, tecla: function () { return tecla; } };
+  }
+  // Código de tecla del navegador → nombre que usa el servidor (TECLAS en server/teclas.js).
   var CODIGOS = { Space: 'espacio', Enter: 'enter', NumpadEnter: 'enter', Escape: 'esc', Tab: 'tab', Backspace: 'retroceso', Delete: 'supr', Insert: 'insert', Home: 'inicio', End: 'fin',
     PageUp: 'repag', PageDown: 'avpag', ArrowUp: 'arriba', ArrowDown: 'abajo', ArrowLeft: 'izquierda', ArrowRight: 'derecha', PrintScreen: 'imppant', Pause: 'pausa',
     MediaPlayPause: 'reproducir', MediaTrackNext: 'siguiente', MediaTrackPrevious: 'anterior', AudioVolumeMute: 'silencio', AudioVolumeUp: 'vol+', AudioVolumeDown: 'vol-' };
@@ -437,7 +444,7 @@
       setTimeout(function () { apretado = false; if (pendiente) { pendiente = false; leer(); } });   // después del clic
     }, true);
   });
-  SK.pc = { avisar: avisar, confirmar: confirmar };   // también los usa pc-wifi.js
+  SK.pc = { avisar: avisar, confirmar: confirmar, pedir: pedir, grabador: grabador };   // los usan las otras secciones
   leer();
   setInterval(function () { if (!document.hidden) leer(); }, 5000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) leer(); });

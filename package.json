@@ -1,6 +1,6 @@
 {
   "name": "dockit",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Dockit: convierte una tablet o un celular viejo en un tablero de tu PC con Windows (reproducción, mezclador, estado de la PC, accesos y más).",
   "private": true,
   "main": "server/index.js",
@@ -12,7 +12,7 @@
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
     "build": "node test/validar-web.js",
-    "test": "node test/test.js && node test/test-apps.js && node test/test-wifi.js && node test/test-idioma.js && node test/test-app.js && node test/test-clima.js && node test/test-lugares.js && node test/test-docki.js && node test/test-discord.js && node test/test-mfy.js && node test/test-pomodoro.js && node test/test-claude.js",
+    "test": "node test/test.js && node test/test-apps.js && node test/test-wifi.js && node test/test-idioma.js && node test/test-app.js && node test/test-clima.js && node test/test-lugares.js && node test/test-docki.js && node test/test-discord.js && node test/test-mfy.js && node test/test-pomodoro.js && node test/test-claude.js && node test/test-notas.js",
     "test:app": "node test/test-app-exe.js",
     "test:instalador": "node test/test-instalador.js"
   }

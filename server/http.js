@@ -1,10 +1,10 @@
 'use strict';
 // Utilidades HTTP comunes a todos los módulos (sin dependencias).
-var idioma = require('./idioma'), config = require('./config');
+var idioma = require('./idioma'), config = require('./config'), notas = require('./modules/notas/almacen');
 
-// X-Idioma y X-Interfaz: así todos los dispositivos se enteran si cambió el idioma o la personalización, en cualquier
+// X-Idioma, X-Interfaz y X-Notas: así todos los dispositivos se enteran si cambió el idioma, la personalización o una nota, en cualquier
 // pantalla (web/nucleo/api.js).
-function json(res, s, o) { res.writeHead(s, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Idioma': idioma.actual(), 'X-Interfaz': config.marcaInterfaz() }); res.end(JSON.stringify(o)); }
+function json(res, s, o) { res.writeHead(s, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Idioma': idioma.actual(), 'X-Interfaz': config.marcaInterfaz(), 'X-Notas': notas.marca() }); res.end(JSON.stringify(o)); }
 
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 

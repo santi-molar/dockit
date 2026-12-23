@@ -35,8 +35,23 @@ function arrancar(puerto, dir, extra) {
     var apkDir = path.join(dir, 'apk ñ'); fs.mkdirSync(apkDir); fs.writeFileSync(path.join(apkDir, 'dockit-launcher.apk'), 'PK'); fs.writeFileSync(path.join(apkDir, 'dockit-launcher.json'), '{"version":"9.1","codigo":91}');
     s = arrancar(puerto, dir, { DOCKIT_APK_DIR: apkDir, DOCKIT_ADB: '1', DOCKIT_ADB_HELPER: path.join(__dirname, 'mocks', 'mock-adb.js'), DOCKIT_MOCK_ADB: f, DOCKIT_APP_EXE: 'C:\\Dockit.exe' });
     await hasta(function () { return s.dijo('url') || s.salio !== null; }, 10000);
-    t('canal: primero dice el idioma y después la dirección', s.mensajes.length === 2 && /^(es|en)$/.test(s.mensajes[0].idioma) && s.mensajes[1].url === 'http://127.0.0.1:' + puerto + '/pc', JSON.stringify(s.mensajes));
+    t('canal: primero dice el idioma y después la dirección', /^(es|en)$/.test(s.mensajes[0].idioma) && s.mensajes[1].url === 'http://127.0.0.1:' + puerto + '/pc', JSON.stringify(s.mensajes));
     base = 'http://127.0.0.1:' + puerto;
+
+    // El atajo de la nota rápida: la app contesta por la entrada si Windows se lo dio (acá, ctrl + shift + f9 lo tiene otro).
+    var OCUPADO = 120;
+    function contestar() { s.mensajes.forEach(function (m) { if (m.atajo && !m.visto) { m.visto = 1; s.hijo.stdin.write('basura\n{"atajo":' + m.atajo.n + ',"bien":' + (m.atajo.tecla !== OCUPADO) + '}\n'); } }); }
+    await hasta(function () { return s.dijo('atajo'); }, 3000);
+    r = s.mensajes.filter(function (m) { return m.atajo; })[0]; t('atajo: le dice a la app Alt + Shift + N', r && r.atajo.mods === 5 && r.atajo.tecla === 78, JSON.stringify(r));
+    var tc = setInterval(contestar, 20);
+    r = await api('GET', '/api/notas/atajo'); t('atajo: la app lo escucha', r.estado === 'bien', JSON.stringify(r));
+    r = await api('POST', '/api/notas/atajo', { teclas: ['ctrl', 'shift', 'f9'] }); j = s.mensajes[s.mensajes.length - 1].atajo;
+    t('atajo: si lo tiene otro programa, sigue el de antes', r.error === 'busy' && r.reason && r.teclas.join() === 'alt,shift,n' && r.estado === 'bien' && j.tecla === 78, JSON.stringify(r));
+    r = await api('POST', '/api/notas/atajo', { teclas: ['ctrl', 'win', 'q'] }); j = s.mensajes[s.mensajes.length - 1].atajo;
+    t('atajo: cambiarlo le avisa a la app una vez', r.estado === 'bien' && j.mods === 10 && j.tecla === 81 && s.mensajes[s.mensajes.length - 2].atajo.tecla === 78);
+    r = await api('POST', '/api/notas/atajo', { teclas: null }); j = s.mensajes[s.mensajes.length - 1].atajo;
+    t('atajo: sacarlo deja de escuchar', r.estado === 'apagado' && !('tecla' in j));
+    clearInterval(tc);
 
     j = await hasta(async function () { var x = await api('GET', '/api/dispositivos'); return x.usb.length === 3 && x; }, 8000);
     t('USB: hace el túnel al arrancar, sin esperar', j && j.adb === true && j.usb[0].nombre === 'SM T510' && j.usb[0].tunel === true && fs.readFileSync(f + '.tuneles', 'utf8') === 'R52 tcp:' + puerto + ' tcp:' + puerto + '\n', JSON.stringify(j));

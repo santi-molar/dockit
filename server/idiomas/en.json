@@ -1,4 +1,7 @@
 {
+  "No entran más notas: borrá alguna para agregar otra.": "There’s no room for more notes: delete one to add another.",
+  "Esa tarea ya no está.": "That task is no longer there.",
+  "No se pudo guardar la nota.": "Couldn’t save the note.",
   "Despejado": "Clear",
   "Algo nublado": "Partly cloudy",
   "Nublado": "Cloudy",
@@ -159,5 +162,8 @@
   "La autorización venció: volvé a conectarlo.": "The authorization expired: connect it again.",
   "Spotify limitó las consultas. Dockit vuelve a probar solo.": "Spotify limited the requests. Dockit will try again on its own.",
   "Spotify no respondió como se esperaba: puede haber cambiado esta función.": "Spotify didn’t respond as expected: it may have changed this feature.",
-  "No se pudo consultar a Spotify. Dockit vuelve a probar solo.": "Couldn’t reach Spotify. Dockit will try again on its own."
+  "No se pudo consultar a Spotify. Dockit vuelve a probar solo.": "Couldn’t reach Spotify. Dockit will try again on its own.",
+  "Elegí una tecla y al menos dos entre Ctrl, Alt, Shift y Win.": "Choose a key and at least two of Ctrl, Alt, Shift and Win.",
+  "Windows u otro programa ya usa esas teclas. Probá con otras.": "Windows or another program already uses those keys. Try others.",
+  "No se pudo guardar el atajo.": "Couldn’t save the shortcut."
 }

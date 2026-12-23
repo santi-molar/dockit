@@ -36,9 +36,10 @@ main { flex: 1; min-width: 0; padding: 30px 18px 30px 32px; scrollbar-gutter: st
 body[data-seccion="dispositivos"] main > [data-s]:not([data-s~="dispositivos"]),
 body[data-seccion="accesos"] main > [data-s]:not([data-s~="accesos"]),
 body[data-seccion="personalizacion"] main > [data-s]:not([data-s~="personalizacion"]),
+body[data-seccion="notas"] main > [data-s]:not([data-s~="notas"]),
 body[data-seccion="conexiones"] main > [data-s]:not([data-s~="conexiones"]),
 body[data-seccion="general"] main > [data-s]:not([data-s~="general"]),
-body[data-seccion="dispositivos"] #config > *, body[data-seccion="accesos"] #config > *,
+body[data-seccion="dispositivos"] #config > *, body[data-seccion="accesos"] #config > *, body[data-seccion="notas"] #config,
 body[data-seccion="personalizacion"] #config > :not([data-s~="personalizacion"]),
 body[data-seccion="conexiones"] #config > :not([data-s~="conexiones"]),
 body[data-seccion="general"] #config > :not([data-s~="general"]) { display: none; }
@@ -263,6 +264,67 @@ h3 { margin: 24px 0 10px; color: var(--primary); font-size: 14px; font-weight: 6
 .org .acciones { margin-top: 0; }
 .org .acciones .peligro { margin-left: 0; }
 
+/* Notas (pc-notas.js; el papel, en styles/notas.css): a la izquierda los botones y al lado el tablero, que toma todo el alto. */
+body[data-seccion="notas"] main { display: grid; grid-template: "red red" auto "titulo tablero" auto "izq tablero" minmax(0, 1fr) / 270px minmax(0, 1fr); column-gap: 32px; }
+body[data-seccion="notas"] #sin-red { grid-area: red; }
+body[data-seccion="notas"] #titulo { grid-area: titulo; margin-bottom: 10px; }
+body[data-seccion="notas"] #notas { display: contents; }
+.nt-izq { grid-area: izq; display: flex; flex-direction: column; }
+.nt-izq .nt-intro { margin: 0; }
+.nt-ag { display: flex; align-items: center; gap: 14px; width: 100%; height: 64px; margin-bottom: 3px; padding: 0 14px; border-radius: var(--r-fila-interna); background: var(--surface-2); font-size: 16px; font-weight: 600; text-align: left; }
+.nt-ag:hover { background: var(--surface-elegida); }
+.nt-ag:first-child { border-top-left-radius: var(--r-fila); border-top-right-radius: var(--r-fila); }
+.nt-ag:last-child { border-bottom-left-radius: var(--r-fila); border-bottom-right-radius: var(--r-fila); }
+.nt-ag .org-ico { width: 40px; height: 40px; border-radius: 20px; }
+.nt-pegar { margin: 14px 0 18px; }
+.nt-falta { margin: 6px 0 18px; padding: 18px; border-radius: var(--r-fila); background: var(--surface-2); }
+.nt-falta b { font-weight: 600; }
+.nt-falta .nota { margin: 4px 0 12px; }
+.nt-rapida { margin-top: auto; padding: 18px; border-radius: var(--r-fila); background: var(--surface-2); }
+.nt-rapida b { font-weight: 600; }
+.nt-rapida .nota { margin: 2px 0 12px; }
+.nt-rapida .ojo { color: var(--warning); }
+.nt-teclas { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
+.nt-teclas span { display: flex; flex-wrap: wrap; gap: 4px; }
+.nt-tecla { padding: 0 8px; border-radius: 7px; background: var(--surface-3); font: inherit; font-size: 13px; font-weight: 600; line-height: 24px; }
+.nt-atajo { display: flex; flex-direction: column; gap: 12px; }
+.nt-atajo .nota { min-height: 40px; margin: 0; }
+.nt-tablero { grid-area: tablero; position: relative; min-width: 0; min-height: 460px; border-radius: var(--r-tarjeta); background: var(--bg); overflow: hidden; outline: 0; }
+.nt-hojas { position: absolute; z-index: 0; width: 528px; height: 342px; transform-origin: 0 0; }
+.nt-hojas .pap { outline: 0; cursor: grab; touch-action: none; user-select: none; }
+.nt-hojas .elegida .pap-papel, .nt-hojas .pap:focus-visible .pap-papel { stroke: var(--primary); }
+.nt-mano { position: absolute; z-index: 1; right: -9px; top: -9px; display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 9px; background: var(--primary); color: var(--on-primary); cursor: grab; touch-action: none; transform: scale(var(--mano, 1)); }
+.nt-campo { display: block; margin: 0; padding: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; resize: none; overflow: auto; user-select: text; scrollbar-width: none; }
+.nt-campo::-webkit-scrollbar, .nt-lista::-webkit-scrollbar { display: none; }
+.nt-campo::placeholder { color: inherit; opacity: .6; }
+.nt-campo.pap-texto { display: block; }
+.nt-campo.pap-epigrafe { right: auto; width: 74%; height: 18px; line-height: 18px; pointer-events: auto; }
+.nt-lienzo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+.nt-lista { overflow-y: auto; cursor: default; }
+.nt-lista .nt-campo { flex: 1; min-width: 0; overflow: hidden; line-height: inherit; }
+.nt-lista .hecha .nt-campo { text-decoration: line-through; }
+.nt-tilde { flex: none; padding: 0; }
+.nt-barra { position: absolute; z-index: 1; display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 8px; border-radius: 26px; background: var(--track-2); white-space: nowrap; transform: translateX(-50%); }
+.nt-barra[hidden] { display: none; }
+.nt-barra button { display: flex; align-items: center; justify-content: center; flex: none; min-width: 38px; height: 38px; padding: 0; border-radius: 19px; font-size: 14px; font-weight: 600; }
+.nt-barra button:hover { background: var(--silenciado); }
+.nt-barra button[aria-pressed="true"]:not(.nt-color) { background: var(--primary-container); color: var(--on-primary-container); }
+.nt-barra u { flex: none; width: 1px; height: 26px; margin: 0 6px; background: var(--outline-2); }
+.nt-color i { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 15px; }
+.nt-color[aria-pressed="true"] i { border-radius: 10px; }
+.nt-barra .nt-tarea { gap: 6px; padding: 0 14px; }
+.nt-barra .nt-borrar { color: var(--danger); }
+.nt-pie { position: absolute; left: 0; right: 0; bottom: 10px; z-index: 1; display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 20px; text-align: center; pointer-events: none; }
+.nt-pie .nota { margin: 0; }
+.nt-deshacer { display: flex; align-items: center; gap: 18px; height: 52px; padding: 0 6px 0 22px; border-radius: 26px; background: var(--surface-3); font-weight: 500; pointer-events: auto; }
+/* En un tablero angosto la barrita va fija abajo, en lugar de la ayuda. */
+.angosto .nt-barra { left: 50% !important; top: auto !important; bottom: 10px; gap: 0; padding: 0 6px; }
+.angosto .nt-barra u { margin: 0 3px; }
+.angosto .nt-barra button { min-width: 34px; }
+.angosto .nt-barra .nt-tarea { padding: 0 6px; }
+.angosto .nt-barra .nt-tarea span { display: none; }
+.angosto .nt-barra:not([hidden]) ~ .nt-pie:not(.borrada) { display: none; }
+
 /* Celulares por WiFi (pc-wifi.js) */
 #wifi { margin-top: 32px; }
 #usb h3 { margin-top: 0; }
@@ -284,7 +346,7 @@ h3 { margin: 24px 0 10px; color: var(--primary); font-size: 14px; font-weight: 6
 /* Diálogos */
 dialog { width: 600px; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); padding: 32px 36px; border: 0; border-radius: var(--r-dialogo); background: var(--dialog); color: var(--text); }
 dialog::backdrop { background: var(--scrim); }
-#confirmar, #codigo, #instalar, #widgets { width: 480px; }
+#confirmar, #codigo, #instalar, #widgets, #atajo { width: 480px; }
 .qr { width: 222px; height: 222px; margin: 20px auto; border-radius: var(--r-chip); background: var(--text); fill: var(--bg); }
 .qr svg { display: block; }
 .direccion { margin: 4px 0 16px; font-size: 22px; font-weight: 500; text-align: center; user-select: all; }
@@ -313,8 +375,23 @@ dialog::backdrop { background: var(--scrim); }
 }
 /* Angosta: las secciones quedan en sus círculos y el editor pasa abajo de la grilla. */
 @media (max-width: 1100px) { nav { width: 80px; } .cat-tx, h1 { display: none; } }
+@media (max-width: 1000px) {
+  body[data-seccion="notas"] main { grid-template: "red" auto "titulo" auto "izq" auto "tablero" minmax(0, 1fr) / minmax(0, 1fr); row-gap: 14px; }
+  body[data-seccion="notas"] #titulo { margin-bottom: 0; }
+  .nt-izq h3 { display: none; }
+  .nt-agregar { display: flex; gap: 3px; margin-top: 14px; }
+  .nt-pegar { display: none; }
+  .nt-ag { flex-direction: column; justify-content: center; gap: 4px; height: 68px; margin: 0; padding: 0 4px; font-size: 13px; line-height: 16px; text-align: center; border-radius: var(--r-fila-interna) !important; }
+  .nt-ag .org-ico { width: 24px; height: 24px; background: none; }
+  .nt-ag:first-child { border-radius: var(--r-fila) var(--r-fila-interna) var(--r-fila-interna) var(--r-fila) !important; }
+  .nt-ag:last-child { border-radius: var(--r-fila-interna) var(--r-fila) var(--r-fila) var(--r-fila-interna) !important; }
+  .nt-falta { margin: 14px 0 0; }
+  .nt-rapida { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 14px; padding: 12px 18px; }
+  .nt-rapida .nota { flex: 1; min-width: 200px; margin: 0; }
+  .nt-tablero { min-height: 370px; }
+}
 @media (max-width: 940px) { .columnas { grid-template-columns: minmax(0, 480px); } }
-/* Baja: las cinco secciones entran sin desplazar. */
+/* Baja: las seis secciones entran sin desplazar. */
 @media (max-height: 680px) { h1 { padding: 4px 8px 12px; } .cat { height: 64px; } }
 /* Muy angosta: las secciones pasan abajo. */
 @media (max-width: 680px) {

@@ -28,7 +28,7 @@
     crearMetricas(caja('pc'));
     crearConectado(caja('pc'));
     crearJuego(caja('pc'));
-    SK.pomodoro.crear(caja('pomodoro')); SK.wgSpotify.crear(caja('spotify')); SK.wgClaude.crear(caja('claude'));
+    SK.pomodoro.crear(caja('pomodoro')); SK.wgSpotify.crear(caja('spotify')); SK.wgClaude.crear(caja('claude')); SK.wgNotas.crear(caja('notas'));
     colocar();
     pintarAccesos(leer('sk.accesos') || []);
     var c = leer('sk.clima');
@@ -204,7 +204,7 @@
     });
     elegirReloj();
     // Los pusieron, los sacaron, o algo los tapó o los destapó.
-    SK.pomodoro.latir(); SK.wgSpotify.latir(); SK.wgClaude.latir();
+    SK.pomodoro.latir(); SK.wgSpotify.latir(); SK.wgClaude.latir(); SK.wgNotas.latir();
   }
   // ---------- Páginas, en el celular ----------
   function crearPaginas() {
@@ -241,7 +241,7 @@
     }
     medirResumen();
     pintarDirectos();
-    SK.pomodoro.latir(); SK.wgSpotify.latir(); SK.wgClaude.latir();
+    SK.pomodoro.latir(); SK.wgSpotify.latir(); SK.wgClaude.latir(); SK.wgNotas.latir();
   }
   // Entre tres, el resumen deja lo principal, y en un celular angosto, todavía menos (celular.css).
   function medirResumen() {

@@ -26,8 +26,8 @@ es('poner LoL en el medio libre lo deja fijo', [q(r), r.e.inv], ['A dir1/- | A d
 r = L.agrandar(r.e, { q: 2, h: 0 });
 es('agrandar saca al de al lado', [q(r), r.afuera], ['A dir1/- | A dir2/- | A clima/- | A pc/-', ['lol']]);
 es('quitar un ancho deja dos medios libres', q(L.quitar(O, { q: 3, h: 0 })), 'A dir1/- | A dir2/- | A clima/- | M -/-');
-es('el catálogo no ofrece un ancho si hay vecino', L.catalogo(m, { q: 2, h: 0 }), ['pomodoro', 'spotify', 'claude', 'discord', 'lol']);
-es('ni en el lugar libre de al lado', L.catalogo(m, { q: 2, h: 1 }), ['pomodoro', 'spotify', 'claude', 'lol']);
+es('el catálogo no ofrece un ancho si hay vecino', L.catalogo(m, { q: 2, h: 0 }), ['pomodoro', 'spotify', 'claude', 'notas', 'discord', 'lol']);
+es('ni en el lugar libre de al lado', L.catalogo(m, { q: 2, h: 1 }), ['pomodoro', 'spotify', 'claude', 'notas', 'lol']);
 
 console.log('Discord y LoL');
 es('dos que aparecen no comparten lugar', L.moverInvitado(O, 'lol', 1, 0), { choca: 'discord' });

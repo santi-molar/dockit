@@ -170,7 +170,7 @@ function modulos() {
   t('servidor: clima, acciones, sensores, WiFi y permisos tienen su inglés', !faltan.length, faltan.join(' | '));
   if (LANG === undefined) delete process.env.DOCKIT_LANG; else process.env.DOCKIT_LANG = LANG;
   // Las teclas con nombre en español tienen que estar en SK.atajo.
-  var sk = leer('web/components/sk.js').match(/TECLA_TXT = \{[\s\S]*?\}/)[0], teclas = leer('server/modules/sistema/apps.js').match(/var TECLAS = \{([\s\S]*?)\};/)[1];
+  var sk = leer('web/components/sk.js').match(/TECLA_TXT = \{[\s\S]*?\}/)[0], teclas = leer('server/teclas.js').match(/var TECLAS = \{([\s\S]*?)\};/)[1];
   faltan = (teclas.match(/[a-z]+(?=: 0x)/g) || []).filter(function (k) { return !/^(enter|esc|tab|insert)$/.test(k) && sk.indexOf(k + ': ') < 0; });
   t('web: cada tecla con nombre se traduce', !faltan.length, faltan.join(' | '));
 }

@@ -154,13 +154,14 @@ static class Estilo {
 
 // Botón redondeado, como los de la página.
 class Pastilla : Button {
+  public Color Aro = Estilo.SOBRE;   // el del foco
   bool encima;
   protected override void OnMouseEnter(EventArgs e) { encima = true; base.OnMouseEnter(e); }
   protected override void OnMouseLeave(EventArgs e) { encima = false; base.OnMouseLeave(e); }
   protected override void OnPaint(PaintEventArgs e) {
     e.Graphics.Clear(Parent.BackColor);
     var r = new RectangleF(.5f, .5f, Width - 1, Height - 1);
-    if (Focused && ShowFocusCues) { Estilo.Pastilla(e.Graphics, Estilo.SOBRE, r, Height); r.Inflate(-2, -2); Estilo.Pastilla(e.Graphics, Parent.BackColor, r, Height); r.Inflate(-2, -2); }
+    if (Focused && ShowFocusCues) { Estilo.Pastilla(e.Graphics, Aro, r, Height); r.Inflate(-2, -2); Estilo.Pastilla(e.Graphics, Parent.BackColor, r, Height); r.Inflate(-2, -2); }
     Estilo.Pastilla(e.Graphics, encima ? ControlPaint.Light(BackColor, .15f) : BackColor, r, Height);
     TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, ForeColor, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
   }
@@ -242,6 +243,12 @@ class Servidor {
       } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }   // sin registro igual anda
     }
   }
+  // Una línea para el servidor (server/app.js, alRecibir).
+  public void Decir(string l) {
+    var n = p;
+    if (n == null) return;
+    try { n.StandardInput.WriteLine(l); n.StandardInput.Flush(); } catch (IOException) { /* se cayó */ } catch (InvalidOperationException) { /* ya terminó */ }
+  }
   // Cierra la entrada del servidor, que con eso termina solo; si en 4 s no terminó, se lo corta.
   public void Cerrar() {
     var n = p; p = null;
@@ -263,6 +270,8 @@ class App : ApplicationContext {
   readonly System.Windows.Forms.Timer reintento = new System.Windows.Forms.Timer();
   readonly Control hilo = new Control();   // para volver al hilo de la interfaz
   readonly List<DateTime> caidas = new List<DateTime>();
+  readonly Atajo atajo = new Atajo();   // el de la nota rápida
+  NotaRapida nota;
   Ventana ventana;
   Estado estado = Estado.Arrancando;
   string url, nueva;   // nueva: la versión que hay para instalar
@@ -290,6 +299,7 @@ class App : ApplicationContext {
     icono.Visible = true;
     servidor.Mensaje += m => EnLaInterfaz(() => Recibir(m));
     servidor.Termino += () => EnLaInterfaz(Termino);
+    atajo.Tocado += AbrirNota;
     reintento.Tick += delegate { reintento.Stop(); Arrancar(); };
     Microsoft.Win32.SystemEvents.SessionEnded += AlCerrarSesion;
     Microsoft.Win32.SystemEvents.UserPreferenceChanged += AlCambiarWindows;
@@ -334,10 +344,26 @@ class App : ApplicationContext {
     if (m.TryGetValue("idioma", out v)) Textos.Ingles = (v as string) != "es";
     if (m.TryGetValue("error", out v)) { estado = (v as string) == "puerto" ? Estado.Puerto : (v as string) == "reservado" ? Estado.Reservado : Estado.SinEscuchar; m.TryGetValue("puerto", out puerto); }
     if (m.TryGetValue("url", out v)) { url = v as string; estado = Estado.Listo; }
+    if (m.TryGetValue("atajo", out v)) PonerAtajo(v as Dictionary<string, object>);
     if (m.TryGetValue("nueva", out v)) { nueva = v as string; AvisarNueva(); }
     if (m.TryGetValue("instalar", out v)) Actualizar(v as string);
     if (m.ContainsKey("sensores")) Instalar(Path.Combine(Programa.Raiz, "sensores", Programa.Nombre + "-Sensores-Setup.exe"), "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART", true);
     Reflejar();
+  }
+  // { n, mods, tecla }, o { n } para dejar de escuchar. Contesta si Windows lo dio.
+  void PonerAtajo(Dictionary<string, object> a) {
+    object n, mods, tecla;
+    if (a == null || !a.TryGetValue("n", out n) || !(n is int)) return;
+    a.TryGetValue("mods", out mods); a.TryGetValue("tecla", out tecla);
+    bool bien = atajo.Poner(mods is int ? (int)mods : 0, tecla is int ? (int)tecla : 0);
+    servidor.Decir("{\"atajo\":" + n + ",\"bien\":" + (bien ? "true" : "false") + "}");
+  }
+  void AbrirNota() {
+    if (saliendo) return;
+    if (nota != null) { nota.Alternar(); return; }
+    var n = nota = new NotaRapida(() => estado == Estado.Listo ? url : null);
+    n.FormClosed += delegate { nota = null; };
+    n.Abrir();
   }
   // Un globo por versión: la que ya se avisó queda anotada.
   void AvisarNueva() {
@@ -433,6 +459,8 @@ class App : ApplicationContext {
     reintento.Stop();
     Microsoft.Win32.SystemEvents.SessionEnded -= AlCerrarSesion;
     Microsoft.Win32.SystemEvents.UserPreferenceChanged -= AlCambiarWindows;
+    atajo.Cerrar();
+    if (nota != null) nota.Terminar();
     if (ventana != null) { var v = ventana; ventana = null; v.Terminar(); }
     icono.Visible = false;
     servidor.Cerrar();

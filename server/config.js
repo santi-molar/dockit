@@ -5,7 +5,7 @@
 // no estuviera, e inválida se avisa en el log y se ignora.
 // Se relee del disco si cambió (por si se editó a mano), mirándolo como mucho una vez por segundo. Esquema fijo y
 // validado: los campos que no cumplen se descartan y se avisa. Un archivo roto se guarda aparte antes de pisarlo.
-var fs = require('fs'), path = require('path'), crypto = require('crypto'), lugares = require('../web/nucleo/lugares');
+var fs = require('fs'), path = require('path'), crypto = require('crypto'), lugares = require('../web/nucleo/lugares'), teclas = require('./teclas');
 var file = null, firma = '', mirado = 0, guardado = vacio(), oyentes = [], version = 1, roto = false, avisados = {};
 var NUM = /^-?\d{1,3}(\.\d+)?$/, ID = /^[0-9a-f]{32}$/i, ID_DISCORD = /^\d{17,20}$/, CLAVE_DISCORD = /^[\w-]{16,128}$/, PAIS = /^[A-Z]{2}$/;
 
@@ -13,6 +13,7 @@ var NUM = /^-?\d{1,3}(\.\d+)?$/, ID = /^[0-9a-f]{32}$/i, ID_DISCORD = /^\d{17,20
 var INTEGRACIONES = ['mezclador', 'temperaturas', 'medios', 'notificaciones', 'actualizaciones'];
 var APAGAR = { mezclador: 'DOCKIT_MIXER', temperaturas: 'DOCKIT_THERMALS', medios: 'DOCKIT_MEDIA', notificaciones: 'DOCKIT_NOTIFICATIONS', actualizaciones: 'DOCKIT_UPDATES' };   // =off
 var IDIOMAS = ['auto', 'es', 'en'];   // auto: el de Windows (idioma.js)
+// atajoNota: las teclas que abren la nota rápida (teclas.js); null, sin atajo.
 // Cómo se ve Dockit en todos los dispositivos (/pc, Personalización). temas: los de web/styles/temas.css más el de fábrica.
 // lugares: los widgets de Inicio en la tablet (web/nucleo/lugares.js); null, la distribución de fábrica.
 // celular: { p: [página 1, página 2], dir1, dir2 }, los widgets de Inicio en el celular y los accesos de cada uno (hasta 15).
@@ -26,7 +27,7 @@ var ID_PLAYLIST = /^[A-Za-z0-9]{16,40}$/, MAX_PLAYLISTS = 4;
 var ID_ACCESO = /^[a-z0-9-]{1,32}$/, MAX_DIRECTOS = 6, MAX_CELULAR = 15;
 var POMODORO = { foco: [5, 90], corto: [1, 30], rondas: [1, 8] };
 function fabrica() { return { tema: 'dockit', reloj: 'clasico', docki: true, letra: 'normal', avisos: 'txt', lugares: null, directos: { dir1: [], dir2: [] }, celular: lugares.celularOriginal(), pomodoro: { foco: 25, corto: 5, rondas: 4 }, playlists: [] }; }
-function vacio() { return { idioma: 'auto', interfaz: fabrica(), clima: null, spotify: { clientId: '', mercado: '' }, discord: null, mezclador: true, temperaturas: true, medios: true, notificaciones: true, actualizaciones: true }; }
+function vacio() { return { idioma: 'auto', interfaz: fabrica(), clima: null, spotify: { clientId: '', mercado: '' }, discord: null, mezclador: true, temperaturas: true, medios: true, notificaciones: true, actualizaciones: true, atajoNota: ['alt', 'shift', 'n'] }; }
 function avisarUnaVez(clave, msg) { if (avisados[clave] === msg) return; avisados[clave] = msg; console.warn(new Date().toLocaleTimeString() + ' Configuración: ' + msg); }
 function texto(v, max) { return typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : ''; }
 function coord(v, lim) { var n = typeof v === 'number' ? v : NUM.test(String(v)) ? parseFloat(v) : NaN; return isFinite(n) && Math.abs(n) <= lim ? Math.round(n * 1e4) / 1e4 : null; }
@@ -103,6 +104,7 @@ function limpiar(o) {
   } else if (s != null) malos.push('spotify');
   if (o.discord != null && !(v.discord = discordValido(o.discord))) malos.push('discord');
   if (o.idioma != null) { if (IDIOMAS.indexOf(o.idioma) >= 0) v.idioma = o.idioma; else malos.push('idioma'); }
+  if ('atajoNota' in o) { if (o.atajoNota === null || teclas.global(o.atajoNota)) v.atajoNota = o.atajoNota && teclas.global(o.atajoNota); else malos.push('atajoNota'); }
   if (o.interfaz != null) malos = malos.concat(ponerInterfaz(v.interfaz, deAntes(o.interfaz)));
   INTEGRACIONES.forEach(function (k) { if (k in o) { if (typeof o[k] === 'boolean') v[k] = o[k]; else malos.push(k); } });
   return { v: v, malos: malos };
@@ -167,7 +169,7 @@ function init(dir) { file = path.join(dir, 'config.json'); firma = ''; mirado = 
 // La clave de Discord no viene acá: /pc recibe esta copia entera. La pide solo su módulo, con discord().
 function get() {
   var g = leerDisco(), e = entorno(), fijos = [];
-  var c = { idioma: g.idioma, interfaz: JSON.parse(JSON.stringify(g.interfaz)), clima: g.clima && { lat: g.clima.lat, lon: g.clima.lon, ciudad: g.clima.ciudad }, spotify: { clientId: g.spotify.clientId, mercado: g.spotify.mercado }, discord: g.discord && { clientId: g.discord.clientId } };
+  var c = { idioma: g.idioma, interfaz: JSON.parse(JSON.stringify(g.interfaz)), clima: g.clima && { lat: g.clima.lat, lon: g.clima.lon, ciudad: g.clima.ciudad }, spotify: { clientId: g.spotify.clientId, mercado: g.spotify.mercado }, discord: g.discord && { clientId: g.discord.clientId }, atajoNota: g.atajoNota && g.atajoNota.slice() };
   INTEGRACIONES.forEach(function (k) { c[k] = g[k]; });
   if ('idioma' in e) { c.idioma = e.idioma; fijos.push('idioma'); }
   if ('clima' in e) { c.clima = e.clima; fijos.push('clima'); }
@@ -193,7 +195,7 @@ function marcaInterfaz() {
   if (IU.de !== i) IU = { de: i, v: crypto.createHash('sha1').update(JSON.stringify(i)).digest('hex').slice(0, 10) };
   return IU.v;
 }
-// Parche parcial: { idioma, interfaz: { tema, reloj, docki, letra, avisos, lugares, directos, celular, pomodoro, playlists }, clima: {lat, lon, ciudad} | null, spotify: { clientId, mercado }, discord: { clientId, clientSecret } | null, mezclador, temperaturas, medios, notificaciones, actualizaciones }.
+// Parche parcial: { idioma, interfaz: { tema, reloj, docki, letra, avisos, lugares, directos, celular, pomodoro, playlists }, clima: {lat, lon, ciudad} | null, spotify: { clientId, mercado }, discord: { clientId, clientSecret } | null, mezclador, temperaturas, medios, notificaciones, actualizaciones, atajoNota }.
 // Devuelve { error } si algo no es válido (no se guarda nada), o la configuración nueva.
 function set(p) {
   var n, s, antes;
@@ -205,6 +207,10 @@ function set(p) {
     n.idioma = p.idioma;
   }
   if ('interfaz' in p && ponerInterfaz(n.interfaz, p.interfaz).length) return { error: 'bad_interface' };
+  if ('atajoNota' in p) {
+    n.atajoNota = p.atajoNota && teclas.global(p.atajoNota);
+    if (p.atajoNota !== null && !n.atajoNota) return { error: 'bad_shortcut' };
+  }
   if ('clima' in p) {
     if (p.clima === null) n.clima = null;
     else if (!(n.clima = clima(p.clima))) return { error: 'bad_location' };

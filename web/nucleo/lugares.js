@@ -15,7 +15,7 @@
   // tam: 'a' solo ancho, 'm' solo medio, 'am' los dos. uso: puede verse solo al usarlo.
   var W = {
     dir1: { tam: 'am' }, dir2: { tam: 'am' }, clima: { tam: 'am' }, pc: { tam: 'am' }, pomodoro: { tam: 'm' },
-    spotify: { tam: 'am' }, claude: { tam: 'am' },
+    spotify: { tam: 'am' }, claude: { tam: 'am' }, notas: { tam: 'am' },
     discord: { tam: 'a', uso: 1 }, lol: { tam: 'm', uso: 1 }
   };
 
@@ -146,7 +146,7 @@
   // { p: [página 1, página 2], dir1: [ids de accesos], dir2: [...] }. Cada página, hasta 3 widgets de izquierda a derecha, que la
   // llenan. Los accesos directos ocupan lo que sobra: solos, 5 × 3; con otro al lado, 4 × 3; entre tres, 2 × 3.
   // resumen: el clima, CPU / GPU / RAM, Modo juego y apagar, en una columna.
-  var CELULAR = ['dir1', 'dir2', 'resumen', 'spotify', 'pomodoro', 'claude'], POR_PAGINA = 3, FILAS = 3;
+  var CELULAR = ['dir1', 'dir2', 'resumen', 'spotify', 'pomodoro', 'claude', 'notas'], POR_PAGINA = 3, FILAS = 3;
   function celularOriginal() { return { p: [['dir1', 'resumen'], []], dir1: [], dir2: [] }; }
   function celularValido(c) {
     var vistos = {};

@@ -12,7 +12,7 @@ var RUTAS = {
   'GET /api/mixer': true, 'GET /api/mixer/devices': true, 'POST /api/mixer/default': true, 'POST /api/mixer/volume': true, 'POST /api/mixer/mute': true,
   'GET /api/medios': true, 'GET /api/medios/tapa': true, 'POST /api/medios/accion': true,
   'GET /api/discord': true, 'POST /api/discord/voice': true, 'POST /api/discord/leave': true, 'GET /api/discord/soundboard': true, 'POST /api/discord/soundboard': true,
-  'GET /api/claude': true,
+  'GET /api/claude': true, 'GET /api/notas': true, 'GET /api/notas/imagen': true, 'POST /api/notas/tilde': true,
   'GET /api/notificaciones': 'notificaciones', 'GET /api/notificaciones/logo': 'notificaciones', 'POST /api/pc/power': 'energia'
 };
 var MOTIVO = { notificaciones: 'Este dispositivo no tiene permiso para leer las notificaciones de la PC. Se habilita en la PC.', energia: 'Este dispositivo no tiene permiso para apagar la PC. Se habilita en la PC.' };
