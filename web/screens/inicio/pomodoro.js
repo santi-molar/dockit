@@ -49,7 +49,7 @@
   if (typeof module !== 'undefined' && module.exports) { module.exports = M; return; }
 
   // ---------- Widget ----------
-  var SK = window.SK, E = SK.estado, el = {}, P = null, reloj = 0;
+  var SK = window.SK, E = SK.estado, el = {}, P = null, reloj = 0, enfoque = false;
   var VUELTA = 2 * Math.PI * 66, TARDE = 120000;   // no se avisa de lo que terminó hace más de 2 min (el dispositivo dormía)
 
   function tiempos() { return SK.interfaz().pomodoro || FABRICA; }
@@ -102,16 +102,23 @@
     if (document.hidden) return;
     if (!SK.lugares.fijo('pomodoro')) {   // no está en Inicio: si lo sacaron a mitad de camino, empieza de nuevo
       if (P.hasta || P.ronda > 1 || P.fase !== 'foco' || !entero(P, ahora)) poner(nuevo(tiempos()));
+      contar();
       return;
     }
     r = alDia(P, tiempos(), ahora);
     if (r.e !== P) poner(r.e);
+    contar();
     if (r.fin && ahora - r.fin < TARDE) avisar();
     aLaVista = SK.widgets.visible() && !el.raiz.classList.contains('tapado');
     if (aLaVista) pintar(ahora);
     if (!P.hasta) return;
     d = P.hasta - ahora;
     reloj = setTimeout(latir, aLaVista ? d % 1000 || 1000 : d);
+  }
+  // Para Docki: si hay un enfoque en marcha.
+  function contar() {
+    var si = !!P.hasta && P.fase === 'foco';
+    if (si !== enfoque) { enfoque = si; SK.emit('enfoque', si); }
   }
   // El DOM se toca solo si cambió algo; el arco, de a un píxel.
   function texto(n, t) { if (n.textContent !== t) n.textContent = t; }

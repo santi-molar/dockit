@@ -339,7 +339,21 @@
     'Te espera': 'Waiting',
     'Acá van a aparecer los chats de Claude Code que abras en la PC.': 'Claude Code chats you open on the PC will show up here.',
     'No tenés playlists.': 'You have no playlists.',
-    'Cola': 'Queue'
+    'Cola': 'Queue',
+    'Se cortó la conexión con la PC': 'Lost connection to the PC',
+    'Fijate que Dockit esté abierto y que el cable esté conectado. Se reintenta solo.': 'Check that Dockit is open and the cable is plugged in. It retries on its own.',
+    'Fijate que Dockit esté abierto y que la PC esté en el mismo WiFi. Se reintenta solo.': 'Check that Dockit is open and the PC is on the same WiFi. It retries on its own.',
+    'Probar de nuevo': 'Try again',
+    'Probando…': 'Trying…',
+    'Vincular por WiFi': 'Pair over WiFi',
+    'Listo, volvió la PC': 'The PC is back',
+    'Seguís donde estabas.': 'Pick up where you left off.',
+    'llegó un aviso': 'a notification arrived',
+    'todo en orden': 'all good',
+    'escuchando música': 'listening to music',
+    'la PC está exigida': 'the PC is working hard',
+    'en enfoque': 'focusing',
+    'sin conexión con la PC': 'not connected to the PC'
   };
   for (k in T) m[k] = T[k];
 })();

@@ -10,7 +10,8 @@
 //   inv: los que se ven "solo al usarlos" y el lugar que toman prestado. h: 0 o 1 (qué mitad); null, el lugar entero.
 (function () {
   'use strict';
-  var GAP = 12, ANCHO = 1146, FILA = 198, PUNTA = 32, UNION = 8, JUNTOS = 4;   // JUNTOS: separación entre accesos directos; UNION: su punta
+  var GAP = 12, ANCHO = 1146, FILA = 169, PUNTA = 32, UNION = 8, JUNTOS = 4;   // JUNTOS: separación entre accesos directos; UNION: su punta. FILA: 3 en fila,
+  // con las celdas de alto como las de 6 en ese mismo lugar
   // tam: 'a' solo ancho, 'm' solo medio, 'am' los dos. uso: puede verse solo al usarlo.
   var W = {
     dir1: { tam: 'am' }, dir2: { tam: 'am' }, clima: { tam: 'am' }, pc: { tam: 'am' }, pomodoro: { tam: 'm' },
@@ -104,6 +105,11 @@
     if (A.y + A.h + GAP === B.y && A.x < B.x + B.w && B.x < A.x + A.w) {   // uno sobre el otro: se estira el más angosto
       baja = A.w === B.w ? (GAP - JUNTOS) / 2 : A.w < B.w ? GAP - JUNTOS : 0;
       a.h += baja; b.y -= GAP - JUNTOS - baja; b.h += GAP - JUNTOS - baja;
+      // Con 3 en fila abajo, todas las celdas miden lo mismo: tres filas de 167 hasta el reloj grande; con 4 arriba, las de esos 4.
+      if (b.fila) {
+        if (A.w === B.w) { a.h = 2 * 167 + JUNTOS; b.y = a.y + a.h + JUNTOS; }
+        b.h = (a.h - JUNTOS) / 2;
+      }
       if (B.x <= A.x) a.p[3] = UNION;
       if (B.x + B.w >= A.x + A.w) a.p[2] = UNION;
       if (A.x <= B.x) b.p[0] = UNION;

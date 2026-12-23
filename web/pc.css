@@ -207,11 +207,15 @@ h3 { margin: 24px 0 10px; color: var(--primary); font-size: 14px; font-weight: 6
 .org-sub { color: var(--text-3); font-size: calc(14px * var(--letra, 1)); }
 .org-destino { display: flex; align-items: center; justify-content: center; color: var(--text); font-weight: 600; background: var(--scrim); }
 .org-dir, .org-dir:hover { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 2px; align-items: stretch; padding: 0; background: transparent; }
+/* Sin borde, para que dos bloques queden tan cerca como en el dispositivo: lo elegido se marca con un contorno. */
+.org-dir, .org-dir.destino, .org-dir[aria-pressed="true"] { border: 0; }
+.org-dir[aria-pressed="true"] { outline: 2px solid var(--primary); outline-offset: -2px; }
+.org-dir.destino { outline: 2px dashed var(--primary); outline-offset: -2px; }
 .org-dir.cuatro { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .org-dir.en-fila { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
 .org-dir span { display: flex; align-items: center; justify-content: center; min-height: 0; overflow: hidden; border-radius: 4px; background: var(--surface-2); color: #fff; }
 .org-dir img, .org-dir svg { width: 48px; height: 48px; object-fit: contain; }
-.cuatro img, .cuatro svg, .en-fila img, .en-fila svg { width: 42px; height: 42px; }
+.cuatro img, .cuatro svg { width: 42px; height: 42px; }
 .org-dir i, .dir-op i { font-size: 24px; font-style: normal; font-weight: 600; }
 .con-franja img, .con-franja svg { width: 32px; height: 32px; }
 .con-franja span:nth-child(n+4), .con-franja.cuatro span:nth-child(n+3), .con-franja.en-fila span { padding-bottom: 46px; }
@@ -226,7 +230,8 @@ h3 { margin: 24px 0 10px; color: var(--primary); font-size: 14px; font-weight: 6
 .org-fila .org-dir { grid-template-rows: repeat(3, minmax(0, 1fr)); }
 .org-fila .org-dir img, .org-fila .org-dir svg { width: 30px; height: 30px; }
 .org-fila .pegado { margin-left: -.7%; }
-.org-reloj { position: absolute; }
+.org-docki, .org-docki svg, .org-reloj { position: absolute; }
+.org-docki svg { left: 0; top: 0; width: 100%; height: 100%; }
 .org-reloj svg, .en-suspension > svg { overflow: visible; }
 .org-tablet.en-suspension { background: var(--bg-suspension); }
 .org-flecha { position: absolute; display: flex; align-items: center; justify-content: center; width: 28px; height: 40px; padding: 0; border: 3px solid var(--bg); border-radius: 14px; background: var(--primary); color: var(--on-primary); transform: translate(-50%, -50%) scale(var(--flecha, 1)); }

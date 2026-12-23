@@ -18,7 +18,8 @@
     SK.animar(n, 'sale', SK.MS.rapido, function () { quitarNodo(n); if (fin) fin(); });
   }
   // sinAnimar: al cambiar de pantalla se va de golpe (no se superpone con la entrada de la pantalla nueva).
-  function cerrar(sinAnimar) {
+  // sigue: es para abrir otra, así que todavía no se avisa que cambió ('ventana').
+  function cerrar(sinAnimar, sigue) {
     var v = ACTUAL, o;
     if (!v) return;
     ACTUAL = null;
@@ -31,13 +32,14 @@
     }
     if (v.ancla) v.ancla.setAttribute('aria-expanded', 'false');
     if (v.alCerrar) v.alCerrar();
+    if (!sigue) SK.emit('ventana');
   }
 
   // abrir(el, { oscurecer, ancla, alCerrar }): pone el en #app y cierra la ventana anterior.
   function abrir(el, o) {
     var v, raiz = SK.raiz();
     o = o || {};
-    cerrar();
+    cerrar(false, true);
     v = { el: el, alCerrar: o.alCerrar, ancla: o.ancla || null, oscurecido: null };
     if (o.oscurecer && OSC_SALE && OSC_SALE.parentNode) {
       // De un diálogo a otro: el oscurecido que se iba se queda (no hay dos superpuestos ni parpadeo).
@@ -57,6 +59,7 @@
     raiz.appendChild(el);
     if (v.ancla) v.ancla.setAttribute('aria-expanded', 'true');
     ACTUAL = v;
+    SK.emit('ventana');
     return v;
   }
 

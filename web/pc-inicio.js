@@ -264,6 +264,7 @@
     v = tablet();
     [0, 1, 2].forEach(function (i) { ubicar(v.appendChild(SK.el('i', 'org-boton')), 28, 28 + i * 64, 56, 56); });
     ubicar(v.appendChild(SK.el('i', 'org-barra')), 22, 695, 1236, 84);
+    if (O.C.interfaz.docki) ubicar(v.appendChild(SK.el('div', 'org-docki', SK.dibujoDocki.dibujo('normal'))), 8, 430, 96, 96);
     // Con la marca de Discord ampliada, lo que tapa no cuenta para la unión de los accesos directos.
     V = L.vista(e, s && s.inv && !O.moviendo ? [s.inv] : []);
     reloj(v, !!e.q[1].t && !(s && s.inv && !O.moviendo && e.inv[s.inv][0] === 1));

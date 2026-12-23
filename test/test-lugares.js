@@ -12,7 +12,7 @@ t('es válida', L.valida(O));
 es('Discord abajo a la izquierda (frame 02)', L.caja(1, null), { x: 0, y: 312, w: 528, h: 342 });
 es('LoL a la derecha de arriba a la izquierda', L.caja(0, 1), { x: 270, y: 0, w: 258, h: 300 });
 es('columna derecha: medio de 297', L.caja(3, 1), { x: 849, y: 312, w: 297, h: 342 });
-t('6 accesos arriba, 3 en fila y el reloj grande', L.relojGrande(O) && L.vista(O, []).dir2.h === 202 && L.cuantos(true, false) === 6 && L.cuantos(true, true) === 3 && L.cuantos(false, false) === 4);
+t('6 accesos arriba, 3 en fila y el reloj grande', L.relojGrande(O) && L.vista(O, []).dir2.h === 167 && L.cuantos(true, false) === 6 && L.cuantos(true, true) === 3 && L.cuantos(false, false) === 4);
 
 console.log('Cambios');
 var r = L.achicar(O, { q: 2, h: 0 }), m = r.e;
@@ -60,8 +60,12 @@ function con(q, inv) { return { q: q, inv: inv || {} }; }
 function libre() { return { a: 0, m: [null, null] }; }
 function cj(b) { return [b.x, b.y, b.w, b.h, b.p.join(' ')]; }
 var D = con([libre(), { a: 1, m: ['dir1', null] }, { a: 1, m: ['clima', null] }, { a: 1, m: ['pc', null] }], { discord: [1, null] }), DF = L.fila(D).e;
-t('de 6 a 3 en fila, con el reloj grande debajo', !L.relojGrande(D) && L.relojGrande(DF) && L.valida(DF) && L.vista(DF, []).dir1.h === 198);
+t('de 6 a 3 en fila, con el reloj grande debajo', !L.relojGrande(D) && L.relojGrande(DF) && L.valida(DF) && L.vista(DF, []).dir1.h === 169);
 es('y vuelve a 6', L.fila(DF).e, D);
+function celdas(e) { var v = L.vista(e, []), a = v.dir1, b = v.dir2; return [(a.h - 4) / 2, b.h, b.y - a.y - a.h]; }
+es('las celdas de 3 en fila miden como las de 6', celdas(O), [167, 167, 4]);
+es('y como las de 4', celdas(con([{ a: 0, m: ['dir1', null] }, { a: 1, m: ['dir2', null], t: 1 }, libre(), libre()])), [152, 152, 4]);
+es('sola, como las de 6 en ese lugar', [L.vista(DF, []).dir1.h], [(L.vista(D, []).dir1.h - 4) / 2]);
 t('la fila solo se ofrece abajo a la izquierda', L.puedeFila(D, { q: 1, h: 0 }) && !L.puedeFila(L.mover(D, { q: 1, h: 0 }, { q: 3, h: 0 }).e, { q: 3, h: 0 }) && !L.puedeFila(O, { q: 0, h: 0 }));
 t('al moverla, achicarla o cambiarla deja de ser fila', [L.mover(DF, { q: 1, h: 0 }, { q: 0, h: 0 }), L.achicar(DF, { q: 1, h: 0 }), L.poner(DF, { q: 1, h: 0 }, 'spotify')].every(function (r) { return L.valida(r.e) && r.e.q.every(function (c) { return !c.t; }); }));
 t('una fila en otro lugar no vale', !L.valida(con([{ a: 1, m: ['dir1', null], t: 1 }, libre(), libre(), libre()])) && !L.valida(con([libre(), { a: 1, m: ['spotify', null], t: 1 }, libre(), libre()])));

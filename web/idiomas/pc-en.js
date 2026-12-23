@@ -376,7 +376,11 @@
     'Gordo': 'Chunky',
     'Píldora': 'Pill',
     'Galleta': 'Cookie',
-    'Estilo del reloj': 'Clock style'
+    'Estilo del reloj': 'Clock style',
+    // ---------- Docki ----------
+    'Mostrar': 'Show',
+    'Ocultar': 'Hide',
+    'La mascota de Dockit: acompaña lo que pasa en la PC, como la música, el Modo juego o el enfoque.': 'Dockit’s mascot: it reacts to what’s happening on the PC, like music, Game mode or focus time.'
   };
   for (k in T) m[k] = T[k];
 })();

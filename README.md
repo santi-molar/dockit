@@ -15,6 +15,7 @@ Convertí una tablet o un celular viejo en un tablero de tu PC con Windows. Grat
 - **Estado de la PC:** uso de la CPU, la GPU y la RAM y, si instalás esa parte, las temperaturas. También la apaga y activa el Modo juego.
 - **Accesos:** abre programas, sitios y atajos de teclado de la PC.
 - **Avisos:** muestra las notificaciones de Windows.
+- **Docki, la mascota:** cambia según lo que pasa en la PC, te da los avisos con el color de cada app y te dice si se cortó la conexión. Se puede ocultar.
 - **Widgets:** clima, pomodoro, Spotify y Claude Code (te avisa cuando un chat terminó o te está esperando). Elegís cuáles van y dónde, por separado para la tablet y para el celular: puede ser una pantalla entera de accesos.
 
 Todo se configura en la PC. El dispositivo solo muestra y controla, así que alcanza con uno viejo.

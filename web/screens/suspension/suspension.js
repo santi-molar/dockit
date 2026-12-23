@@ -24,6 +24,7 @@
     el.dib = c.appendChild(SK.el('div', 'sus-svg'));   // el reloj, si no es el Clásico (nucleo/reloj.js)
     el.dib.setAttribute('role', 'img');
     el.cancion = c.appendChild(SK.el('div', 'sus-cancion'));
+    c.appendChild(SK.el('div', 'sus-docki', SK.dibujoDocki.dibujo('dormido'))).setAttribute('aria-hidden', 'true');   // siempre dormido, pase lo que pase en la PC
     // Tocar sale. En pantallas táctiles se frena el clic que vendría después, para que no toque lo de abajo.
     c.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
     c.addEventListener('touchend', function (e) { e.preventDefault(); S.toque = Date.now(); salir(); });

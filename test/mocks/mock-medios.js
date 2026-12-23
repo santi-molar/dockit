@@ -29,7 +29,7 @@ readline.createInterface({ input: process.stdin }).on('line', function (l) {
     r.acceso = s.acceso || 'Allowed';
     r.lista = r.acceso === 'Allowed' ? s.notif || [] : [];
   } else if (q.op === 'logo') {
-    if ((s.notif || []).some(function (n) { return String(n.aumid).replace(/\\/g, '/').replace(/"/g, '') === q.app; })) { r.tipo = 'image/png'; r.b64 = PNG; } else r = { id: q.id, ok: false, error: 'sin logo' };
+    if ((s.notif || []).some(function (n) { return String(n.aumid).replace(/\\/g, '/').replace(/"/g, '') === q.app; })) { r.tipo = 'image/png'; r.b64 = PNG; r.color = '#2aabee'; } else r = { id: q.id, ok: false, error: 'sin logo' };
   } else r = { id: q.id, ok: false, error: 'op desconocida' };
   guardar(s);
   process.stdout.write(JSON.stringify(r) + '\n');

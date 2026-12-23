@@ -15,6 +15,7 @@ Turn an old tablet or phone into a dashboard for your Windows PC. Free and open 
 - **PC status:** CPU, GPU and RAM usage and, if you install that part, temperatures. It can also shut the PC down and turn on Game mode.
 - **Shortcuts:** opens programs, websites and keyboard shortcuts on the PC.
 - **Alerts:** shows Windows notifications.
+- **Docki, the mascot:** changes with what’s happening on the PC, delivers alerts in each app’s color and tells you if the connection drops. You can hide it.
 - **Widgets:** weather, pomodoro, Spotify and Claude Code (it tells you when a chat has finished or is waiting for you). You choose which ones to show and where, separately for the tablet and the phone: it can even be a full screen of shortcuts.
 
 Everything is set up on the PC. The device only displays and controls, so an old one is enough.

@@ -21,7 +21,8 @@
       else if (!O.moviendo && p.length && entra && cat.length) cab.appendChild(H.clave(H.boton('chip', SK.t('Agregar widget'), function () { agregar(q); }), 'ca' + q));
       if (O.C.interfaz.tema !== 'dockit') v.setAttribute('data-tema', O.C.interfaz.tema);
       [0, 1, 2, 3].forEach(function (i) { ubicar(v.appendChild(SK.el('i', 'org-boton')), 8, 8 + i * 50, 48, 48); });
-      ubicar(v.appendChild(SK.el('i', 'org-barra')), 8, 292, 784, 60);
+      if (O.C.interfaz.docki) ubicar(v.appendChild(SK.el('div', 'org-docki', SK.dibujoDocki.dibujo('normal'))), 4, 289, 64, 64);
+      ubicar(v.appendChild(SK.el('i', 'org-barra')), O.C.interfaz.docki ? 72 : 8, 292, O.C.interfaz.docki ? 720 : 784, 60);
       g = v.appendChild(SK.el('div', 'org-fila'));
       ubicar(g, 72, 8, 720, 276);
       p.forEach(function (id, i) { g.appendChild(tarjeta(p, id, i)); });

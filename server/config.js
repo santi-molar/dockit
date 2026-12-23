@@ -18,13 +18,14 @@ var IDIOMAS = ['auto', 'es', 'en'];   // auto: el de Windows (idioma.js)
 // celular: { p: [página 1, página 2], dir1, dir2 }, los widgets de Inicio en el celular y los accesos de cada uno (hasta 15).
 var TEMAS = ['dockit', 'lavanda', 'cielo', 'turquesa', 'menta', 'lima', 'durazno', 'rosa', 'grafito'], LETRAS = ['normal', 'grande'], AVISOS = ['txt', 'from', 'off'];
 var RELOJES = ['clasico', 'gordo', 'pildora', 'galleta'];   // web/nucleo/reloj.js
+// docki: si se ve la mascota (web/nucleo/docki.js).
 // pomodoro: minutos de enfoque y de descanso, y rondas.
 // playlists: las del widget de Spotify, hasta 4 (ids); vacía, las primeras de la cuenta.
 var ID_PLAYLIST = /^[A-Za-z0-9]{16,40}$/, MAX_PLAYLISTS = 4;
 // directos: los accesos (ids) de los dos widgets de accesos directos, hasta 6 en cada uno; vacía, los primeros de la lista.
 var ID_ACCESO = /^[a-z0-9-]{1,32}$/, MAX_DIRECTOS = 6, MAX_CELULAR = 15;
 var POMODORO = { foco: [5, 90], corto: [1, 30], rondas: [1, 8] };
-function fabrica() { return { tema: 'dockit', reloj: 'clasico', letra: 'normal', avisos: 'txt', lugares: null, directos: { dir1: [], dir2: [] }, celular: lugares.celularOriginal(), pomodoro: { foco: 25, corto: 5, rondas: 4 }, playlists: [] }; }
+function fabrica() { return { tema: 'dockit', reloj: 'clasico', docki: true, letra: 'normal', avisos: 'txt', lugares: null, directos: { dir1: [], dir2: [] }, celular: lugares.celularOriginal(), pomodoro: { foco: 25, corto: 5, rondas: 4 }, playlists: [] }; }
 function vacio() { return { idioma: 'auto', interfaz: fabrica(), clima: null, spotify: { clientId: '', mercado: '' }, discord: null, mezclador: true, temperaturas: true, medios: true, notificaciones: true, actualizaciones: true }; }
 function avisarUnaVez(clave, msg) { if (avisados[clave] === msg) return; avisados[clave] = msg; console.warn(new Date().toLocaleTimeString() + ' Configuración: ' + msg); }
 function texto(v, max) { return typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : ''; }
@@ -76,6 +77,7 @@ function ponerInterfaz(v, p) {
     if (!(x[0] in p)) return;
     if (x[1].indexOf(p[x[0]]) >= 0) v[x[0]] = p[x[0]]; else malos.push('interfaz.' + x[0]);
   });
+  if ('docki' in p) { if (typeof p.docki === 'boolean') v.docki = p.docki; else malos.push('interfaz.docki'); }
   if ('lugares' in p) { l = p.lugares === null ? null : lugaresValidos(p.lugares); if (l || p.lugares === null) v.lugares = l; else malos.push('interfaz.lugares'); }
   if ('directos' in p) { l = directosValidos(p.directos, MAX_DIRECTOS); if (l) v.directos = l; else malos.push('interfaz.directos'); }
   if ('celular' in p) { l = lugares.celularValido(p.celular) && directosValidos(p.celular, MAX_CELULAR); if (l) v.celular = { p: p.celular.p.map(function (x) { return x.slice(); }), dir1: l.dir1, dir2: l.dir2 }; else malos.push('interfaz.celular'); }
@@ -191,7 +193,7 @@ function marcaInterfaz() {
   if (IU.de !== i) IU = { de: i, v: crypto.createHash('sha1').update(JSON.stringify(i)).digest('hex').slice(0, 10) };
   return IU.v;
 }
-// Parche parcial: { idioma, interfaz: { tema, reloj, letra, avisos, lugares, directos, celular, pomodoro, playlists }, clima: {lat, lon, ciudad} | null, spotify: { clientId, mercado }, discord: { clientId, clientSecret } | null, mezclador, temperaturas, medios, notificaciones, actualizaciones }.
+// Parche parcial: { idioma, interfaz: { tema, reloj, docki, letra, avisos, lugares, directos, celular, pomodoro, playlists }, clima: {lat, lon, ciudad} | null, spotify: { clientId, mercado }, discord: { clientId, clientSecret } | null, mezclador, temperaturas, medios, notificaciones, actualizaciones }.
 // Devuelve { error } si algo no es válido (no se guarda nada), o la configuración nueva.
 function set(p) {
   var n, s, antes;

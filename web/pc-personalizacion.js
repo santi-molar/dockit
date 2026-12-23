@@ -1,4 +1,4 @@
-// Personalización en la página de la PC (/pc): tema de color, estilo del reloj, tamaño de la letra, widgets de Inicio, tiempos del pomodoro y playlists del widget de Spotify. Es una sola para
+// Personalización en la página de la PC (/pc): tema de color, estilo del reloj, Docki, tamaño de la letra, widgets de Inicio, tiempos del pomodoro y playlists del widget de Spotify. Es una sola para
 // todos los dispositivos (server/config.js, interfaz), que la toman solos (nucleo/preferencias.js).
 (function () {
   'use strict';
@@ -46,6 +46,8 @@
     SK.relojPC.tarjetas(izq, C.interfaz.reloj, function (v) { poner('reloj', v); });
 
     opciones(fila(izq, SK.t('Tamaño de la letra de las canciones')), 'letra', [['normal', 'Normal'], ['grande', SK.t('Grande')]], C.interfaz.letra, function (v) { poner('letra', v); });
+    opciones(fila(izq, 'Docki'), 'docki', [['si', SK.t('Mostrar')], ['no', SK.t('Ocultar')]], C.interfaz.docki ? 'si' : 'no', function (v) { poner('docki', v === 'si'); });
+    izq.appendChild(SK.texto('p', 'nota', SK.t('La mascota de Dockit: acompaña lo que pasa en la PC, como la música, el Modo juego o el enfoque.')));
 
     der.appendChild(SK.organizador(C, guardar, der.appendChild(SK.el('div', 'cfg-cab alta'))));
     if ((C.interfaz.lugares && SK.lugares.donde(C.interfaz.lugares, 'pomodoro')) || SK.lugares.pagina(C.interfaz.celular, 'pomodoro') >= 0) pomodoro(der);

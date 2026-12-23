@@ -12,6 +12,10 @@
 .sus-svg svg { display: block; }
 .sus.con-estilo > .sus-fecha, .sus.con-estilo > .sus-hora, .sus.con-estilo > .sus-clima { display: none; }
 .sus.con-estilo > .sus-svg { display: block; }
+/* Docki, quieto en la esquina; se oculta desde la PC como en el resto (components/docki.js). */
+.sus-docki { display: none; position: absolute; left: 28px; bottom: 28px; width: 120px; height: 120px; }
+.sus-docki svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.con-docki .sus-docki { display: block; }
 .sus-cancion {
   position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
   max-width: 900px; height: 44px; box-sizing: border-box; overflow: hidden; padding: 0 20px; border-radius: 22px; background: #141416; font-size: 15px; color: var(--text-3); white-space: nowrap;

@@ -173,6 +173,29 @@
 .aviso-texto b { font-weight: 500; color: var(--primary); }
 .aviso-acciones { display: flex; gap: 8px; margin-top: 14px; }
 
+/* ---------- El aviso con Docki (components/docki.js) ----------
+   Un solo elemento con dos formas. El borde es del color del fondo, para despegarlo de lo que tapa. */
+.aviso.con-docki-aviso { box-shadow: none; border: 4px solid var(--bg); }
+.con-docki-aviso .aviso-texto { color: var(--text-2); }
+.con-docki-aviso .aviso-x { position: absolute; right: 6px; top: 6px; width: 48px; height: 48px; border-radius: 24px; color: var(--text-3); }
+/* Globito, en Inicio: sale de la cabeza de Docki y crece hacia arriba. */
+.aviso.globo { display: block; left: 108px; top: auto; bottom: 269px; width: 440px; padding: 14px 60px 16px 22px; border-radius: 30px 30px 30px 10px; }
+.globo .docki-cara, .globo .aviso-logo, .globo .aviso-cuenta { display: none; }
+.globo .aviso-meta { display: block; font-size: 14px; line-height: 20px; }
+.globo .aviso-meta b { margin-left: 8px; font-weight: 600; color: var(--primary); }
+.globo .aviso-titulo { display: block; margin-top: 2px; font-size: 18px; line-height: 25px; overflow-wrap: anywhere; }
+.globo .aviso-texto { display: -webkit-box; margin-top: 1px; font-size: 16px; line-height: 23px; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+/* Cápsula, en las demás pantallas: arriba y al medio. Hasta dos renglones: se ensancha, no crece hacia abajo. */
+.aviso.capsula { left: 0; right: 0; top: 11px; width: fit-content; max-width: 780px; min-height: 76px; margin: 0 auto; align-items: center; gap: 14px; padding: 0 30px 0 16px; border-radius: 38px; }
+.capsula .docki-cara { flex: none; width: 60px; height: 46px; }
+.capsula .aviso-logo { width: 40px; height: 40px; margin: 0; border-radius: 13px; }
+.capsula .aviso-meta, .capsula .aviso-x { display: none; }
+.capsula .aviso-cuerpo { flex: 0 1 auto; display: -webkit-box; font-size: 17px; line-height: 24px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.capsula .aviso-titulo { margin: 0 10px 0 0; font-size: inherit; }
+.capsula .aviso-texto { margin: 0; font-size: inherit; }
+.aviso-cuenta { flex: none; height: 32px; padding: 0 14px; border-radius: 16px; background: var(--primary-container); color: var(--on-primary-container); font-size: 15px; font-weight: 600; line-height: 32px; white-space: nowrap; }
+.sin-barras .aviso.capsula { border-color: var(--bg-letra); }
+
 /* ---------- Aviso breve (toast), centrado arriba de la barra inferior ---------- */
 .toast {
   position: absolute; bottom: 121px; z-index: 70; max-width: 720px; padding: 14px 22px;
@@ -187,6 +210,8 @@
 @keyframes sk-dialogo-sale { to { opacity: 0; transform: translateY(16px); } }
 @keyframes sk-aviso-entra { from { opacity: 0; transform: translateY(-12px); } }
 @keyframes sk-aviso-sale { to { opacity: 0; transform: translateY(calc(var(--dy, 0px) - 12px)); } }
+@keyframes sk-globo-entra { from { opacity: 0; transform: translateY(12px); } }
+@keyframes sk-capsula-entra { from { transform: translateY(-88px); } }
 @keyframes sk-toast-entra { from { opacity: 0; transform: translateY(10px); } }
 .oscurecido.entra { will-change: opacity; animation: sk-fundido-entra var(--motion-normal) var(--ease-entra); }
 .oscurecido.sale { will-change: opacity; animation: sk-fundido-sale var(--motion-rapido) var(--ease-sale) forwards; pointer-events: none; }
@@ -194,6 +219,8 @@
 .dialogo.sale { will-change: transform, opacity; animation: sk-dialogo-sale var(--motion-rapido) var(--ease-sale) forwards; pointer-events: none; }
 .aviso.entra { will-change: transform, opacity; animation: sk-aviso-entra var(--motion-normal) var(--ease-entra); }
 .aviso.sale { will-change: transform, opacity; animation: sk-aviso-sale var(--motion-rapido) var(--ease-sale) forwards; pointer-events: none; }
+.aviso.globo.entra { animation: sk-globo-entra var(--motion-normal) var(--ease-entra) 150ms backwards; }
+.aviso.capsula.entra { animation: sk-capsula-entra var(--motion-lento) var(--ease-estandar); }
 .toast.entra { will-change: transform, opacity; animation: sk-toast-entra var(--motion-normal) var(--ease-entra); }
 .toast.sale { will-change: opacity; animation: sk-fundido-sale var(--motion-rapido) var(--ease-sale) forwards; pointer-events: none; }
 

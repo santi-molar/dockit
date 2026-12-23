@@ -121,7 +121,9 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     r = await call('POST', '/api/config', J({ interfaz: { tema: 'fucsia' } })); t('tema que no existe → 400 y no cambia nada', r.s === 400 && r.j.error === 'bad_interface' && r.h['x-interfaz'] === iu.v);
     r = await call('POST', '/api/config', J({ interfaz: { reloj: 'cuadrado' } })); t('reloj que no existe → 400 y queda el clásico', r.s === 400 && r.h['x-interfaz'] === iu.v && iu.reloj === 'clasico');
     r = await call('POST', '/api/config', J({ interfaz: { reloj: 'galleta' } })); t('cambia el reloj', r.s === 200 && r.j.interfaz.reloj === 'galleta' && r.h['x-interfaz'] !== iu.v);
-    await call('POST', '/api/config', J({ interfaz: { reloj: 'clasico' } }));
+    r = await call('POST', '/api/config', J({ interfaz: { reloj: 'clasico', docki: false } })); t('Docki viene prendido y se puede apagar', iu.docki === true && r.s === 200 && r.j.interfaz.docki === false);
+    r = await call('POST', '/api/config', J({ interfaz: { docki: 'no' } })); t('Docki, solo sí o no → 400', r.s === 400);
+    await call('POST', '/api/config', J({ interfaz: { docki: true } }));
     var L = require('../web/pc-lugares'), O = L.sacarInvitado(L.original(), 'lol').e;
     r = await call('POST', '/api/config', J({ interfaz: { lugares: L.original() } })); t('lugares con LoL, que todavía no está → 400', r.s === 400);
     r = await call('POST', '/api/config', J({ interfaz: { lugares: { q: 1, inv: { constructor: [0, 0] } } } })); t('lugares de otra forma → 400', r.s === 400);
@@ -290,6 +292,9 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     await sleep(1100); r = await call('GET', '/api/notificaciones?desde=0');
     var nt = r.j.items[0];
     t('notificación nueva: app, remitente, texto y número', r.j.items.length === 1 && nt.app === 'Telegram' && nt.titulo === 'Nico' && nt.texto === 'Hola' && nt.id === r.j.ultimo && /^[0-9a-f]{16}$/.test(nt.logo));
+    t('y el color de la app, para Docki', nt.color === '#2aabee');
+    var colorApp = require('../server/modules/medios').colorApp;
+    t('un color casi negro se aclara, y lo que no es un color no pasa', colorApp('#5865f2') === '#5865f2' && /^#[3-9a-f]/.test(colorApp('#100020')) && colorApp('') === '' && colorApp('rojo') === '' && colorApp(null) === '');
     t('las notificaciones traen la hora de la PC (el reloj de la tablet puede estar corrido)', typeof r.j.ahora === 'number' && Math.abs(r.j.ahora - Date.now()) < 5000);
     r = await call('GET', '/api/notificaciones?desde=' + nt.id); t('con desde = la última, no se repite', r.j.items.length === 0);
     await sleep(1100); r = await call('GET', '/api/notificaciones?desde=0'); t('la misma notificación no se cuenta dos veces', r.j.items.length === 1);

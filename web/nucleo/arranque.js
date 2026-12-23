@@ -5,6 +5,8 @@
 
   SK.barraLateral(raiz);
   SK.barraInferior(raiz);
+  SK.docki(raiz);
+  SK.sinPc(raiz);
 
   SK.ir('inicio');
   if (SK.suspension.recordada()) SK.suspender();   // se recargó estando suspendida (p. ej. reinicio del servidor de noche)

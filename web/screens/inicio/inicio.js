@@ -437,6 +437,7 @@
         ['cpu', 'gpu', 'ram'].forEach(function (k) { pintarMetrica(k, null, null); });
         if (!I.ocupado) pintarJuego(null);
       }
+      if (!viejo && (s === 200 || s === 0)) SK.emit('pc', I.pc);
       pintarConectado();
       if (listo) listo();
       if (n !== I.seq) return;   // ya hay un pedido más nuevo que programa el siguiente
@@ -521,7 +522,7 @@
     SK.lx('POST', '/api/pc/powerplan', { on: on }, function (s, d) {
       I.ocupado = false;
       I.minSeq = I.seq + 1;   // los pedidos de estado que ya salieron traen el plan anterior
-      if (s === 200 && d) { pw.on = !!d.on; E.juego = pw.on; SK.toast(d.on ? SK.t('Modo juego activado') : SK.t('Plan de energía restaurado')); }
+      if (s === 200 && d) { pw.on = !!d.on; E.juego = pw.on; SK.emit('juego', pw.on); SK.toast(d.on ? SK.t('Modo juego activado') : SK.t('Plan de energía restaurado')); }
       else SK.toast(s === 0 ? SK.msg(0) : SK.t('No se pudo cambiar el plan de energía'));
       pintarJuego(pw);
       if (listo) listo();
