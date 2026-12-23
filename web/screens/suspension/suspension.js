@@ -7,13 +7,10 @@
   'use strict';
   var SK = window.SK, E = SK.estado, R = SK.rep;
   var INACTIVO = 30 * 60 * 1000;
-  var DIAS = SK.t('Domingo Lunes Martes Miércoles Jueves Viernes Sábado').split(' ');
-  var MESES = SK.t('enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre').split(' ');
-  var CLIMA_VIEJO = 2 * 3600 * 1000;
   var el = {}, S = { t: 0, toque: 0, previa: '' };
 
   function crear(raiz) {
-    var c = raiz.appendChild(SK.el('div', 'sus'));
+    var c = el.raiz = raiz.appendChild(SK.el('div', 'sus'));
     c.setAttribute('role', 'button');
     c.tabIndex = 0;
     c.setAttribute('aria-label', SK.t('Pantalla en suspensión. Tocar para volver'));
@@ -24,6 +21,8 @@
     el.hora.appendChild(SK.texto('span', 'sus-dos', ':'));
     el.m = el.hora.appendChild(SK.el('span', 'sus-m'));
     el.clima = c.appendChild(SK.el('div', 'sus-clima'));
+    el.dib = c.appendChild(SK.el('div', 'sus-svg'));   // el reloj, si no es el Clásico (nucleo/reloj.js)
+    el.dib.setAttribute('role', 'img');
     el.cancion = c.appendChild(SK.el('div', 'sus-cancion'));
     // Tocar sale. En pantallas táctiles se frena el clic que vendría después, para que no toque lo de abajo.
     c.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
@@ -41,10 +40,14 @@
   };
 
   function pintarHora(d) {
-    var hh = String(d.getHours()), mm = ('0' + d.getMinutes()).slice(-2);
-    el.h.textContent = hh; el.m.textContent = mm;
-    el.hora.setAttribute('aria-label', hh + ':' + mm);
-    el.fecha.textContent = SK.t('{0}, {1} de {2}', DIAS[d.getDay()], d.getDate(), MESES[d.getMonth()]);
+    var R = SK.relojes, c = R.clima(), x = R.datos(d, c), k = SK.pref.reloj(), propio = k !== 'clasico';
+    el.raiz.classList.toggle('con-estilo', propio);
+    el.dib.innerHTML = propio ? R.S(k, x, SK.movil) : '';
+    if (propio) { R.ajustar(el.dib); el.dib.setAttribute('aria-label', x.h + ':' + x.m + ', ' + x.larga); return; }
+    el.h.textContent = x.h; el.m.textContent = x.m;
+    el.hora.setAttribute('aria-label', x.h + ':' + x.m);
+    el.fecha.textContent = x.larga;
+    el.clima.innerHTML = c ? SK.iconoClima(c.cond, 26) + SK.esc(Math.round(c.temp) + '° · ' + (c.desc || '')) : '';
   }
   function cancion() {
     var it = R.d && R.d.item, ar = it ? SK.artistas(it) || it.app || '' : '';   // en modo básico puede no haber artista
@@ -53,14 +56,11 @@
   }
   SK.on('cancion', function () { if (E.suspendido) cancion(); });
   function pintar() {
-    var c = null;
     pintarHora(new Date());
     cancion();
-    try { c = JSON.parse(localStorage.getItem('sk.clima')); } catch (e) { c = null; }
-    if (c && !(c.at && Date.now() - c.at < CLIMA_VIEJO)) c = null;   // un clima de hace horas no se muestra
-    el.clima.innerHTML = c && c.ok ? SK.iconoClima(c.cond, 26) + SK.esc(Math.round(c.temp) + '° · ' + (c.desc || '')) : '';
   }
   SK.on('minuto', function (d) { if (E.suspendido) pintarHora(d); });
+  SK.on('preferencias', function (k) { if (k === 'reloj' && E.suspendido) pintarHora(new Date()); });
 
   SK.pantalla('suspension', {
     titulo: SK.t('Suspensión'), completa: true, lateral: '', clase: 'suspension', crear: crear,

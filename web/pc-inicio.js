@@ -10,18 +10,22 @@
   };
   // vista: la que se organiza. e: la distribución de la tablet en uso; sel: { q, h } (un lugar), { inv: id } (uno que se ve solo al
   // usarlo), { cel: id } (un widget del celular) o null. antes: los pasos para deshacer, los de cada vista por su lado.
-  var O = { vista: 'tablet', el: null, e: null, C: null, guardar: null, sel: null, moviendo: false, aviso: '', antes: { tablet: [], celular: [] }, enviando: false, apps: null };   // apps: los accesos, para dibujarlos y elegirlos
+  var O = { vista: 'tablet', el: null, e: null, C: null, guardar: null, sel: null, moviendo: false, aviso: '', antes: { tablet: [], celular: [] }, sus: false, enviando: false, apps: null };   // apps: los accesos, para dibujarlos y elegirlos
 
-  // La vista, con lo que hay guardado. Se conserva lo elegido entre un repintado de la página y otro. cab: donde va el selector.
+  // La vista, con lo que hay guardado. Se conserva lo elegido entre un repintado de la página y otro. cab: donde va el selector, con su
+  // título. En lugar de Inicio puede mostrar cómo queda el reloj en suspensión (SK.organizador.suspension).
   SK.organizador = function (C, guardar, cab) {
-    var g = cab.appendChild(SK.el('div', 'org-vistas'));
+    var tit = cab.appendChild(SK.texto('h3', '', '')), g = cab.appendChild(SK.el('div', 'org-vistas'));
+    O.cabecera = function () { tit.textContent = O.sus ? SK.t('Suspensión') : SK.t('Widgets de Inicio'); g.hidden = O.sus; };
+    O.cabecera();
     O.C = C; O.guardar = guardar; O.e = C.interfaz.lugares || L.original();
     if (!O.el) {
       O.el = SK.el('div', 'org');
       O.el.setAttribute('role', 'group');
       O.el.setAttribute('aria-label', SK.t('Organizar Inicio'));
       // El pie queda siempre en la página y solo cambia el texto: así lo anuncian los lectores de pantalla.
-      O.pie = O.el.appendChild(SK.el('div', 'org-pie', '<b></b><span></span>'));
+      O.abajo = O.el.appendChild(SK.el('div', 'org-abajo'));
+      O.pie = O.abajo.appendChild(SK.el('div', 'org-pie', '<b></b><span></span>'));
       O.pie.setAttribute('role', 'status');
       if (window.ResizeObserver) new ResizeObserver(entrar).observe(O.el);
     }
@@ -41,6 +45,12 @@
     dibujar();
     leerApps();
     return O.el;
+  };
+  SK.organizador.viendoSuspension = function () { return O.sus; };
+  SK.organizador.suspension = function (si) {
+    O.sus = si; O.sel = null; O.moviendo = false; O.aviso = '';
+    O.cabecera(); dibujar();
+    O.el.querySelector('.org-tablet').scrollIntoView({ block: 'nearest' });   // en una columna queda más abajo
   };
   // Las vistas miden siempre lo mismo (pc.css): en una ventana angosta se achican enteras, pero la letra no baja de 12 px ni las flechas de su tamaño.
   function entrar() {
@@ -223,12 +233,26 @@
   }
   function dibujar() {
     var foco = O.el.contains(document.activeElement) && document.activeElement.getAttribute('data-clave'), f;
-    [].slice.call(O.el.children).forEach(function (n) { if (n !== O.pie) O.el.removeChild(n); });
-    if (O.vista === 'celular') SK.organizarCelular(O, { boton: boton, clave: clave, nombre: nombre, icono: function (id) { return W[id][1]; }, celda: celda, ids: ids, hacer: hacerCel, deshacer: deshacer, avisar: avisar, acciones: pie, elegirWidget: elegirWidget, elegirAccesos: elegirAccesos });
+    [].slice.call(O.el.children).forEach(function (n) { if (n !== O.abajo) O.el.removeChild(n); });
+    if (O.abajo.lastChild !== O.pie) O.abajo.removeChild(O.abajo.lastChild);
+    if (O.sus) dibujarSuspension();
+    else if (O.vista === 'celular') SK.organizarCelular(O, { boton: boton, clave: clave, nombre: nombre, icono: function (id) { return W[id][1]; }, celda: celda, ids: ids, hacer: hacerCel, deshacer: deshacer, avisar: avisar, acciones: pie, elegirWidget: elegirWidget, elegirAccesos: elegirAccesos });
     else dibujarTablet();
     entrar();
     f = foco && (O.el.querySelector('[data-clave="' + foco + '"]') || O.el.querySelector('.acciones button'));
     if (f) f.focus();
+  }
+  function tablet() {
+    var v = O.el.insertBefore(SK.el('div', 'org-tablet'), O.abajo);
+    if (O.C.interfaz.tema !== 'dockit') v.setAttribute('data-tema', O.C.interfaz.tema);
+    return v;
+  }
+  function dibujarSuspension() {
+    var v = tablet();
+    v.classList.add('en-suspension');
+    v.innerHTML = SK.relojPC.suspension(O.C.interfaz.reloj, !!O.C.clima);
+    SK.relojes.ajustar(v);
+    pie(SK.t('Así queda en suspensión'), SK.t('Entra sola a los 30 minutos sin uso o al tocar el reloj.'), []);
   }
   function dibujarTablet() {
     var e = O.e, s, v, V, invitado, id;
@@ -237,13 +261,12 @@
     if (O.sel && !O.sel.inv && e.q[O.sel.q].a) O.sel = { q: O.sel.q, h: 0 };
     if (!O.sel) O.moviendo = false;
     s = O.sel; invitado = O.moviendo && s.inv;
-    v = O.el.insertBefore(SK.el('div', 'org-tablet'), O.pie);
-    if (O.C.interfaz.tema !== 'dockit') v.setAttribute('data-tema', O.C.interfaz.tema);
+    v = tablet();
     [0, 1, 2].forEach(function (i) { ubicar(v.appendChild(SK.el('i', 'org-boton')), 28, 28 + i * 64, 56, 56); });
     ubicar(v.appendChild(SK.el('i', 'org-barra')), 22, 695, 1236, 84);
     // Con la marca de Discord ampliada, lo que tapa no cuenta para la unión de los accesos directos.
     V = L.vista(e, s && s.inv && !O.moviendo ? [s.inv] : []);
-    if (e.q[1].t && !(s && s.inv && !O.moviendo && e.inv[s.inv][0] === 1)) reloj(v);
+    reloj(v, !!e.q[1].t && !(s && s.inv && !O.moviendo && e.inv[s.inv][0] === 1));
     e.q.forEach(function (c, q) {
       (c.a ? [0] : [0, 1]).forEach(function (h) {
         var id = c.m[h], b;
@@ -274,10 +297,10 @@
     if (s && !s.inv && !O.moviendo && e.q[s.q].m[s.h]) flechas(v, e, s, V[e.q[s.q].m[s.h]]);
     acciones(e, s);
   }
-  function reloj(v) {
-    var r = v.appendChild(SK.el('div', 'org-reloj', '<b>15</b>:05'));
-    r.setAttribute('aria-hidden', 'true');
-    ubicar(r, 22, 543, 618, 132);
+  function reloj(v, grande) {
+    var r = v.appendChild(SK.el('div', 'org-reloj', SK.relojPC.inicio(O.C.interfaz.reloj, grande, !!O.C.clima)));
+    if (grande) ubicar(r, 22, 543, 618, 132); else ubicar(r, 16, 540, 80, 130);
+    SK.relojes.ajustar(r);
   }
   // Cambian el tamaño: la del costado, entre medio y ancho; la de arriba, entre 6 accesos directos y 3 en fila.
   function flechas(v, e, s, c) {
@@ -351,7 +374,7 @@
     O.pie.lastChild.textContent = O.aviso || sub;
     O.pie.lastChild.className = O.aviso ? 'aviso-t' : '';
     if (!l.length) return;
-    caja = O.el.appendChild(SK.el('div', 'acciones'));
+    caja = O.abajo.appendChild(SK.el('div', 'acciones'));
     l.forEach(function (x, n) { clave(caja.appendChild(boton('boton' + (x[2] ? ' ' + x[2] : ''), x[0], x[1])), 'b' + n); });
   }
 })();

@@ -1,16 +1,19 @@
 // Configuración en la página de la PC (/pc): Spotify, Discord, integraciones, idioma, avisos, mezclador, clima, inicio con Windows y actualizaciones. Reemplaza al .env (server/config.js).
+// Conexiones: una tarjeta por cuenta, con su estado y lo que lo resuelve; lo que casi no se usa queda en «Opciones».
 // Va aparte de pc.js (accesos) y pc-wifi.js (WiFi). Cada cambio se guarda al instante.
 (function () {
   'use strict';
   var SK = window.SK, $ = SK.$;
-  var C = null, SP = null, cuenta = '', I = null, tAvance = 0, firma = '', tBuscar = 0, busqueda = 0, resultados = null, editandoId = false, mirandoLogin = 0, falla = '', descartar = {}, DC = null, editandoDc = false, mirandoDc = 0, tDiscord = 0, MF = null, mirandoMf = 0;
+  var C = null, SP = null, cuenta = '', I = null, tAvance = 0, firma = '', tBuscar = 0, busqueda = 0, resultados = null, mirandoLogin = 0, falla = '', descartar = {}, DC = null, mirandoDc = 0, tDiscord = 0, MF = null, mirandoMf = 0;
   var M = { favs: null, suenan: [] };   // favoritas del mezclador y apps con audio ahora
+  // Las de audio, juntas y primero.
   var INTEGRACIONES = [
-    ['mezclador', SK.t('Mezclador de audio'), SK.t('Volumen de cada app y salida de audio de Windows.'), 'DOCKIT_MIXER'],
-    ['temperaturas', SK.t('Temperaturas'), SK.t('De la CPU y la GPU. Necesita el servicio de sensores, que corre como administrador.'), 'DOCKIT_THERMALS'],
-    ['medios', SK.t('Controles multimedia'), SK.t('Lo que suene en cualquier app de la PC, en la barra de abajo. Con Spotify conectado, Spotify tiene más opciones.'), 'DOCKIT_MEDIA'],
-    ['notificaciones', SK.t('Notificaciones'), SK.t('Las de Windows aparecen como aviso en el dispositivo. En General se elige cuánto se ve.'), 'DOCKIT_NOTIFICATIONS']
+    ['medios', SK.t('Controles multimedia'), SK.t('Lo que suene en cualquier app, en la barra de abajo.'), 'DOCKIT_MEDIA', 'corchea'],
+    ['mezclador', SK.t('Mezclador de audio'), SK.t('Volumen de cada app y salida de audio.'), 'DOCKIT_MIXER', 'volumen'],
+    ['notificaciones', SK.t('Notificaciones'), SK.t('Aparecen como aviso.'), 'DOCKIT_NOTIFICATIONS', 'campana'],
+    ['temperaturas', SK.t('Temperaturas'), SK.t('De la CPU y la GPU.'), 'DOCKIT_THERMALS', 'termometro']
   ];
+  var abierta = '', guia = '';   // la cuenta con las opciones a la vista y la que muestra los pasos para conectarla
 
   function boton(clase, texto, fn) { var b = SK.texto('button', clase, texto); b.type = 'button'; if (fn) b.addEventListener('click', fn); return b; }
   function motivo(s, d, otro) { return d && d.reason ? d.reason : s === 0 ? SK.t('Dockit no responde: fijate que esté abierto en la PC') : otro; }
@@ -85,7 +88,7 @@
     if (!C || !SP) return;
     f = SP.connected + '|' + SP.user;
     if (f !== cuenta) { cuenta = f; SK.olvidarPlaylists(); }   // otra cuenta, otras playlists
-    f = JSON.stringify([C, SP, MF, I, M, resultados, editandoId, editandoDc, DC && [DC.state, DC.detail, DC.user]], function (k, v) { return k === 'avance' ? undefined : v; });
+    f = JSON.stringify([C, SP, MF, I, M, resultados, abierta, guia, DC && [DC.state, DC.detail, DC.user]], function (k, v) { return k === 'avance' ? undefined : v; });
     if (f === firma) return;
     if (!forzar && activo && activo.tagName === 'INPUT' && p.contains(activo)) return;
     firma = f;
@@ -96,10 +99,10 @@
     [].forEach.call(p.querySelectorAll('input[data-clave]'), function (i) { if (!descartar[i.getAttribute('data-clave')]) valores[i.getAttribute('data-clave')] = i.value; });
     descartar = {};
     p.textContent = '';
-    SK.personalizacion(C, function () { return bloqueDe('personalizacion'); }, opciones, guardar);
-    spotify(bloqueDe('conexiones'));
-    if (MF && (SP.connected || MF.conectado || MF.vencida)) mfy(bloqueDe('conexiones'));
-    discord(bloqueDe('conexiones'));
+    f = p.appendChild(SK.texto('p', 'nota cfg-intro', SK.t('Es la misma para todos los dispositivos y cambia al instante.')));
+    f.setAttribute('data-s', 'personalizacion');
+    SK.personalizacion(C, bloqueDe('personalizacion'), bloqueDe('personalizacion'), opciones, guardar);
+    cuentas(bloqueDe('conexiones'));
     integraciones(bloqueDe('conexiones'));
     idioma(bloqueDe('general'));
     avisos(bloqueDe('general'));
@@ -117,7 +120,7 @@
 
   // .par: en una ventana ancha va en la columna de la derecha (pc.css).
   function bloqueDe(seccion) {
-    var p = $('config'), par = p.querySelectorAll('[data-s="' + seccion + '"]').length % 2, b = p.appendChild(SK.el('section', par ? 'cfg-bloque par' : 'cfg-bloque'));
+    var p = $('config'), par = p.querySelectorAll('section[data-s="' + seccion + '"]').length % 2, b = p.appendChild(SK.el('section', par ? 'cfg-bloque par' : 'cfg-bloque'));
     b.setAttribute('data-s', seccion);
     return b;
   }
@@ -234,64 +237,113 @@
     });
   }
 
-  function spotify(b) {
-    var est, pasos, li, uri, id, pais, a, fila;
-    b.appendChild(SK.texto('h3', '', 'Spotify'));
-    if (SP.error) { b.appendChild(SK.texto('p', 'nota mal', SP.error)); return; }
-    est = !SP.configured ? SK.t('Sin configurar') : SP.connected ? (SP.user ? SK.t('Conectado como {0}', SP.user) : SK.t('Conectado')) : SK.t('Sin conectar');
-    b.appendChild(SK.texto('p', 'cfg-estado' + (SP.connected ? ' bien' : ''), est));
-    if (SP.connected && SP.needs_reauth) b.appendChild(SK.texto('p', 'nota', SK.t('Dockit necesita permisos nuevos: volvé a conectar la cuenta.')));
+  // ---------- Cuentas ----------
+  function cuentas(b) {
+    b.appendChild(SK.texto('h3', '', SK.t('Cuentas')));
+    b.appendChild(SK.texto('p', 'nota', SK.t('Son opcionales: suman controles en tus dispositivos.')));
+    spotify(b.appendChild(SK.el('div', 'tarjeta')));
+    discord(b.appendChild(SK.el('div', 'tarjeta')));
+  }
+  function repintar() { firma = ''; pintar(true); }
+  // Una fila de una tarjeta: el texto a la izquierda y sus botones a la derecha. tipo: 'bien' u 'ojo', un estado con su punto.
+  function fila(t, titulo, desc, tipo) {
+    var f = t.appendChild(SK.el('div', 'tj-fila')), x = f.appendChild(SK.el('div', 'tj-texto')), p;
+    x.appendChild(SK.texto('b', '', titulo));
+    if (desc) {
+      p = x.appendChild(SK.texto('p', tipo ? 'tj-estado ' + tipo : '', desc));
+      if (tipo) p.insertBefore(SK.el('i'), p.firstChild);
+    }
+    return f;
+  }
+  // La primera de cada cuenta: su logo, su nombre y cómo está. mal: algo que no anduvo, debajo.
+  function cabeza(t, k, nombre, desc, tipo, mal) {
+    var f = fila(t, nombre, desc, tipo), l = f.insertBefore(SK.el('span', 'tj-logo ' + k, SK.iconoApp(k, 28)), f.firstChild);
+    l.setAttribute('aria-hidden', 'true');
+    f.classList.add('cabeza-tj');
+    if (f.querySelector('p')) f.querySelector('p').setAttribute('role', 'status');
+    if (mal) f.querySelector('.tj-texto').appendChild(SK.texto('p', 'mal', mal));
+    return f;
+  }
+  function masOpciones(f, k, nombre) {
+    var x = clave(f.appendChild(boton('boton', SK.t('Opciones'), function () { abierta = abierta === k ? '' : k; guia = ''; repintar(); })), 'opciones-' + k);
+    x.appendChild(SK.el('span', '', SK.icono(abierta === k ? 'arriba' : 'abajo', 16)));
+    x.setAttribute('aria-expanded', abierta === k ? 'true' : 'false');
+    x.setAttribute('aria-label', SK.t('Opciones de {0}', nombre));
+  }
+  // Muestra o guarda los pasos para conectarla, en la misma tarjeta.
+  function verGuia(k) {
+    guia = guia === k ? '' : k;
+    if (k === 'spotify') descartar.clientId = true; else descartar['dc-id'] = descartar['dc-clave'] = true;
+    repintar();
+  }
+  function botonGuia(f, k) { clave(f.appendChild(boton(guia === k ? 'boton' : 'boton principal', guia === k ? SK.t('Cerrar') : SK.t('Conectar'), function () { verGuia(k); })), 'conectar-' + k).setAttribute('aria-expanded', guia === k ? 'true' : 'false'); }
+  // Los pasos numerados; paso(texto) devuelve dónde sigue cada uno.
+  function pasos(t) {
+    var g = t.appendChild(SK.el('div', 'tj-fila tj-guia')), l = g.appendChild(SK.el('ol', 'tj-pasos'));
+    g.paso = function (texto) { return l.appendChild(SK.el('li')).appendChild(SK.texto('div', '', texto)); };
+    return g;
+  }
+  function direccion(li, k, url) {
+    var f = li.appendChild(SK.el('div', 'cfg-copiar')), c = f.appendChild(SK.texto('code', '', url));
+    clave(f.appendChild(boton('boton', SK.t('Copiar'), function () {
+      copiar(url, function (ok) { SK.pc.avisar(ok ? SK.t('Dirección copiada') : SK.t('No se pudo copiar: seleccionala y copiala a mano')); if (!ok) seleccionar(c); });
+    })), k);
+  }
+  function pieGuia(g, k, nota, texto, cambiando, fn) {
+    var f = g.appendChild(SK.el('div', 'tj-pie'));
+    f.appendChild(SK.texto('p', 'nota', nota));
+    if (cambiando) clave(f.appendChild(boton('boton', SK.t('Cancelar'), function () { verGuia(k); })), 'cancelar-' + k);
+    clave(f.appendChild(boton('boton principal', texto, fn)), 'guardar-' + k);
+  }
+  function enlace(li, texto, url) { var a = li.appendChild(SK.texto('a', '', texto)); a.href = url; a.target = '_blank'; a.rel = 'noopener'; }
 
-    if (!SP.configured || editandoId) {
-      if (fijo('spotify.clientId')) { b.appendChild(SK.texto('p', 'nota', SK.t('El Client ID lo fija el entorno (SPOTIFY_CLIENT_ID).'))); return; }
-      b.appendChild(SK.texto('p', 'nota', SK.t('Opcional. Dockit se conecta con una app de Spotify tuya, gratis y en dos minutos:')));
-      pasos = b.appendChild(SK.el('ol', 'cfg-pasos'));
-      li = pasos.appendChild(SK.el('li'));
-      li.appendChild(document.createTextNode(SK.t('Entrá a ')));
-      a = li.appendChild(SK.texto('a', '', 'developer.spotify.com/dashboard'));
-      a.href = 'https://developer.spotify.com/dashboard'; a.target = '_blank'; a.rel = 'noopener';
+  function spotify(t) {
+    var f, g, li, id, pais, fijoId = fijo('spotify.clientId');
+    if (SP.error) { cabeza(t, 'spotify', 'Spotify', '', '', SP.error); return; }
+    if (!SP.configured) {
+      f = cabeza(t, 'spotify', 'Spotify', SK.t('Búsqueda, playlists, Me gusta y cola. Pide una cuenta Premium.'));
+      if (!fijoId) botonGuia(f, 'spotify');
+    } else {
+      f = SP.connected && !SP.needs_reauth ? cabeza(t, 'spotify', 'Spotify', SP.user ? SK.t('Conectado como {0}', SP.user) : SK.t('Conectado'), 'bien') :
+        SP.connected ? cabeza(t, 'spotify', 'Spotify', SK.t('Necesita permisos nuevos'), 'ojo') : cabeza(t, 'spotify', 'Spotify', SK.t('Falta conectar tu cuenta.'));
+      if (!SP.connected || SP.needs_reauth) clave(f.appendChild(boton('boton principal', SP.connected ? SK.t('Volver a conectar') : SK.t('Conectar'), conectar)), 'conectar');
+      masOpciones(f, 'spotify', 'Spotify');
+    }
+    if (guia === 'spotify' && !fijoId) {
+      g = pasos(t);
+      li = g.paso(SK.t('Entrá a '));
+      enlace(li, 'developer.spotify.com/dashboard', 'https://developer.spotify.com/dashboard');
       li.appendChild(document.createTextNode(SK.t(' y creá una app con «Web API».')));
-      li = pasos.appendChild(SK.el('li'));
-      li.appendChild(document.createTextNode(SK.t('En Redirect URIs agregá esta dirección:')));
-      fila = li.appendChild(SK.el('div', 'cfg-copiar'));
-      uri = fila.appendChild(SK.texto('code', '', C.spotify.redirect));
-      clave(fila.appendChild(boton('boton', SK.t('Copiar'), function () {
-        copiar(C.spotify.redirect, function (ok) { SK.pc.avisar(ok ? SK.t('Dirección copiada') : SK.t('No se pudo copiar: seleccionala y copiala a mano')); if (!ok) seleccionar(uri); });
-      })), 'copiar');
-      li = pasos.appendChild(SK.el('li'));
-      li.appendChild(document.createTextNode(SK.t('Copiá el Client ID de la app y pegalo acá:')));
+      direccion(g.paso(SK.t('En Redirect URIs agregá esta dirección:')), 'copiar', C.spotify.redirect);
+      li = g.paso(SK.t('Copiá el Client ID de la app y pegalo acá:'));
       id = clave(li.appendChild(campo('Client ID', C.spotify.clientId)), 'clientId');
       id.maxLength = 40;
-      fila = b.appendChild(SK.el('div', 'acciones'));
-      clave(fila.appendChild(boton('boton principal', SK.t('Guardar'), function () {
+      pieGuia(g, 'spotify', SK.t('Es gratis y se hace una sola vez.'), SK.t('Guardar y conectar'), SP.configured, function () {
         var v = id.value.trim();
         if (!v) return SK.pc.avisar(SK.t('Pegá el Client ID de tu app de Spotify'));
         descartar.clientId = true;
-        guardar({ spotify: { clientId: v } }, function () { editandoId = false; firma = ''; pintar(true); SK.pc.avisar(SK.t('Client ID guardado: ahora conectá tu cuenta')); });
-      })), 'guardar-id');
-      if (editandoId) clave(fila.appendChild(boton('boton', SK.t('Cancelar'), function () { editandoId = false; descartar.clientId = true; firma = ''; pintar(true); })), 'cancelar-id');
-      b.appendChild(SK.texto('p', 'nota', SK.t('Spotify pide que la cuenta dueña de la app tenga Premium.')));
-      return;
-    }
-
-    fila = b.appendChild(SK.el('div', 'acciones'));
-    if (!SP.connected || SP.needs_reauth) clave(fila.appendChild(boton('boton principal', SP.connected ? SK.t('Volver a conectar') : SK.t('Conectar mi cuenta'), conectar)), 'conectar');
-    if (SP.connected) clave(fila.appendChild(boton('boton peligro', SK.t('Desconectar'), function () {
-      SK.pc.confirmar(SK.t('¿Desconectar Spotify?'), SK.t('Dockit deja de controlar Spotify hasta que vuelvas a conectar la cuenta.') + (MF && MF.conectado ? ' ' + SK.t('También se quita Made For You.') : ''), SK.t('Desconectar'), function () {
-        SK.lx('POST', '/api/auth/logout', null, function (s) { if (s === 200) SK.pc.avisar(SK.t('Spotify se desconectó')); leer(); });
+        guardar({ spotify: { clientId: v } }, function () { guia = ''; repintar(); conectar(); });
       });
-    })), 'desconectar');
-    if (!fijo('spotify.clientId')) clave(fila.appendChild(boton('boton', SK.t('Cambiar el Client ID'), function () { editandoId = true; firma = ''; pintar(true); })), 'cambiar-id');
+    }
+    if (MF && (SP.connected || MF.conectado || MF.vencida)) mfy(t);
+    if (abierta !== 'spotify' || !SP.configured) return;
 
     // País: opcional, para mostrar solo lo que se puede reproducir ahí.
     if (!fijo('spotify.mercado')) {
-      fila = b.appendChild(SK.el('div', 'cfg-pais'));
-      fila.appendChild(SK.texto('span', '', SK.t('País de la cuenta (opcional)')));
-      pais = clave(fila.appendChild(campo('AR', C.spotify.mercado)), 'pais');
+      f = fila(t, SK.t('País de la cuenta'), SK.t('Opcional: muestra solo lo que se puede reproducir ahí.'));
+      pais = clave(f.appendChild(campo('AR', C.spotify.mercado)), 'pais');
+      pais.className = 'campo tj-pais';
       pais.maxLength = 2;
       pais.setAttribute('aria-label', SK.t('País de la cuenta, 2 letras'));
       pais.addEventListener('change', function () { descartar.pais = true; guardar({ spotify: { mercado: pais.value.trim() } }); });
     }
+    f = fila(t, SK.t('Tu app de Spotify'), fijoId ? SK.t('El Client ID lo fija el entorno (SPOTIFY_CLIENT_ID).') : SK.t('El Client ID con el que se conecta Dockit.'));
+    if (!fijoId) clave(f.appendChild(boton('boton', SK.t('Cambiar'), function () { if (guia !== 'spotify') verGuia('spotify'); })), 'cambiar-id');
+    if (SP.connected) clave(fila(t, SK.t('Desconectar la cuenta'), SK.t('Queda lo básico: pausar y pasar lo que suene en la PC.')).appendChild(boton('boton peligro', SK.t('Desconectar'), function () {
+      SK.pc.confirmar(SK.t('¿Desconectar Spotify?'), SK.t('Dockit deja de controlar Spotify hasta que vuelvas a conectar la cuenta.') + (MF && MF.conectado ? ' ' + SK.t('También se quita Made For You.') : ''), SK.t('Desconectar'), function () {
+        SK.lx('POST', '/api/auth/logout', null, function (s) { if (s === 200) { abierta = ''; SK.pc.avisar(SK.t('Spotify se desconectó')); } leer(); });
+      });
+    })), 'desconectar');
   }
   // Abre el inicio de sesión de Spotify en otra pestaña y se fija cada 2 s si ya se conectó (hasta 5 minutos).
   function conectar() {
@@ -309,21 +361,20 @@
   }
 
   // Made For You, experimental: otra autorización de Spotify, con el riesgo dicho antes (server/modules/spotify/mfy.js).
-  function mfy(b) {
-    var fila;
-    b.appendChild(SK.texto('h3', '', SK.t('Made For You (experimental)')));
-    b.appendChild(SK.texto('p', 'cfg-estado' + (MF.conectado ? ' bien' : ''), MF.conectado ? SK.t('Conectado') : MF.vencida ? SK.t('Hay que volver a conectarlo') : SK.t('Sin conectar'))).setAttribute('role', 'status');
-    b.appendChild(SK.texto('p', 'nota', SK.t('Descubrimiento semanal, los mixes diarios y las demás playlists que Spotify arma para vos, en la pantalla de Spotify.')));
-    if (MF.error) b.appendChild(SK.texto('p', 'nota mal', MF.error));
-    fila = b.appendChild(SK.el('div', 'acciones'));
-    if (!MF.conectado && SP.connected) clave(fila.appendChild(boton('boton principal', MF.vencida ? SK.t('Volver a conectar') : SK.t('Conectar'), function () {
-      SK.pc.confirmar(SK.t('¿Conectar Made For You?'), SK.t('Spotify no ofrece estas playlists a otras apps. Dockit las lee como si fuera la app de escritorio de Spotify: va contra sus condiciones, puede dejar de andar sin aviso y podría traerte problemas con la cuenta. Autorizalo con la misma cuenta que conectaste arriba.'), SK.t('Conectar'), conectarMfy, true);
-    })), 'mfy-conectar');
-    if (MF.conectado || MF.vencida) clave(fila.appendChild(boton('boton peligro', SK.t('Quitar'), function () {
-      SK.pc.confirmar(SK.t('¿Quitar Made For You?'), SK.t('Se borran de esta PC la autorización y las playlists guardadas. El permiso se quita del todo en tu cuenta de Spotify, en las aplicaciones conectadas.'), SK.t('Quitar'), function () {
-        SK.lx('POST', '/api/mfy/logout', null, function (s) { if (s === 200) SK.pc.avisar(SK.t('Made For You se quitó')); leer(); });
-      });
-    })), 'mfy-quitar');
+  function mfy(t) {
+    var hay = MF.conectado || MF.vencida, f = fila(t, 'Made For You', MF.vencida ? SK.t('Hay que volver a conectarlo') : SK.t('Descubrimiento semanal, mixes diarios y lo que Spotify arma para vos.'), MF.vencida ? 'ojo' : '');
+    f.querySelector('b').appendChild(SK.texto('span', 'tj-etiqueta', SK.t('Experimental')));
+    if (MF.error) f.querySelector('.tj-texto').appendChild(SK.texto('p', 'mal', MF.error));
+    if (MF.vencida && SP.connected) clave(f.appendChild(boton('boton principal', SK.t('Volver a conectar'), pedirMfy)), 'mfy-conectar');
+    llave(f, 'mfy', 'Made For You', hay, !hay && !SP.connected, function () { if (hay) quitarMfy(); else pedirMfy(); });
+  }
+  function pedirMfy() {
+    SK.pc.confirmar(SK.t('¿Conectar Made For You?'), SK.t('Spotify no ofrece estas playlists a otras apps. Dockit las lee como si fuera la app de escritorio de Spotify: va contra sus condiciones, puede dejar de andar sin aviso y podría traerte problemas con la cuenta. Autorizalo con la misma cuenta que conectaste arriba.'), SK.t('Conectar'), conectarMfy, true);
+  }
+  function quitarMfy() {
+    SK.pc.confirmar(SK.t('¿Quitar Made For You?'), SK.t('Se borran de esta PC la autorización y las playlists guardadas. El permiso se quita del todo en tu cuenta de Spotify, en las aplicaciones conectadas.'), SK.t('Quitar'), function () {
+      SK.lx('POST', '/api/mfy/logout', null, function (s) { if (s === 200) SK.pc.avisar(SK.t('Made For You se quitó')); leer(); });
+    });
   }
   function conectarMfy() {
     window.open('/api/mfy/login', '_blank', 'noopener');
@@ -341,59 +392,46 @@
 
   // Discord, opcional: cada usuario crea su propia app, porque Discord solo le permite esto al dueño.
   var REDIRECT_DC = 'http://127.0.0.1';
-  function enlace(li, texto, url) { var a = li.appendChild(SK.texto('a', '', texto)); a.href = url; a.target = '_blank'; a.rel = 'noopener'; }
-  function discord(b) {
-    var k = DC && DC.state, listo = k === 'ready', nota, pasos, li, fila, uri, id, sec;
-    b.appendChild(SK.texto('h3', '', 'Discord'));
-    if (!C.discord || editandoDc) {
-      if (!editandoDc) b.appendChild(SK.texto('p', 'cfg-estado', SK.t('Sin configurar')));
-      b.appendChild(SK.texto('p', 'nota', SK.t('Opcional. Micrófono, sonido, salir del canal y soundboard desde Inicio. Dockit se conecta con una app de Discord tuya, gratis:')));
-      pasos = b.appendChild(SK.el('ol', 'cfg-pasos'));
-      li = pasos.appendChild(SK.el('li'));
-      li.appendChild(document.createTextNode(SK.t('Entrá a ')));
+  function discord(t) {
+    var k = DC && DC.state, listo = k === 'ready', espera = !DC || k === 'connecting' || k === 'not_configured', f, g, li, id, sec;
+    if (!C.discord) {
+      f = cabeza(t, 'discord', 'Discord', SK.t('Micrófono, sonido, salir del canal y soundboard.'));
+      botonGuia(f, 'discord');
+    } else {
+      f = listo ? cabeza(t, 'discord', 'Discord', DC.user ? SK.t('Conectado como {0}', DC.user) : SK.t('Conectado'), 'bien') :
+        espera ? cabeza(t, 'discord', 'Discord', SK.t('Conectando…')) :
+        k === 'discord_closed' ? cabeza(t, 'discord', 'Discord', SK.t('Discord está cerrado. Abrilo en la PC y se conecta solo.')) :
+        k === 'authorizing' ? cabeza(t, 'discord', 'Discord', SK.t('Aceptá el aviso que aparece en Discord.'), 'ojo') :
+        k === 'needs_auth' ? cabeza(t, 'discord', 'Discord', SK.t('Falta autorizarlo en Discord'), 'ojo', DC.detail) : cabeza(t, 'discord', 'Discord', SK.t('No se pudo conectar'), 'ojo', DC.detail);
+      if (/^(needs_auth|auth_error|scope_error)$/.test(k)) clave(f.appendChild(boton('boton principal', SK.t('Autorizar'), autorizarDc)), 'autorizar-dc');
+      masOpciones(f, 'discord', 'Discord');
+    }
+    if (guia === 'discord' && !fijo('discord')) {
+      g = pasos(t);
+      li = g.paso(SK.t('Entrá a '));
       enlace(li, 'discord.com/developers/applications', 'https://discord.com/developers/applications');
       li.appendChild(document.createTextNode(SK.t(' con la misma cuenta que usás en la PC y creá una app («New Application»).')));
-      li = pasos.appendChild(SK.el('li'));
-      li.appendChild(document.createTextNode(SK.t('En «OAuth2», agregá esta dirección en «Redirects» y guardá los cambios:')));
-      fila = li.appendChild(SK.el('div', 'cfg-copiar'));
-      uri = fila.appendChild(SK.texto('code', '', REDIRECT_DC));
-      clave(fila.appendChild(boton('boton', SK.t('Copiar'), function () {
-        copiar(REDIRECT_DC, function (ok) { SK.pc.avisar(ok ? SK.t('Dirección copiada') : SK.t('No se pudo copiar: seleccionala y copiala a mano')); if (!ok) seleccionar(uri); });
-      })), 'copiar-dc');
-      li = pasos.appendChild(SK.el('li'));
-      li.appendChild(document.createTextNode(SK.t('Ahí mismo copiá el Client ID y el Client Secret («Reset Secret» lo muestra) y pegalos acá:')));
+      direccion(g.paso(SK.t('En «OAuth2», agregá esta dirección en «Redirects» y guardá los cambios:')), 'copiar-dc', REDIRECT_DC);
+      li = g.paso(SK.t('Ahí mismo copiá el Client ID y el Client Secret («Reset Secret» lo muestra) y pegalos acá:')).appendChild(SK.el('div', 'tj-campos'));
       id = clave(li.appendChild(campo('Client ID', C.discord && C.discord.clientId)), 'dc-id');
       id.maxLength = 24;
       sec = clave(li.appendChild(campo('Client Secret', '')), 'dc-clave');
       sec.type = 'password'; sec.autocomplete = 'new-password'; sec.maxLength = 128;
-      fila = b.appendChild(SK.el('div', 'acciones'));
-      clave(fila.appendChild(boton('boton principal', SK.t('Guardar'), function () {
+      pieGuia(g, 'discord', SK.t('El Client Secret queda guardado solo en esta PC. No se lo pases a nadie.'), SK.t('Guardar y autorizar'), !!C.discord, function () {
         if (!id.value.trim() || !sec.value.trim()) return SK.pc.avisar(SK.t('Pegá el Client ID y el Client Secret de tu app de Discord'));
-        guardar({ discord: { clientId: id.value.trim(), clientSecret: sec.value.trim() } }, function () { cerrarDc(); DC = null; SK.pc.avisar(SK.t('Guardado: ahora autorizá a Dockit en Discord')); });
-      })), 'guardar-dc');
-      if (editandoDc) clave(fila.appendChild(boton('boton', SK.t('Cancelar'), cerrarDc)), 'cancelar-dc');
-      b.appendChild(SK.texto('p', 'nota', SK.t('El Client Secret queda guardado solo en esta PC. No se lo pases a nadie.')));
-      return;
+        guardar({ discord: { clientId: id.value.trim(), clientSecret: sec.value.trim() } }, function () { DC = null; verGuia('discord'); autorizarDc(); });
+      });
     }
-    b.appendChild(SK.texto('p', 'cfg-estado' + (listo ? ' bien' : ''), !DC || k === 'connecting' || k === 'not_configured' ? SK.t('Conectando…') :
-      listo ? (DC.user ? SK.t('Conectado como {0}', DC.user) : SK.t('Conectado')) : k === 'discord_closed' ? SK.t('Discord está cerrado') :
-      k === 'needs_auth' ? SK.t('Falta autorizarlo') : k === 'authorizing' ? SK.t('Esperando a Discord') : SK.t('No se pudo conectar'))).setAttribute('role', 'status');
-    nota = listo ? SK.t('Tocá el acceso de Discord en Inicio, con Discord abierto, para ver los controles.') :
-      k === 'discord_closed' ? SK.t('Abrilo en la PC: Dockit se conecta solo.') :
-      k === 'authorizing' ? SK.t('Aceptá el aviso que aparece en Discord.') :
-      k === 'needs_auth' ? DC.detail || SK.t('Discord va a mostrar un aviso para que aceptes. Es una sola vez.') : DC && DC.detail;
-    if (nota) b.appendChild(SK.texto('p', 'nota' + (/_error$|^error$/.test(k) ? ' mal' : ''), nota));
-    fila = b.appendChild(SK.el('div', 'acciones'));
-    if (/^(needs_auth|auth_error|scope_error)$/.test(k)) clave(fila.appendChild(boton('boton principal', SK.t('Autorizar'), autorizarDc)), 'autorizar-dc');
-    if (fijo('discord')) { b.appendChild(SK.texto('p', 'nota', SK.t('Lo fija el entorno ({0}).', 'DISCORD_CLIENT_ID'))); return; }
-    clave(fila.appendChild(boton('boton', SK.t('Cambiar los datos'), function () { editandoDc = true; firma = ''; pintar(true); })), 'cambiar-dc');
-    clave(fila.appendChild(boton('boton peligro', SK.t('Quitar'), function () {
+    if (abierta !== 'discord' || !C.discord) return;
+    fila(t, SK.t('Dónde están los controles'), SK.t('Tocá el acceso de Discord en Inicio, con Discord abierto.'));
+    if (fijo('discord')) { fila(t, SK.t('Tu app de Discord'), SK.t('Lo fija el entorno ({0}).', 'DISCORD_CLIENT_ID')); return; }
+    clave(fila(t, SK.t('Tu app de Discord'), SK.t('El Client ID y el Client Secret con los que se conecta Dockit.')).appendChild(boton('boton', SK.t('Cambiar'), function () { if (guia !== 'discord') verGuia('discord'); })), 'cambiar-dc');
+    clave(fila(t, SK.t('Quitar Discord'), SK.t('Se borran de esta PC los datos de tu app y la autorización.')).appendChild(boton('boton peligro', SK.t('Quitar'), function () {
       SK.pc.confirmar(SK.t('¿Quitar Discord?'), SK.t('Se borran de esta PC los datos de tu app y la autorización. La app sigue en tu cuenta de Discord.'), SK.t('Quitar'), function () {
-        guardar({ discord: null }, function () { SK.pc.avisar(SK.t('Discord se quitó')); });
+        guardar({ discord: null }, function () { abierta = guia = ''; repintar(); SK.pc.avisar(SK.t('Discord se quitó')); });
       });
     })), 'quitar-dc');
   }
-  function cerrarDc() { editandoDc = false; descartar['dc-id'] = descartar['dc-clave'] = true; firma = ''; pintar(true); }
   // Discord muestra su aviso en la PC; se mira cada segundo hasta que se resuelva (como mucho, 2 minutos).
   function autorizarDc() {
     SK.lx('POST', '/api/discord/connect', null, function (s, d) {
@@ -413,28 +451,49 @@
   function seleccionar(el) { var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
 
   function integraciones(b) {
+    var t;
     b.appendChild(SK.texto('h3', '', SK.t('Funciones de la PC')));
+    b.appendChild(SK.texto('p', 'nota', SK.t('Lo que tus dispositivos pueden ver y manejar de Windows.')));
+    t = b.appendChild(SK.el('div', 'tarjeta'));
     INTEGRACIONES.forEach(function (x) {
-      var on = C[x[0]], r = interruptor(b, x[0], x[1], fijo(x[0]) ? SK.t('Apagado por el entorno ({0}=off).', x[3]) : x[2], on, fijo(x[0]), function () { var o = {}; o[x[0]] = !on; guardar(o); });
+      var on = C[x[0]], falta = x[0] === 'temperaturas' && on && I && I.sensores, f, p;
+      f = fila(t, x[1], fijo(x[0]) ? SK.t('Apagado por el entorno ({0}=off).', x[3]) : falta ? (falta === 'actualizar' ? SK.t('Hay una versión nueva del servicio de sensores.') : SK.t('Falta instalar el servicio de sensores.')) : x[2]);
+      f.insertBefore(SK.el('span', 'org-ico', SK.icono(x[4], 20)), f.firstChild);
+      p = f.querySelector('p');
+      p.id = 'cfg-desc-' + x[0];
+      if (x[0] === 'notificaciones' && on) {
+        p.appendChild(document.createTextNode(' '));
+        clave(p.appendChild(boton('tj-enlace', SK.t('Elegir cuánto se ve'), irAvisos)), 'ir-avisos');
+      }
       // El servicio de sensores se instala aparte porque pide administrador.
-      if (x[0] === 'temperaturas' && on && I && I.sensores) r.insertBefore(clave(boton('boton principal', I.sensores === 'actualizar' ? SK.t('Actualizar') : SK.t('Instalar'), function () {
-        SK.pc.confirmar(SK.t('¿Instalar el servicio de temperaturas?'), SK.t('Windows va a pedir permiso de administrador. Se instalan el servicio de sensores de Dockit y PawnIO, el controlador que lee las temperaturas.'), SK.t('Instalar'), function () { pedir('sensores', null, SK.t('No se pudo abrir el instalador')); }, true);
-      }), 'sensores'), r.lastChild);
+      if (falta) clave(f.appendChild(boton('boton principal', falta === 'actualizar' ? SK.t('Actualizar') : SK.t('Instalar'), function () {
+        SK.pc.confirmar(SK.t('¿Instalar el servicio de temperaturas?'), SK.t('Windows va a pedir permiso de administrador. Se instalan el servicio de sensores de Dockit, que corre como administrador, y PawnIO, el controlador que lee las temperaturas.'), SK.t('Instalar'), function () { pedir('sensores', null, SK.t('No se pudo abrir el instalador')); }, true);
+      })), 'sensores');
+      llave(f, x[0], x[1], on, fijo(x[0]), function () { var o = {}; o[x[0]] = !on; guardar(o); }).setAttribute('aria-describedby', p.id);
     });
   }
-  // Una fila con el interruptor de la guía (§4, 52 × 32), el mismo que SK.interruptor en la tablet.
-  function interruptor(b, id, nombre, desc, on, bloqueado, alTocar) {
-    var r = b.appendChild(SK.el('div', 'cfg-fila')), t = r.appendChild(SK.el('div', 'cfg-nombre')), k, d;
-    t.appendChild(SK.texto('b', '', nombre));
-    d = t.appendChild(SK.texto('span', '', desc));
-    d.id = 'cfg-desc-' + id;
-    k = clave(r.appendChild(boton('interruptor', '', alTocar)), 'int-' + id);
+  // Los avisos se eligen en General.
+  function irAvisos() {
+    location.replace('#general');
+    setTimeout(function () { var c = document.querySelector('[data-clave^="avisos-"][aria-pressed="true"]'); if (c) { c.scrollIntoView({ block: 'center' }); c.focus(); } }, 0);
+  }
+  // El interruptor de la guía (§4, 52 × 32), el mismo que SK.interruptor en la tablet.
+  function llave(f, id, nombre, on, bloqueado, alTocar) {
+    var k = clave(f.appendChild(boton('interruptor', '', alTocar)), 'int-' + id);
     k.appendChild(SK.el('i'));
     k.setAttribute('role', 'switch');
     k.setAttribute('aria-checked', on ? 'true' : 'false');
     k.setAttribute('aria-label', nombre);
-    k.setAttribute('aria-describedby', d.id);
     k.disabled = bloqueado;
+    return k;
+  }
+  // Una fila suelta con su interruptor.
+  function interruptor(b, id, nombre, desc, on, bloqueado, alTocar) {
+    var r = b.appendChild(SK.el('div', 'cfg-fila')), t = r.appendChild(SK.el('div', 'cfg-nombre')), d;
+    t.appendChild(SK.texto('b', '', nombre));
+    d = t.appendChild(SK.texto('span', '', desc));
+    d.id = 'cfg-desc-' + id;
+    llave(r, id, nombre, on, bloqueado, alTocar).setAttribute('aria-describedby', d.id);
     return r;
   }
 

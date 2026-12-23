@@ -282,7 +282,7 @@ class App : ApplicationContext {
     menu.Renderer = new MenuOscuro(); menu.ShowImageMargin = false; menu.Padding = new Padding(0, 6, 0, 6); menu.BackColor = Estilo.GRIS3;
     foreach (ToolStripItem i in menu.Items) if (i is ToolStripMenuItem) i.Padding = new Padding(8, 5, 8, 5);
     menu.Opened += delegate { Nativo.Redondear(menu.Handle); };
-    icono.Icon = new Icon(Icono(), SystemInformation.SmallIconSize);
+    PonerIcono();
     icono.ContextMenuStrip = menu;
     icono.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Mostrar(); };
     icono.BalloonTipClicked += delegate { Mostrar(globoNueva ? "general" : null); };
@@ -292,11 +292,25 @@ class App : ApplicationContext {
     servidor.Termino += () => EnLaInterfaz(Termino);
     reintento.Tick += delegate { reintento.Stop(); Arrancar(); };
     Microsoft.Win32.SystemEvents.SessionEnded += AlCerrarSesion;
+    Microsoft.Win32.SystemEvents.UserPreferenceChanged += AlCambiarWindows;
     Arrancar();
     if (!enBandeja) Mostrar();
   }
   void AlCerrarSesion(object s, Microsoft.Win32.SessionEndedEventArgs e) { EnLaInterfaz(Salir); }
-  public static Icon Icono() { return new Icon(typeof(App).Assembly.GetManifestResourceStream("dockit.ico")); }
+  void AlCambiarWindows(object s, Microsoft.Win32.UserPreferenceChangedEventArgs e) { if (e.Category == Microsoft.Win32.UserPreferenceCategory.General) EnLaInterfaz(PonerIcono); }
+  // En la bandeja va el símbolo blanco, sin fondo. Con la barra de tareas clara no se vería: ahí va el de la app.
+  bool? barraClara;
+  void PonerIcono() {
+    object v = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "SystemUsesLightTheme", 0);
+    bool clara = v is int && (int)v == 1;
+    if (saliendo || clara == barraClara) return;
+    barraClara = clara;
+    var antes = icono.Icon;
+    using (var i = Recurso(clara ? "dockit.ico" : "bandeja.ico")) icono.Icon = new Icon(i, SystemInformation.SmallIconSize);
+    if (antes != null) antes.Dispose();
+  }
+  static Icon Recurso(string nombre) { return new Icon(typeof(App).Assembly.GetManifestResourceStream(nombre)); }
+  public static Icon Icono() { return Recurso("dockit.ico"); }
   public void EnLaInterfaz(Action f) { try { hilo.BeginInvoke(f); } catch (InvalidOperationException) { /* cerrando */ } }
 
   void Rotular() {
@@ -418,6 +432,7 @@ class App : ApplicationContext {
     yendose.Set();
     reintento.Stop();
     Microsoft.Win32.SystemEvents.SessionEnded -= AlCerrarSesion;
+    Microsoft.Win32.SystemEvents.UserPreferenceChanged -= AlCambiarWindows;
     if (ventana != null) { var v = ventana; ventana = null; v.Terminar(); }
     icono.Visible = false;
     servidor.Cerrar();

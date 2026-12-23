@@ -42,6 +42,10 @@ html:not(.movil) #app.sin-barras .lateral { display: flex; visibility: hidden; }
 .reloj-h, .reloj-m { font-size: 38px; font-weight: 400; letter-spacing: -1px; }
 .reloj-h { color: var(--primary); }
 .reloj-m { margin-top: 2px; color: var(--text); }
+.reloj-svg { display: none; width: 100%; height: 100%; }
+.reloj-svg svg { display: block; overflow: visible; }
+.con-estilo > * { display: none; }
+.con-estilo > .reloj-svg { display: block; }
 .reloj-f { margin-top: 10px; font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--text-3); }
 
 /* ---------- Barra inferior: los controles empiezan al principio (sin el orb del diseño original) ---------- */

@@ -45,32 +45,38 @@ try {
   }
 } finally { $zip.Dispose() }
 
-# ---------- Icono (.ico con los tamanos de la bandeja, la barra de tareas y el Explorador) ----------
+# ---------- Iconos: el de la app (barra de tareas, Explorador, ventana) y el de la bandeja, sin fondo ----------
 Add-Type -AssemblyName System.Drawing
-$grande = [Drawing.Image]::FromFile((Join-Path $raiz 'web\assets\iconos\app-512.png'))
-$chico = [Drawing.Image]::FromFile((Join-Path $aca 'icono-chico.png'))   # hasta 32 px
-$tamanos = 16, 20, 24, 32, 40, 48, 64, 256
-$pngs = foreach ($t in $tamanos) {
-  $b = New-Object Drawing.Bitmap $t, $t
-  $g = [Drawing.Graphics]::FromImage($b)
-  $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'
-  $g.DrawImage($(if ($t -le 32) { $chico } else { $grande }), 0, 0, $t, $t); $g.Dispose()
-  $m = New-Object IO.MemoryStream
-  $b.Save($m, [Drawing.Imaging.ImageFormat]::Png); $b.Dispose()
-  , $m.ToArray()
+# deChico: la imagen para los tamanos de hasta 32 px; deGrande: la de los demas.
+function Armar-Ico($deChico, $deGrande, $tamanos, $ico) {
+  $chico = [Drawing.Image]::FromFile($deChico)
+  $grande = [Drawing.Image]::FromFile($deGrande)
+  $pngs = foreach ($t in $tamanos) {
+    $b = New-Object Drawing.Bitmap $t, $t
+    $g = [Drawing.Graphics]::FromImage($b)
+    $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'
+    $g.DrawImage($(if ($t -le 32) { $chico } else { $grande }), 0, 0, $t, $t); $g.Dispose()
+    $m = New-Object IO.MemoryStream
+    $b.Save($m, [Drawing.Imaging.ImageFormat]::Png); $b.Dispose()
+    , $m.ToArray()
+  }
+  $grande.Dispose(); $chico.Dispose()
+  $w = New-Object IO.BinaryWriter ([IO.File]::Create($ico))
+  $w.Write([uint16]0); $w.Write([uint16]1); $w.Write([uint16]$tamanos.Count)
+  $pos = 6 + 16 * $tamanos.Count
+  for ($i = 0; $i -lt $tamanos.Count; $i++) {
+    $lado = [byte]($tamanos[$i] % 256)
+    $w.Write($lado); $w.Write($lado); $w.Write([byte]0); $w.Write([byte]0); $w.Write([uint16]1); $w.Write([uint16]32)
+    $w.Write([uint32]$pngs[$i].Length); $w.Write([uint32]$pos); $pos += $pngs[$i].Length
+  }
+  foreach ($p in $pngs) { $w.Write($p) }
+  $w.Close()
 }
-$grande.Dispose(); $chico.Dispose()
 $ico = Join-Path $build 'dockit.ico'
-$w = New-Object IO.BinaryWriter ([IO.File]::Create($ico))
-$w.Write([uint16]0); $w.Write([uint16]1); $w.Write([uint16]$tamanos.Count)
-$pos = 6 + 16 * $tamanos.Count
-for ($i = 0; $i -lt $tamanos.Count; $i++) {
-  $lado = [byte]($tamanos[$i] % 256)
-  $w.Write($lado); $w.Write($lado); $w.Write([byte]0); $w.Write([byte]0); $w.Write([uint16]1); $w.Write([uint16]32)
-  $w.Write([uint32]$pngs[$i].Length); $w.Write([uint32]$pos); $pos += $pngs[$i].Length
-}
-foreach ($p in $pngs) { $w.Write($p) }
-$w.Close()
+$icoBandeja = Join-Path $build 'bandeja.ico'
+$png = Join-Path $aca 'icono-bandeja.png'
+Armar-Ico (Join-Path $aca 'icono-chico.png') (Join-Path $raiz 'web\assets\iconos\app-512.png') (16, 20, 24, 32, 40, 48, 64, 256) $ico
+Armar-Ico $png $png (16, 20, 24, 28, 32, 40, 48, 64) $icoBandeja
 
 # ---------- Compilar ----------
 $info = Join-Path $build 'Info.cs'
@@ -81,9 +87,9 @@ using System.Reflection;
 [assembly: AssemblyVersion("$numero.0")]
 [assembly: AssemblyFileVersion("$numero.0")]
 "@ | Out-File $info -Encoding utf8
-& $csc -nologo -utf8output -optimize -warnaserror -platform:x64 -target:winexe "-out:$exe" "-win32icon:$ico" "-resource:$ico,dockit.ico" "-win32manifest:$aca\app.manifest" `
+& $csc -nologo -utf8output -optimize -warnaserror -platform:x64 -target:winexe "-out:$exe" "-win32icon:$ico" "-resource:$ico,dockit.ico" "-resource:$icoBandeja,bandeja.ico" "-win32manifest:$aca\app.manifest" `
   "-r:$build\Microsoft.Web.WebView2.Core.dll" "-r:$build\Microsoft.Web.WebView2.WinForms.dll" -r:System.Web.Extensions.dll "$aca\Dockit.cs" $info
 if ($LASTEXITCODE -ne 0) { throw 'No se pudo compilar.' }
 Copy-Item "$aca\Dockit.exe.config" "$exe.config"
-Remove-Item $info   # el .ico queda para el instalador
+Remove-Item $info, $icoBandeja   # el .ico queda para el instalador
 Write-Host "Listo: $exe"

@@ -26,6 +26,7 @@
 .movil .reloj { left: 8px; top: auto; bottom: 84px; width: 56px; height: 60px; border-radius: 16px; }
 .movil .reloj-h, .movil .reloj-m { font-size: 24px; letter-spacing: 0; }
 .movil .reloj-f { display: none; }
+.movil .reloj.con-estilo { padding: 0; }
 
 .movil .barra-inf { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; height: 60px; gap: 8px; padding: 0 8px; border-radius: 30px; }
 .movil .barra-ctl { gap: 4px; }
@@ -271,6 +272,7 @@
 .movil .sus-fecha { margin-top: -34px; font-size: 16px; }
 .movil .sus-hora { margin: 4px 0 0 -8px; font-size: 200px; letter-spacing: -10px; }
 .movil .sus-clima { margin-top: 10px; font-size: 16px; }
+.movil .sus-svg { height: calc(100% - 56px); }
 .movil .sus-cancion { bottom: 12px; max-width: calc(100% - 32px); height: 36px; font-size: 14px; }
 
 /* ---------- Siempre horizontal: en vertical (solo pasa en el navegador) se pide girarlo ---------- */

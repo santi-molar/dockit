@@ -119,6 +119,9 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     r = await call('GET', '/api/interfaz'); var iu = r.j;
     t('personalización de fábrica', r.s === 200 && iu.tema === 'dockit' && iu.letra === 'normal' && iu.avisos === 'txt' && iu.lugares === null && r.h['x-interfaz'] === iu.v);
     r = await call('POST', '/api/config', J({ interfaz: { tema: 'fucsia' } })); t('tema que no existe → 400 y no cambia nada', r.s === 400 && r.j.error === 'bad_interface' && r.h['x-interfaz'] === iu.v);
+    r = await call('POST', '/api/config', J({ interfaz: { reloj: 'cuadrado' } })); t('reloj que no existe → 400 y queda el clásico', r.s === 400 && r.h['x-interfaz'] === iu.v && iu.reloj === 'clasico');
+    r = await call('POST', '/api/config', J({ interfaz: { reloj: 'galleta' } })); t('cambia el reloj', r.s === 200 && r.j.interfaz.reloj === 'galleta' && r.h['x-interfaz'] !== iu.v);
+    await call('POST', '/api/config', J({ interfaz: { reloj: 'clasico' } }));
     var L = require('../web/pc-lugares'), O = L.sacarInvitado(L.original(), 'lol').e;
     r = await call('POST', '/api/config', J({ interfaz: { lugares: L.original() } })); t('lugares con LoL, que todavía no está → 400', r.s === 400);
     r = await call('POST', '/api/config', J({ interfaz: { lugares: { q: 1, inv: { constructor: [0, 0] } } } })); t('lugares de otra forma → 400', r.s === 400);

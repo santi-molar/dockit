@@ -36,6 +36,11 @@
   --on-primary-container: #a9f2d3;
   --primary-tenue: #1f7f5c;       /* frame 20: los dos puntos de la hora en suspensión */
 
+  /* Relojes Gordo, Píldora y Galleta (nucleo/reloj.js): segundo tono del acento, lo que se ve a través de la galleta, sus cifras
+     y, en suspensión, la galleta y las píldoras. Cada tema trae los suyos. */
+  --reloj-2: #2db684; --reloj-lente: #24936b; --reloj-tinta: #155c42; --reloj-noche: #08291e; --reloj-noche-2: #061c15;
+  --reloj-gris: #bdb8c9;
+
   /* Estados */
   --danger: #ffb4ab;
   --danger-container: #4a2321;

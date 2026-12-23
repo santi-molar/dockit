@@ -61,7 +61,7 @@ function gzBuf(key, f, cb) {
 // /sw.js se sirve con la lista de archivos de web/ y una versión que es el hash de su contenido: si cambia
 // cualquier archivo, cambia sw.js y la tablet baja la versión nueva sola (recarga una vez, ver arranque.js).
 // La firma (tamaño y fecha de cada archivo) evita releerlos todos en cada pedido.
-var SW = { firma: null, cuerpo: null, etiqueta: '' }, SIN_SW = { '/sw.js': 1, '/reset.html': 1, '/pc.html': 1, '/pc.css': 1, '/pc.js': 1, '/pc-wifi.js': 1, '/pc-config.js': 1, '/pc-lugares.js': 1, '/pc-inicio.js': 1, '/pc-celular.js': 1, '/pc-personalizacion.js': 1, '/pc-nav.js': 1, '/pc-usb.js': 1, '/pc-qr.js': 1, '/idiomas/pc-en.js': 1, '/assets/fuentes/OFL.txt': 1, '/assets/fuentes/OFL-Outfit.txt': 1, '/assets/fuentes/outfit-latin.woff2': 1 };
+var SW = { firma: null, cuerpo: null, etiqueta: '' }, SIN_SW = { '/sw.js': 1, '/reset.html': 1, '/pc.html': 1, '/pc.css': 1, '/pc.js': 1, '/pc-wifi.js': 1, '/pc-config.js': 1, '/pc-lugares.js': 1, '/pc-inicio.js': 1, '/pc-celular.js': 1, '/pc-personalizacion.js': 1, '/pc-nav.js': 1, '/pc-usb.js': 1, '/pc-qr.js': 1, '/pc-reloj.js': 1, '/idiomas/pc-en.js': 1, '/assets/fuentes/OFL.txt': 1, '/assets/fuentes/OFL-Outfit.txt': 1, '/assets/fuentes/outfit-latin.woff2': 1 };
 function listarWeb(dir, base, a) {
   fs.readdirSync(dir).forEach(function (n) {
     var f = path.join(dir, n), st = fs.statSync(f), u = base + '/' + n;

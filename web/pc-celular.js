@@ -9,7 +9,7 @@
     if (O.sel && L.pagina(c, O.sel.cel) < 0) O.sel = null;
     if (!O.sel) O.moviendo = false;
     s = O.sel && O.sel.cel;
-    [0, 1].forEach(function (q) { O.el.insertBefore(pagina(q), O.pie); });
+    [0, 1].forEach(function (q) { O.el.insertBefore(pagina(q), O.abajo); });
     acciones();
 
     function pagina(q) {

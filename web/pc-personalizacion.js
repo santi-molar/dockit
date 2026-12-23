@@ -1,4 +1,4 @@
-// Personalización en la página de la PC (/pc): tema de color, tamaño de la letra, widgets de Inicio, tiempos del pomodoro y playlists del widget de Spotify. Es una sola para
+// Personalización en la página de la PC (/pc): tema de color, estilo del reloj, tamaño de la letra, widgets de Inicio, tiempos del pomodoro y playlists del widget de Spotify. Es una sola para
 // todos los dispositivos (server/config.js, interfaz), que la toman solos (nucleo/preferencias.js).
 (function () {
   'use strict';
@@ -14,14 +14,15 @@
   // Al conectar o desconectar la cuenta (pc-config.js) se vuelven a pedir.
   SK.olvidarPlaylists = function () { PL = null; plNota = ''; };
 
-  // bloque(): una sección nueva de la página. opciones(b, clave, lista, elegido, fn): chips de una sola elección.
-  SK.personalizacion = function (C, bloque, opciones, guardar) {
-    var b = bloque(), g;
+  // Dos bloques: a la izquierda, cómo se ve; a la derecha, qué hay en Inicio y los ajustes de sus widgets. opciones(b, clave, lista, elegido, fn): chips de una sola elección.
+  SK.personalizacion = function (C, izq, der, opciones, guardar) {
+    var g, sus;
     function poner(k, v) { var o = {}; o[k] = v; guardar({ interfaz: o }); }
-    b.appendChild(SK.texto('p', 'nota', SK.t('Es la misma para todos los dispositivos y cambia al instante.')));
+    // Un título con lo suyo a la derecha.
+    function fila(b, titulo) { var f = b.appendChild(SK.el('div', 'cfg-cab')); f.appendChild(SK.texto('h3', '', titulo)); return f; }
 
-    b.appendChild(SK.texto('h3', '', SK.t('Tema de color')));
-    g = b.appendChild(SK.el('div', 'temas'));
+    fila(izq, SK.t('Tema de color')).classList.add('alta');
+    g = izq.appendChild(SK.el('div', 'temas'));
     g.setAttribute('role', 'group');
     g.setAttribute('aria-label', SK.t('Tema de color'));
     // Cada tarjeta lleva data-tema: se ve con sus propios colores.
@@ -36,17 +37,19 @@
       x.addEventListener('click', function () { if (!si) poner('tema', t[0]); });
     });
 
-    b = bloque();
-    g = b.appendChild(SK.el('div', 'org-titulo'));
-    g.appendChild(SK.texto('h3', '', SK.t('Widgets de Inicio')));
-    b.appendChild(SK.organizador(C, guardar, g));
+    sus = fila(izq, SK.t('Reloj')).appendChild(SK.el('button', 'boton'));
+    sus.type = 'button';
+    sus.setAttribute('data-clave', 'ver-suspension');
+    function rotulo() { sus.textContent = SK.organizador.viendoSuspension() ? SK.t('Volver a Inicio') : SK.t('Ver en suspensión'); }
+    rotulo();
+    sus.addEventListener('click', function () { SK.organizador.suspension(!SK.organizador.viendoSuspension()); rotulo(); });
+    SK.relojPC.tarjetas(izq, C.interfaz.reloj, function (v) { poner('reloj', v); });
 
-    if ((C.interfaz.lugares && SK.lugares.donde(C.interfaz.lugares, 'pomodoro')) || SK.lugares.pagina(C.interfaz.celular, 'pomodoro') >= 0) pomodoro(bloque());
-    if (C.interfaz.lugares && SK.lugares.donde(C.interfaz.lugares, 'spotify')) playlists(bloque());
+    opciones(fila(izq, SK.t('Tamaño de la letra de las canciones')), 'letra', [['normal', 'Normal'], ['grande', SK.t('Grande')]], C.interfaz.letra, function (v) { poner('letra', v); });
 
-    b = bloque();
-    b.appendChild(SK.texto('h3', '', SK.t('Tamaño de la letra de las canciones')));
-    opciones(b, 'letra', [['normal', 'Normal'], ['grande', SK.t('Grande')]], C.interfaz.letra, function (v) { poner('letra', v); });
+    der.appendChild(SK.organizador(C, guardar, der.appendChild(SK.el('div', 'cfg-cab alta'))));
+    if ((C.interfaz.lugares && SK.lugares.donde(C.interfaz.lugares, 'pomodoro')) || SK.lugares.pagina(C.interfaz.celular, 'pomodoro') >= 0) pomodoro(der);
+    if (C.interfaz.lugares && SK.lugares.donde(C.interfaz.lugares, 'spotify')) playlists(der);
 
     // Solo con el widget de Spotify puesto en la tablet: hasta 4, en el orden en que se eligen.
     function playlists(b) {
@@ -89,11 +92,11 @@
     // Solo con el widget puesto. Tres combinaciones y, abajo, cada tiempo a mano.
     function pomodoro(b) {
       var P = C.interfaz.pomodoro, x = P.foco + '-' + P.corto;
-      b.appendChild(SK.texto('h3', '', 'Pomodoro'));
-      b.appendChild(SK.texto('p', 'nota', SK.t('Minutos de enfoque y de descanso. Si está en marcha, cambian en la etapa siguiente.')));
-      opciones(b, 'pom', [['25-5', '25 / 5'], ['50-10', '50 / 10'], ['15-3', '15 / 3']], x, function (v) { v = v.split('-'); poner('pomodoro', { foco: +v[0], corto: +v[1], rondas: P.rondas }); });
+      var g;
+      opciones(fila(b, 'Pomodoro'), 'pom', [['25-5', '25 / 5'], ['50-10', '50 / 10'], ['15-3', '15 / 3']], x, function (v) { v = v.split('-'); poner('pomodoro', { foco: +v[0], corto: +v[1], rondas: P.rondas }); });
+      g = b.appendChild(SK.el('div', 'cfg-numeros'));
       [['foco', SK.t('Enfoque (minutos)'), 5, 90], ['corto', SK.t('Descanso (minutos)'), 1, 30], ['rondas', SK.t('Rondas'), 1, 8]].forEach(function (f) {
-        var l = b.appendChild(SK.el('div', 'cfg-pais')), caja, i;
+        var l = g.appendChild(SK.el('div')), caja, i;
         l.appendChild(SK.texto('span', '', f[1]));
         caja = l.appendChild(SK.el('div', 'numero'));
         paso('−', SK.t('Menos: {0}', f[1]), -1);

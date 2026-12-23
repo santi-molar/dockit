@@ -6,7 +6,7 @@
   var SECCIONES = [
     ['dispositivos', SK.t('Dispositivos'), SK.t('Cable USB y WiFi'), 'tablet', 'lavanda'],
     ['accesos', SK.t('Accesos'), SK.t('Programas, webs y atajos'), 'inicio', 'rosa'],
-    ['personalizacion', SK.t('Personalización'), SK.t('Colores, widgets y letra'), 'paleta', 'verde'],
+    ['personalizacion', SK.t('Personalización'), SK.t('Colores, reloj y widgets'), 'paleta', 'verde'],
     ['conexiones', SK.t('Conexiones'), SK.t('Spotify, Discord y Windows'), 'enlace', 'amarillo'],
     ['general', 'General', SK.t('Idioma, avisos y clima'), 'ajustes', 'azul']
   ];

@@ -7,48 +7,56 @@
   --surface-elegida: #2b3a49; --fila-sonando: #1a2d41; --clima-luna: #0e4270; --on-clima-luna: #d2e8fe; --clima-luna-barra: #133555;
   --surface: #191c1f; --surface-2: #22262b; --surface-3: #262c31; --dialog: #1e2227; --track: #2e353c; --track-2: #343b42; --anillo-libre: #293037; --silenciado: #434c55;
   --outline: #41484f; --outline-2: #86909b; --text-2: #c8d0d9; --text-3: #a0aab5; --text-ico: #dce4ed; --letra-1: #717b87; --letra-2: #555e67;
+  --reloj-2: #78afe7; --reloj-lente: #4b8cca; --reloj-tinta: #1d5a91; --reloj-noche: #08243e; --reloj-noche-2: #05192b;
 }
 [data-tema="turquesa"] {
   --primary: #7ddbdf; --on-primary: #013537; --primary-container: #014a4e; --on-primary-container: #c7eef0; --primary-tenue: #008489;
   --surface-elegida: #223e3f; --fila-sonando: #0a3234; --clima-luna: #014a4e; --on-clima-luna: #c5eef0; --clima-luna-barra: #023b3e;
   --surface: #171d1d; --surface-2: #202828; --surface-3: #242d2d; --dialog: #1c2424; --track: #2b3737; --track-2: #313d3d; --anillo-libre: #263232; --silenciado: #3e4e4f;
   --outline: #3e4a4a; --outline-2: #829393; --text-2: #c4d2d3; --text-3: #9cadad; --text-ico: #d8e7e7; --letra-1: #6c7e7f; --letra-2: #526061;
+  --reloj-2: #51bdc1; --reloj-lente: #1e999e; --reloj-tinta: #006468; --reloj-noche: #01292b; --reloj-noche-2: #001c1e;
 }
 [data-tema="menta"] {
   --primary: #90dcb0; --on-primary: #00381f; --primary-container: #014e2e; --on-primary-container: #ceefda; --primary-tenue: #058955;
   --surface-elegida: #283e31; --fila-sonando: #143322; --clima-luna: #014e2e; --on-clima-luna: #ccefd9; --clima-luna-barra: #013e24;
   --surface: #181d1a; --surface-2: #212824; --surface-3: #252d28; --dialog: #1d2420; --track: #2d3731; --track-2: #333d37; --anillo-libre: #28322c; --silenciado: #414e46;
   --outline: #404a44; --outline-2: #85938a; --text-2: #c6d2cb; --text-3: #9fada4; --text-ico: #dbe7df; --letra-1: #6f7f75; --letra-2: #546059;
+  --reloj-2: #5fbf90; --reloj-lente: #269d6b; --reloj-tinta: #03693f; --reloj-noche: #012b19; --reloj-noche-2: #001e11;
 }
 [data-tema="lima"] {
   --primary: #bcd57e; --on-primary: #283300; --primary-container: #394800; --on-primary-container: #dfecc5; --primary-tenue: #677f03;
   --surface-elegida: #353c22; --fila-sonando: #27300d; --clima-luna: #394800; --on-clima-luna: #deebc3; --clima-luna-barra: #2d3900;
   --surface: #1b1c17; --surface-2: #25271f; --surface-3: #2a2c23; --dialog: #21231b; --track: #32362a; --track-2: #383c30; --anillo-libre: #2d3125; --silenciado: #484d3e;
   --outline: #45493e; --outline-2: #8c9281; --text-2: #ccd1c3; --text-3: #a6ac9b; --text-ico: #e1e6d7; --letra-1: #777d6b; --letra-2: #5a5f51;
+  --reloj-2: #9eb753; --reloj-lente: #7b9421; --reloj-tinta: #4e6102; --reloj-noche: #1f2800; --reloj-noche-2: #161b00;
 }
 [data-tema="durazno"] {
   --primary: #f9b988; --on-primary: #482200; --primary-container: #633200; --on-primary-container: #fddfc9; --primary-tenue: #ab5c00;
   --surface-elegida: #473425; --fila-sonando: #3d2512; --clima-luna: #633200; --on-clima-luna: #fedec7; --clima-luna-barra: #4f2700;
   --surface: #1f1b18; --surface-2: #2b2520; --surface-3: #312924; --dialog: #27211c; --track: #3b322c; --track-2: #413832; --anillo-libre: #362d27; --silenciado: #54483f;
   --outline: #4e453f; --outline-2: #998c83; --text-2: #d8ccc4; --text-3: #b3a69d; --text-ico: #ece1d9; --letra-1: #85776d; --letra-2: #665a52;
+  --reloj-2: #de9858; --reloj-lente: #be7221; --reloj-tinta: #834500; --reloj-noche: #361c00; --reloj-noche-2: #261300;
 }
 [data-tema="rosa"] {
   --primary: #fdadd0; --on-primary: #520e33; --primary-container: #692247; --on-primary-container: #ffdae9; --primary-tenue: #af4a7c;
   --surface-elegida: #48303b; --fila-sonando: #3f212e; --clima-luna: #692247; --on-clima-luna: #ffd9e8; --clima-luna-barra: #511f38;
   --surface: #1f1a1c; --surface-2: #2b2327; --surface-3: #31282c; --dialog: #271f23; --track: #3c3135; --track-2: #42373b; --anillo-libre: #372c30; --silenciado: #55464c;
   --outline: #4f4448; --outline-2: #9a8a90; --text-2: #d9cad0; --text-3: #b4a4aa; --text-ico: #eddfe4; --letra-1: #86747b; --letra-2: #66585e;
+  --reloj-2: #e28ab3; --reloj-lente: #c26290; --reloj-tinta: #8a325f; --reloj-noche: #3a1327; --reloj-noche-2: #280d1b;
 }
 [data-tema="grafito"] {
   --primary: #dcdce0; --on-primary: #2d2d2d; --primary-container: #404040; --on-primary-container: #e5e5e5; --primary-tenue: #737373;
   --surface-elegida: #383838; --fila-sonando: #2c2c2c; --clima-luna: #404040; --on-clima-luna: #e5e5e5; --clima-luna-barra: #333333;
   --surface: #1b1b1b; --surface-2: #262626; --surface-3: #2b2b2b; --dialog: #222222; --track: #343434; --track-2: #3a3a3a; --anillo-libre: #2f2f2f; --silenciado: #4a4a4a;
   --outline: #474747; --outline-2: #8f8f8f; --text-2: #cfcfcf; --text-3: #a9a9a9; --text-ico: #e3e3e3; --letra-1: #7a7a7a; --letra-2: #5d5d5d;
+  --reloj-2: #b7b7ba; --reloj-lente: #8c8c8d; --reloj-tinta: #575757; --reloj-noche: #232323; --reloj-noche-2: #181818;
 }
 [data-tema="lavanda"] {
   --primary: #c8bfff; --on-primary: #2a2459; --primary-container: #3d3770; --on-primary-container: #e6e1ff; --primary-tenue: #6f66b8;
   --surface-elegida: #3a3548; --fila-sonando: #2b2840; --clima-luna: #3d3770; --on-clima-luna: #e6e0ff; --clima-luna-barra: #312d55;
   --surface: #1b1b1f; --surface-2: #26252b; --surface-3: #2b2a31; --dialog: #222127; --track: #34333c; --track-2: #3a3942; --anillo-libre: #2f2e37; --silenciado: #4a4955;
   --outline: #47464f; --outline-2: #8f8d9a; --text-2: #cfcdd8; --text-3: #a9a7b4; --text-ico: #e5e1ec; --letra-1: #7a7886; --letra-2: #5d5b66;
+  --reloj-2: #a9a0e6; --reloj-lente: #847bc9; --reloj-tinta: #534c92; --reloj-noche: #221e3e; --reloj-noche-2: #17152b;
 }
 /* Dockit: solo para su muestra en la página de la PC. */
 [data-tema="dockit"] {
@@ -56,4 +64,5 @@
   --surface-elegida: #24382f; --fila-sonando: #1a3329; --clima-luna: #0f4a37; --on-clima-luna: #c4f2df; --clima-luna-barra: #0d3a2c;
   --surface: #1b1b1f; --surface-2: #26252b; --surface-3: #2b2a31; --dialog: #222127; --track: #34333c; --track-2: #3a3942; --anillo-libre: #2f2e37; --silenciado: #4a4955;
   --outline: #47464f; --outline-2: #8f8d9a; --text-2: #cfcdd8; --text-3: #a9a7b4; --text-ico: #e5e1ec; --letra-1: #7a7886; --letra-2: #5d5b66;
+  --reloj-2: #2db684; --reloj-lente: #24936b; --reloj-tinta: #155c42; --reloj-noche: #08291e; --reloj-noche-2: #061c15;
 }
