@@ -27,7 +27,7 @@ async function start(env, opts) {
   // Las variables DOCKIT_*, SPOTIFY_* y DISCORD_* del entorno real no llegan al hijo: cada prueba pasa las que necesita.
   var base = {}, k;
   for (k in process.env) if (k.indexOf('DOCKIT_') !== 0 && k.indexOf('SPOTIFY_') !== 0 && k.indexOf('DISCORD_') !== 0) base[k] = process.env[k];
-  var e = Object.assign(base, { DOCKIT_LANG: 'es', DOCKIT_WARM: '0', DOCKIT_ADB: '0', DOCKIT_SIN_ENV: '1', DOCKIT_MEDIOS_HELPER: path.join(__dirname, 'mocks', 'mock-medios.js') }, env, { DOCKIT_PORT: String(port), DOCKIT_TEST_MARK: mark });
+  var e = Object.assign(base, { DOCKIT_LANG: 'es', DOCKIT_WARM: '0', DOCKIT_ADB: '0', DOCKIT_SIN_ENV: '1', DOCKIT_MEDIOS_HELPER: path.join(__dirname, 'mocks', 'mock-medios.js'), DOCKIT_CONTROL_HELPER: path.join(__dirname, 'mocks', 'mock-control.js') }, env, { DOCKIT_PORT: String(port), DOCKIT_TEST_MARK: mark });
   var child = cp.spawn(process.execPath, [path.join(__dirname, '..', 'server', 'index.js')], { env: e, cwd: path.join(__dirname, '..'), stdio: ['ignore', 'pipe', 'pipe'] });
   var out = '', want = 'Dockit escuchando en http://127.0.0.1:' + port + ' [prueba ' + mark + ']';
   await new Promise(function (ok, no) {

@@ -30,7 +30,7 @@ function crear(ctx, activa, decir) {
   var fase = 'nada', nueva = null, bajado = 0, error = '', ultima = 0, buscando = null, tInstalar = 0;
 
   // fase: nada (todavía no se buscó) | buscando | aldia | hay | bajando | instalando. error: el motivo de la última falla.
-  function estado() { return { fase: fase, nueva: nueva ? nueva.version : null, avance: nueva && fase === 'bajando' ? Math.floor(bajado / nueva.tam * 100) : 0, error: error && TX.t(error) }; }
+  function estado() { return { fase: fase, nueva: nueva ? nueva.version : null, tam: nueva ? nueva.tam : 0, avance: nueva && fase === 'bajando' ? Math.floor(bajado / nueva.tam * 100) : 0, error: error && TX.t(error) }; }
 
   // manual: la pidió el usuario. Si falla la de todos los días, queda solo en el registro.
   function buscar(manual) {

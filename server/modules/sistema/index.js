@@ -2,7 +2,7 @@
 // Sistema: clima, estado de la PC (CPU/GPU/RAM), Modo juego, apagado/reinicio, accesos directos y ajustes.
 var TX = require('../../idioma');
 var fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
-var H = require('../../http'), thermals = require('./thermals'), appsLib = require('./apps'), marcas = require('./marcas'), adb = require('./adb'), launcher = require('../../launcher'), abrirProtocolo = require('../spotify').abrirProtocolo, permisosWifi = require('../wifi/permisos');
+var app = require('../../app'), H = require('../../http'), thermals = require('./thermals'), appsLib = require('./apps'), marcas = require('./marcas'), adb = require('./adb'), launcher = require('../../launcher'), abrirProtocolo = require('../spotify').abrirProtocolo, permisosWifi = require('../wifi/permisos');
 
 var PLAN_ALTO = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c', PLAN_EQUILIBRADO = '381b4222-f694-41f0-9685-ff5bb260df2e';
 var JUEGO_SP = 30; // volumen de Spotify con el Modo juego
@@ -53,7 +53,13 @@ function crear(ctx) {
   // Ubicación del clima: se elige en la página de la PC (config.clima); sin ella, 503 weather_not_configured.
   // La caché va por coordenadas e idioma: al cambiar la ubicación o el idioma se pide de nuevo.
   var WX = { t: 0, body: null, donde: '' }, WX_TTL = 15 * 60 * 1000, WX_BASE = process.env.DOCKIT_WX_BASE || 'https://api.open-meteo.com';
-  var usb = adb.vigilar(ctx.cfg.PUERTO, log);
+  var usb = adb.vigilar(ctx.cfg.PUERTO, log, path.join(ctx.cfg.DATOS, 'pantallas.json'));
+  // La app de la PC avisa cuando Windows se bloquea, se suspende o se apaga, y cuando vuelve. Para suspender o apagar espera la respuesta.
+  app.alRecibir(function (m) {
+    function lista() { app.decir({ pantalla: 'lista' }); }
+    if (m.pantalla === 'dormir') { if (ctx.config.get().pantallas) usb.dormir(lista); else lista(); }
+    else if (m.pantalla === 'despertar') usb.despertar(ctx.config.get().pantallas);   // al apagar la PC desde el dispositivo se apaga siempre, y hay que prenderla
+  });
 
   async function clima(res) {
     var c = ctx.config.get().clima, donde = c ? c.lat + ',' + c.lon + ',' + TX.actual() : '';
@@ -204,7 +210,7 @@ function crear(ctx) {
     if (a !== 'shutdown' && a !== 'restart') return json(res, 400, { error: 'bad_action' });
     if (process.platform !== 'win32') return json(res, 503, { error: 'unsupported' });
     json(res, 200, { ok: true }); // primero la respuesta: la tablet no queda esperando
-    adb.dormir(function () {
+    usb.dormir(function () {
       try {
         var ch = cp.spawn('shutdown.exe', a === 'restart' ? ['/r', '/t', '4'] : ['/s', '/t', '4'], { windowsHide: true, stdio: 'ignore' });
         ch.on('error', function () { /* sin shutdown.exe */ });

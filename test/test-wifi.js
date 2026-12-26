@@ -51,6 +51,15 @@ async function vincular(codigo, nombre, huella) {
   r.huella = c.huella;
   return r;
 }
+// El canal del control remoto (WebSocket) por WiFi: { s: estado, c: la conexión }.
+async function canal(token, llave) {
+  var c = await conectar(), l;
+  c.mandar('DOCKIT1 ' + token + ' ' + LLAVE);
+  if ((await c.linea()) !== 'OK') return { s: -1, c: c };
+  c.mandar(['GET /api/control HTTP/1.1', 'Host: 127.0.0.1:3001', 'Origin: http://127.0.0.1:3001', 'Cookie: sk_llave=' + (llave || LLAVE), 'Upgrade: websocket', 'Connection: Upgrade', 'Sec-WebSocket-Version: 13', 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==', '', ''].join('\r\n').replace(/\n$/, ''));
+  l = await c.linea();
+  return { s: l ? +l.split(' ')[1] : 0, c: c };
+}
 // Pedido por WiFi con un token; h pisa las cabeceras.
 async function wifi(token, metodo, p, cuerpo, h) {
   var c = await conectar(), l, txt = cuerpo ? JSON.stringify(cuerpo) : '', cab = Object.assign({ Host: '127.0.0.1:3001', Cookie: 'otra=1; sk_llave=' + LLAVE, 'X-Dockit': '1', Connection: 'close', 'Content-Length': String(Buffer.byteLength(txt)) }, h || {});
@@ -133,7 +142,7 @@ async function main() {
     t('código correcto: devuelve la clave y la PC prueba que conoce el código', /^[0-9a-f]{64}$/.test(tok) && r.pcProbada);
     t('el código sirve una sola vez', (await vincular(cod.codigo, 'y')).error === 'sin_codigo');
     r = (await pc('GET', '/api/wifi')).d; id = r.dispositivos[0].id;
-    t('aparece en la lista, sin permisos delicados y con el nombre limpio', r.vinculado && r.dispositivos.length === 1 && !r.dispositivos[0].notificaciones && !r.dispositivos[0].energia && !/[<>]/.test(r.dispositivos[0].nombre));
+    t('aparece en la lista, sin permisos delicados y con el nombre limpio', r.vinculado && r.vinculadoId === id && !r.dispositivos[0].control && r.dispositivos.length === 1 && !r.dispositivos[0].notificaciones && !r.dispositivos[0].energia && !/[<>]/.test(r.dispositivos[0].nombre));
     f = fs.readFileSync(path.join(dir, 'wifi.json'), 'utf8');
     t('en el disco queda solo el hash de la clave', f.indexOf(tok) < 0 && f.indexOf(crypto.createHash('sha256').update(tok).digest('hex')) > 0);
     cod = (await pc('POST', '/api/wifi/codigo')).d.codigo.codigo;
@@ -180,6 +189,16 @@ async function main() {
     t('con el permiso de notificaciones: el filtro deja pasar, y apagar sigue sin poder', (await wifi(tok, 'GET', '/api/notificaciones')).s !== 403 && (await wifi(tok, 'POST', '/api/pc/power', { action: 'nada' })).s === 403);
     await pc('POST', '/api/wifi/dispositivo', { id: id, notificaciones: false, energia: true });
     t('con el permiso de apagar: llega a la ruta (acción inválida, 400), y notificaciones ya no', (await wifi(tok, 'POST', '/api/pc/power', { action: 'nada' })).s === 400 && (await wifi(tok, 'GET', '/api/notificaciones')).s === 403);
+
+    r = await wifi(tok, 'GET', '/api/control');
+    t('controlar la PC: no, con un motivo claro', r.s === 403 && /controlar la PC/.test(r.b) && (await canal(tok)).s === 403);
+    await pc('POST', '/api/wifi/dispositivo', { id: id, control: true });
+    r = await canal(tok);
+    t('el marco que abre el canal se sirve por WiFi', (await wifi(tok, 'GET', '/canal.html')).s === 200);
+    t('con el permiso de controlar: abre el canal, y sin la llave de la app no', r.s === 101 && (await canal(tok, 'f'.repeat(32))).s === 403);
+    await pc('POST', '/api/wifi/dispositivo', { id: id, control: false });
+    await sleep(1300);
+    t('al sacarle el permiso, el canal se corta', r.c.cerrada());
 
     console.log('Descarga de la app');
     r = await plano('/apk');

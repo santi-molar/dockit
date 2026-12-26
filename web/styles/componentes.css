@@ -68,6 +68,14 @@
 .fila-valor { margin-top: 3px; font-size: 14px; color: var(--text-3); }
 .fila-flecha { color: var(--text-3); flex: none; }
 /* Ventana de Ajustes del dispositivo (components/equipo.js) */
+.equipo-acciones { display: flex; gap: var(--gap-filas); margin-bottom: var(--gap-grupo); }
+.equipo-accion { flex: 1; min-width: 0; height: 84px; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 13px 18px; border-radius: var(--r-fila-interna); background: var(--primary-container); color: var(--on-primary-container); font-size: 16px; font-weight: 600; text-align: left; }
+.equipo-accion span { color: var(--text); }
+.equipo-accion:first-child { border-top-left-radius: var(--r-fila); border-bottom-left-radius: var(--r-fila); }
+.equipo-accion:last-child { border-top-right-radius: var(--r-fila); border-bottom-right-radius: var(--r-fila); }
+.equipo-largo .fila { min-height: 60px; padding-top: 8px; padding-bottom: 8px; }
+.equipo-largo .equipo-nota { display: none; }
+.equipo-largo .equipo-accion { height: 60px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; }
 .equipo-pc { margin-bottom: var(--gap-grupo); }
 .equipo-nota { margin: 14px 6px 0; font-size: 14px; line-height: 1.4; color: var(--text-3); }
 
@@ -132,7 +140,7 @@
 
 /* ---------- Ventanas: oscurecido, diálogo, pestaña ---------- */
 .oscurecido { position: absolute; left: 0; top: 0; width: 1280px; height: 690px; background: var(--scrim); z-index: 50; }
-.sin-barras .oscurecido { height: 800px; }   /* pantalla completa (Letra): no hay barra inferior que dejar libre */
+.sin-barras .oscurecido, .oculta-musica .oscurecido { height: 800px; }   /* pantalla completa (Letra): no hay barra inferior que dejar libre */
 .dialogo:focus { outline: none; }
 .dialogo { position: absolute; z-index: 51; display: flex; flex-direction: column; padding: 26px 36px 30px; border-radius: var(--r-dialogo); background: var(--dialog); color: var(--text); }
 .dialogo-cab { display: flex; align-items: center; gap: 14px; }
@@ -163,6 +171,7 @@
   position: absolute; left: 652px; top: 21px; z-index: 60; width: 606px; display: flex; gap: 16px;
   padding: 18px 20px 16px; border-radius: 28px; background: var(--surface-3); box-shadow: 0 0 0 1px var(--track-2); touch-action: none;
 }
+.oculta-lateral .aviso { left: 604px; width: 654px; }
 .aviso-logo { width: 42px; height: 42px; margin: 3px; flex: none; box-sizing: border-box; border-radius: 14px; object-fit: contain; }
 .aviso-logo.con-fondo { padding: 8px; }
 .aviso-cuerpo { flex: 1; min-width: 0; }
@@ -172,29 +181,6 @@
 .aviso-texto { margin-top: 3px; font-size: 15px; color: var(--text-ico); }
 .aviso-texto b { font-weight: 500; color: var(--primary); }
 .aviso-acciones { display: flex; gap: 8px; margin-top: 14px; }
-
-/* ---------- El aviso con Docki (components/docki.js) ----------
-   Un solo elemento con dos formas. El borde es del color del fondo, para despegarlo de lo que tapa. */
-.aviso.con-docki-aviso { box-shadow: none; border: 4px solid var(--bg); }
-.con-docki-aviso .aviso-texto { color: var(--text-2); }
-.con-docki-aviso .aviso-x { position: absolute; right: 6px; top: 6px; width: 48px; height: 48px; border-radius: 24px; color: var(--text-3); }
-/* Globito, en Inicio: sale de la cabeza de Docki y crece hacia arriba. */
-.aviso.globo { display: block; left: 108px; top: auto; bottom: 269px; width: 440px; padding: 14px 60px 16px 22px; border-radius: 30px 30px 30px 10px; }
-.globo .docki-cara, .globo .aviso-logo, .globo .aviso-cuenta { display: none; }
-.globo .aviso-meta { display: block; font-size: 14px; line-height: 20px; }
-.globo .aviso-meta b { margin-left: 8px; font-weight: 600; color: var(--primary); }
-.globo .aviso-titulo { display: block; margin-top: 2px; font-size: 18px; line-height: 25px; overflow-wrap: anywhere; }
-.globo .aviso-texto { display: -webkit-box; margin-top: 1px; font-size: 16px; line-height: 23px; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
-/* Cápsula, en las demás pantallas: arriba y al medio. Hasta dos renglones: se ensancha, no crece hacia abajo. */
-.aviso.capsula { left: 0; right: 0; top: 11px; width: fit-content; max-width: 780px; min-height: 76px; margin: 0 auto; align-items: center; gap: 14px; padding: 0 30px 0 16px; border-radius: 38px; }
-.capsula .docki-cara { flex: none; width: 60px; height: 46px; }
-.capsula .aviso-logo { width: 40px; height: 40px; margin: 0; border-radius: 13px; }
-.capsula .aviso-meta, .capsula .aviso-x { display: none; }
-.capsula .aviso-cuerpo { flex: 0 1 auto; display: -webkit-box; font-size: 17px; line-height: 24px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-.capsula .aviso-titulo { margin: 0 10px 0 0; font-size: inherit; }
-.capsula .aviso-texto { margin: 0; font-size: inherit; }
-.aviso-cuenta { flex: none; height: 32px; padding: 0 14px; border-radius: 16px; background: var(--primary-container); color: var(--on-primary-container); font-size: 15px; font-weight: 600; line-height: 32px; white-space: nowrap; }
-.sin-barras .aviso.capsula { border-color: var(--bg-letra); }
 
 /* ---------- Aviso breve (toast), centrado arriba de la barra inferior ---------- */
 .toast {
@@ -210,8 +196,6 @@
 @keyframes sk-dialogo-sale { to { opacity: 0; transform: translateY(16px); } }
 @keyframes sk-aviso-entra { from { opacity: 0; transform: translateY(-12px); } }
 @keyframes sk-aviso-sale { to { opacity: 0; transform: translateY(calc(var(--dy, 0px) - 12px)); } }
-@keyframes sk-globo-entra { from { opacity: 0; transform: translateY(12px); } }
-@keyframes sk-capsula-entra { from { transform: translateY(-88px); } }
 @keyframes sk-toast-entra { from { opacity: 0; transform: translateY(10px); } }
 .oscurecido.entra { will-change: opacity; animation: sk-fundido-entra var(--motion-normal) var(--ease-entra); }
 .oscurecido.sale { will-change: opacity; animation: sk-fundido-sale var(--motion-rapido) var(--ease-sale) forwards; pointer-events: none; }
@@ -219,8 +203,6 @@
 .dialogo.sale { will-change: transform, opacity; animation: sk-dialogo-sale var(--motion-rapido) var(--ease-sale) forwards; pointer-events: none; }
 .aviso.entra { will-change: transform, opacity; animation: sk-aviso-entra var(--motion-normal) var(--ease-entra); }
 .aviso.sale { will-change: transform, opacity; animation: sk-aviso-sale var(--motion-rapido) var(--ease-sale) forwards; pointer-events: none; }
-.aviso.globo.entra { animation: sk-globo-entra var(--motion-normal) var(--ease-entra) 150ms backwards; }
-.aviso.capsula.entra { animation: sk-capsula-entra var(--motion-lento) var(--ease-estandar); }
 .toast.entra { will-change: transform, opacity; animation: sk-toast-entra var(--motion-normal) var(--ease-entra); }
 .toast.sale { will-change: opacity; animation: sk-fundido-sale var(--motion-rapido) var(--ease-sale) forwards; pointer-events: none; }
 

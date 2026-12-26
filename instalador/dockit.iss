@@ -18,7 +18,10 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.18362
 CloseApplications=no
-WizardStyle=modern
+WizardStyle=modern dark hidebevels
+WizardBackColor=#0f0f11
+ShowLanguageDialog=auto
+DirExistsWarning=no
 SetupIconFile={#Icono}
 UninstallDisplayIcon={app}\{#Nombre}.exe
 Compression={#Compresion}
@@ -39,6 +42,8 @@ es.Escritorio=Crear un acceso directo en el escritorio
 en.Escritorio=Create a desktop shortcut
 es.Web=Instalando WebView2, de Microsoft…
 en.Web=Installing WebView2, from Microsoft…
+es.PonerTemperaturas=Instalando el servicio de temperaturas…
+en.PonerTemperaturas=Installing the temperature service…
 es.Abrir=Abrir {#Nombre}
 en.Abrir=Open {#Nombre}
 es.SinTemperaturas=El servicio de temperaturas no se instaló. El resto de {#Nombre} funciona igual, y lo podés instalar después desde Conexiones.
@@ -54,6 +59,8 @@ en.QuitarSensores=Uninstall the temperature service too? Windows will ask for ad
 es.QuitarDatos=¿Borrar también tus ajustes, accesos y cuentas conectadas?%n%nSi pensás volver a instalar {#Nombre}, elegí No.
 en.QuitarDatos=Delete your settings, shortcuts and connected accounts too?%n%nIf you plan to reinstall {#Nombre}, choose No.
 
+#include "ventana-textos.iss"
+
 [Tasks]
 Name: "inicio"; Description: "{cm:Inicio}"; Check: not Estaba
 Name: "temperaturas"; Description: "{cm:Temperaturas}"; Flags: unchecked; Check: FaltanSensores and not Actualizando
@@ -64,7 +71,10 @@ Name: "escritorio"; Description: "{cm:Escritorio}"; Flags: unchecked; Check: not
 Type: filesandordirs; Name: "{app}\anterior"
 Type: files; Name: "{app}\is-*.tmp"
 
+; Las imágenes de la ventana (ventana.iss), primero: se sacan antes de copiar.
 [Files]
+Source: "logo.png"; Flags: dontcopy noencryption
+Source: "iconos.png"; Flags: dontcopy noencryption
 Source: "{#Carpeta}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#WebView2}"; DestDir: "{tmp}"; DestName: "webview2.exe"; Flags: deleteafterinstall; Check: FaltaWebView2
 
@@ -190,6 +200,8 @@ begin
   Result := not (Exec(Carpeta + '\{#Nombre}.exe', '--salir', '', SW_HIDE, ewWaitUntilTerminated, R) and (R = 1));
   Sleep(700);
 end;
+#include "ventana.iss"
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var C: String;
 begin
@@ -197,6 +209,7 @@ begin
   Result := '';
   if not EsDeDockit(C) and not Vacia(C) then Result := FmtMessage(ExpandConstant('{cm:Carpeta}'), [C])
   else if not Cerrar(C) then Result := ExpandConstant('{cm:Abierta}');
+  Motivo := Result;
 end;
 
 procedure CurStepChanged(Paso: TSetupStep);
@@ -212,15 +225,18 @@ begin
     Apartado := False;
     DelTree(ExpandConstant('{app}\anterior'), True, True, True);
   end;
-  if (Paso = ssPostInstall) and WizardIsTaskSelected('temperaturas') then
+  if (Paso = ssPostInstall) and WizardIsTaskSelected('temperaturas') then begin
+    WizardForm.StatusLabel.Caption := ExpandConstant('{cm:PonerTemperaturas}');
     if not ShellExec('runas', ExpandConstant('{app}\sensores\{#Nombre}-Sensores-Setup.exe'), '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_SHOW, ewWaitUntilTerminated, R) or (R <> 0) then
       SuppressibleMsgBox(ExpandConstant('{cm:SinTemperaturas}'), mbInformation, MB_OK, IDOK);
+  end;
 end;
 
 { Si no pudo terminar, vuelve la versión que estaba, y si era una actualización se la abre. }
 procedure DeinitializeSetup;
 var R: Integer;
 begin
+  SoltarVentana;
   if Apartado then begin
     Mover(ExpandConstant('{app}\'), '');   { lo que se haya llegado a copiar }
     Devolver;

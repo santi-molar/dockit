@@ -36,7 +36,7 @@ function crear(ctx) {
     return {
       activo: !!(o && o.activo === true),
       dispositivos: (o && Array.isArray(o.dispositivos) ? o.dispositivos : []).filter(function (d) { return d && /^[0-9a-f]{64}$/.test(d.hash) && /^[0-9a-f]{12}$/.test(d.id); })
-        .slice(0, MAX_DISPOSITIVOS).map(function (d) { return { id: d.id, nombre: limpio(d.nombre) || TX.t('Dispositivo'), hash: d.hash, visto: +d.visto || 0, notificaciones: d.notificaciones === true, energia: d.energia === true }; })
+        .slice(0, MAX_DISPOSITIVOS).map(function (d) { return { id: d.id, nombre: limpio(d.nombre) || TX.t('Dispositivo'), hash: d.hash, visto: +d.visto || 0, notificaciones: d.notificaciones === true, energia: d.energia === true, control: d.control === true }; })
     };
   }
   function guardar() {
@@ -157,10 +157,10 @@ function crear(ctx) {
         if (cfg.dispositivos.length >= MAX_DISPOSITIVOS) return fin({ error: 'lleno' });
         c.usado = c.vencido = true;
         token = crypto.randomBytes(32).toString('hex');
-        d = { id: crypto.randomBytes(6).toString('hex'), nombre: nombre, hash: sha(token), visto: Date.now(), notificaciones: false, energia: false };
+        d = { id: crypto.randomBytes(6).toString('hex'), nombre: nombre, hash: sha(token), visto: Date.now(), notificaciones: false, energia: false, control: false };
         cfg.dispositivos.push(d);
         if (!guardar()) { cfg.dispositivos.pop(); return fin({ error: 'no_guardo' }); }
-        c.listo = nombre;
+        c.listo = nombre; c.id = d.id;
         ctx.log('WiFi: se vinculó', nombre);
         fin({ M2: m2, token: token, pc: os.hostname() });
       });
@@ -183,6 +183,7 @@ function crear(ctx) {
     error = null;
     try { cert = cert || certificado.cargar(ctx.cfg.DATOS); } catch (e) { error = ['No se pudo crear el certificado: {0}', e.message]; return; }
     srvHttp = http.createServer(ctx.atender);
+    srvHttp.on('upgrade', ctx.subir);
     srvHttp.keepAliveTimeout = 60000;   // por WiFi reconectar cuesta más que por cable
     srvTls = tls.createServer({ key: cert.key, cert: cert.cert, minVersion: 'TLSv1.2', handshakeTimeout: ESPERA_MS }, conexion);
     srvTls.on('tlsClientError', function () { /* no era la APK */ });
@@ -221,9 +222,9 @@ function crear(ctx) {
     var c = vigente(), a = launcher.app(), listo = codigo && codigo.listo;
     json(res, 200, {
       activo: cfg.activo, error: textoError(), pc: os.hostname(), puerto: PUERTO, direcciones: cfg.activo ? direcciones() : [],
-      codigo: c ? { codigo: c.codigo, resta: Math.ceil((c.hasta - Date.now()) / 1000) } : null, vinculado: listo || null, agotado: !!(codigo && !listo && codigo.vencido && codigo.intentos >= INTENTOS),
+      codigo: c ? { codigo: c.codigo, resta: Math.ceil((c.hasta - Date.now()) / 1000) } : null, vinculado: listo || null, vinculadoId: listo ? codigo.id : null, agotado: !!(codigo && !listo && codigo.vencido && codigo.intentos >= INTENTOS),
       app: a ? { version: a.version, resta: apk.resta() } : null,
-      dispositivos: cfg.dispositivos.map(function (d) { return { id: d.id, vieja: !!(a && appDe[d.id] && appDe[d.id] < a.codigo), nombre: d.nombre, visto: d.visto, conectado: !!(abiertas[d.id] && abiertas[d.id].size), notificaciones: d.notificaciones, energia: d.energia }; })
+      dispositivos: cfg.dispositivos.map(function (d) { return { id: d.id, vieja: !!(a && appDe[d.id] && appDe[d.id] < a.codigo), nombre: d.nombre, visto: d.visto, conectado: !!(abiertas[d.id] && abiertas[d.id].size), notificaciones: d.notificaciones, energia: d.energia, control: d.control }; })
     });
   }
   async function cambiar(req, res) {
@@ -258,6 +259,7 @@ function crear(ctx) {
     else {
       if (typeof b.notificaciones === 'boolean') d.notificaciones = b.notificaciones;
       if (typeof b.energia === 'boolean') d.energia = b.energia;
+      if (typeof b.control === 'boolean') { d.control = b.control; if (!d.control) ctx.control.soltar(d.id); }
       if (limpio(b.nombre)) d.nombre = limpio(b.nombre);
     }
     if (!guardar()) return json(res, 500, { error: 'save_failed', reason: b.quitar ? TX.t('Se desconectó, pero no se pudo guardar: al reiniciar Dockit vuelve a aparecer') : TX.t('No se pudo guardar el cambio') });

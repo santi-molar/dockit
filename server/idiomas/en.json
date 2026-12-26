@@ -130,6 +130,8 @@
   "Se desconectó, pero no se pudo guardar: al reiniciar Dockit vuelve a aparecer": "It was disconnected, but it couldn’t be saved: it will reappear when Dockit restarts",
   "No se pudo guardar el cambio": "Couldn’t save the change",
   "Este dispositivo no tiene permiso para leer las notificaciones de la PC. Se habilita en la PC.": "This device isn’t allowed to read the PC’s notifications. You can allow it on the PC.",
+  "Solo funciona en Windows": "It only works on Windows",
+  "Este dispositivo no tiene permiso para controlar la PC. Se habilita en la PC, en Dispositivos.": "This device isn’t allowed to control the PC. You can allow it on the PC, under Devices.",
   "Este dispositivo no tiene permiso para apagar la PC. Se habilita en la PC.": "This device isn’t allowed to shut down the PC. You can allow it on the PC.",
   "Esto solo se puede hacer desde la PC o con el cable USB.": "This can only be done from the PC or over the USB cable.",
   "Falta configurar Discord en la PC": "Discord isn’t set up on the PC",

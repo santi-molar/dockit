@@ -1,5 +1,5 @@
 // Ventana del engranaje: lo que solo se puede hacer desde el dispositivo (pantalla de inicio de Android, vincular por
-// WiFi, recargar la interfaz) y la versión. Todo lo demás se configura en la app de la PC (/pc).
+// WiFi, recargar la interfaz, abrir sus apps, suspenderlo) y la versión. Todo lo demás se configura en la app de la PC (/pc).
 // Sin el widget de la PC en Inicio, suma Modo juego y apagar (GUIA-ESTILO.md §13).
 (function () {
   'use strict';
@@ -15,10 +15,15 @@
   SK.on('preferencias', function (k) { if (k === 'widgets') rearmar(); });   // el widget de la PC se puso o se sacó
 
   function armar() {
-    var c = V.cuerpo, version = SK.fila({ titulo: SK.t('Versión'), valor: '…' });
+    var c = V.cuerpo, conPc, version = SK.fila({ titulo: SK.t('Versión'), valor: '…' });
     c.textContent = '';
-    if (SK.movil ? !SK.lugares.fijo('resumen') : !SK.lugares.hay('pc')) c.appendChild(grupoPc());
-    c.appendChild(SK.grupo(android().concat([
+    c.appendChild(acciones());
+    conPc = SK.movil ? !SK.lugares.fijo('resumen') : !SK.lugares.hay('pc');
+    c.classList.toggle('equipo-largo', conPc);   // con las filas de la PC, todo más bajo: si no, tapa la barra de música
+    if (conPc) c.appendChild(grupoPc());
+    c.appendChild(SK.grupo([
+      SK.fila({ titulo: SK.t('Suspender ahora'), valor: SK.t('Muestra la hora en grande. Se sale con un toque'), accion: function () { SK.suspender(); } })
+    ].concat(android(), [
       SK.fila({ titulo: SK.t('Recargar interfaz'), valor: SK.t('Si algo se ve mal o dejó de responder'), accion: function () {
         SK.ventana.cerrar();
         SK.toast(SK.t('Buscando la versión nueva…'));
@@ -39,6 +44,18 @@
         if (k.length) fila.valor(v + ' · ' + SK.t('interfaz {0}', k[0].slice(3, 10)));
       }, function () {});
     });
+  }
+  // Los botones de arriba. Las apps, solo en la app de Android.
+  function acciones() {
+    var g = SK.el('div', 'equipo-acciones');
+    function boton(icono, texto, fn) {
+      var b = g.appendChild(SK.el('button', 'btn equipo-accion', SK.icono(icono, 28)));
+      b.appendChild(SK.texto('span', '', texto));
+      b.addEventListener('click', fn);
+    }
+    boton('mouse', SK.t('Control remoto'), function () { SK.ir('control'); });
+    if (SK.tablet.hay()) boton('apps', SK.nombreApps, function () { SK.tablet.apps(); });
+    return g;
   }
   // Solo en la app: pantalla de inicio de Android y vincular por WiFi.
   function android() {

@@ -10,24 +10,27 @@ var file = null, firma = '', mirado = 0, guardado = vacio(), oyentes = [], versi
 var NUM = /^-?\d{1,3}(\.\d+)?$/, ID = /^[0-9a-f]{32}$/i, ID_DISCORD = /^\d{17,20}$/, CLAVE_DISCORD = /^[\w-]{16,128}$/, PAIS = /^[A-Z]{2}$/;
 
 // Lo que se prende y se apaga. actualizaciones: buscar versiones nuevas solo; en false está en pausa (modules/instalacion).
-var INTEGRACIONES = ['mezclador', 'temperaturas', 'medios', 'notificaciones', 'actualizaciones'];
-var APAGAR = { mezclador: 'DOCKIT_MIXER', temperaturas: 'DOCKIT_THERMALS', medios: 'DOCKIT_MEDIA', notificaciones: 'DOCKIT_NOTIFICATIONS', actualizaciones: 'DOCKIT_UPDATES' };   // =off
+// pantallas: apagar y prender la de los dispositivos por cable con la PC (modules/sistema/adb.js).
+var INTEGRACIONES = ['mezclador', 'temperaturas', 'medios', 'notificaciones', 'actualizaciones', 'pantallas'];
+var APAGAR = { mezclador: 'DOCKIT_MIXER', temperaturas: 'DOCKIT_THERMALS', medios: 'DOCKIT_MEDIA', notificaciones: 'DOCKIT_NOTIFICATIONS', actualizaciones: 'DOCKIT_UPDATES', pantallas: 'DOCKIT_SCREENS' };   // =off
 var IDIOMAS = ['auto', 'es', 'en'];   // auto: el de Windows (idioma.js)
 // atajoNota: las teclas que abren la nota rápida (teclas.js); null, sin atajo.
 // Cómo se ve Dockit en todos los dispositivos (/pc, Personalización). temas: los de web/styles/temas.css más el de fábrica.
 // lugares: los widgets de Inicio en la tablet (web/nucleo/lugares.js); null, la distribución de fábrica.
 // celular: { p: [página 1, página 2], dir1, dir2 }, los widgets de Inicio en el celular y los accesos de cada uno (hasta 15).
 var TEMAS = ['dockit', 'lavanda', 'cielo', 'turquesa', 'menta', 'lima', 'durazno', 'rosa', 'grafito'], LETRAS = ['normal', 'grande'], AVISOS = ['txt', 'from', 'off'];
+// reloj: su estilo, o 'ninguno'. relojSus: el de la suspensión, que siempre tiene uno: el último elegido.
 var RELOJES = ['clasico', 'gordo', 'pildora', 'galleta'];   // web/nucleo/reloj.js
-// docki: si se ve la mascota (web/nucleo/docki.js).
+var SUSPENSION = [0, 5, 10, 15, 30, 60];   // minutos sin tocar el dispositivo hasta que se suspende solo; 0, nunca
+// ocultar: las barras que no se ven en Inicio, en la tablet (web/components/barras.js).
 // pomodoro: minutos de enfoque y de descanso, y rondas.
 // playlists: las del widget de Spotify, hasta 4 (ids); vacía, las primeras de la cuenta.
 var ID_PLAYLIST = /^[A-Za-z0-9]{16,40}$/, MAX_PLAYLISTS = 4;
 // directos: los accesos (ids) de los dos widgets de accesos directos, hasta 6 en cada uno; vacía, los primeros de la lista.
 var ID_ACCESO = /^[a-z0-9-]{1,32}$/, MAX_DIRECTOS = 6, MAX_CELULAR = 15;
 var POMODORO = { foco: [5, 90], corto: [1, 30], rondas: [1, 8] };
-function fabrica() { return { tema: 'dockit', reloj: 'clasico', docki: true, letra: 'normal', avisos: 'txt', lugares: null, directos: { dir1: [], dir2: [] }, celular: lugares.celularOriginal(), pomodoro: { foco: 25, corto: 5, rondas: 4 }, playlists: [] }; }
-function vacio() { return { idioma: 'auto', interfaz: fabrica(), clima: null, spotify: { clientId: '', mercado: '' }, discord: null, mezclador: true, temperaturas: true, medios: true, notificaciones: true, actualizaciones: true, atajoNota: ['alt', 'shift', 'n'] }; }
+function fabrica() { return { tema: 'dockit', reloj: 'clasico', relojSus: 'clasico', letra: 'normal', avisos: 'txt', suspension: 30, lugares: null, directos: { dir1: [], dir2: [] }, celular: lugares.celularOriginal(), ocultar: { lateral: false, musica: false }, pomodoro: { foco: 25, corto: 5, rondas: 4 }, playlists: [] }; }
+function vacio() { return { idioma: 'auto', interfaz: fabrica(), clima: null, spotify: { clientId: '', mercado: '' }, discord: null, mezclador: true, temperaturas: true, medios: true, notificaciones: true, actualizaciones: true, pantallas: true, atajoNota: ['alt', 'shift', 'n'] }; }
 function avisarUnaVez(clave, msg) { if (avisados[clave] === msg) return; avisados[clave] = msg; console.warn(new Date().toLocaleTimeString() + ' Configuración: ' + msg); }
 function texto(v, max) { return typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : ''; }
 function coord(v, lim) { var n = typeof v === 'number' ? v : NUM.test(String(v)) ? parseFloat(v) : NaN; return isFinite(n) && Math.abs(n) <= lim ? Math.round(n * 1e4) / 1e4 : null; }
@@ -74,14 +77,15 @@ function playlistsValidas(l) {
 function ponerInterfaz(v, p) {
   var malos = [], l;
   if (!p || typeof p !== 'object' || Array.isArray(p)) return ['interfaz'];
-  [['tema', TEMAS], ['reloj', RELOJES], ['letra', LETRAS], ['avisos', AVISOS]].forEach(function (x) {
+  [['tema', TEMAS], ['relojSus', RELOJES], ['reloj', RELOJES.concat('ninguno')], ['letra', LETRAS], ['avisos', AVISOS], ['suspension', SUSPENSION]].forEach(function (x) {
     if (!(x[0] in p)) return;
     if (x[1].indexOf(p[x[0]]) >= 0) v[x[0]] = p[x[0]]; else malos.push('interfaz.' + x[0]);
   });
-  if ('docki' in p) { if (typeof p.docki === 'boolean') v.docki = p.docki; else malos.push('interfaz.docki'); }
+  if (v.reloj !== 'ninguno') v.relojSus = v.reloj;
   if ('lugares' in p) { l = p.lugares === null ? null : lugaresValidos(p.lugares); if (l || p.lugares === null) v.lugares = l; else malos.push('interfaz.lugares'); }
   if ('directos' in p) { l = directosValidos(p.directos, MAX_DIRECTOS); if (l) v.directos = l; else malos.push('interfaz.directos'); }
   if ('celular' in p) { l = lugares.celularValido(p.celular) && directosValidos(p.celular, MAX_CELULAR); if (l) v.celular = { p: p.celular.p.map(function (x) { return x.slice(); }), dir1: l.dir1, dir2: l.dir2 }; else malos.push('interfaz.celular'); }
+  if ('ocultar' in p) { l = p.ocultar; if (l && typeof l.lateral === 'boolean' && typeof l.musica === 'boolean') v.ocultar = { lateral: l.lateral, musica: l.musica }; else malos.push('interfaz.ocultar'); }
   if ('pomodoro' in p) { l = pomodoroValido(p.pomodoro); if (l) v.pomodoro = l; else malos.push('interfaz.pomodoro'); }
   if ('playlists' in p) { l = playlistsValidas(p.playlists); if (l) v.playlists = l; else malos.push('interfaz.playlists'); }
   return malos;
@@ -195,7 +199,7 @@ function marcaInterfaz() {
   if (IU.de !== i) IU = { de: i, v: crypto.createHash('sha1').update(JSON.stringify(i)).digest('hex').slice(0, 10) };
   return IU.v;
 }
-// Parche parcial: { idioma, interfaz: { tema, reloj, docki, letra, avisos, lugares, directos, celular, pomodoro, playlists }, clima: {lat, lon, ciudad} | null, spotify: { clientId, mercado }, discord: { clientId, clientSecret } | null, mezclador, temperaturas, medios, notificaciones, actualizaciones, atajoNota }.
+// Parche parcial: { idioma, interfaz: { tema, reloj, letra, avisos, suspension, lugares, directos, celular, ocultar, pomodoro, playlists }, clima: {lat, lon, ciudad} | null, spotify: { clientId, mercado }, discord: { clientId, clientSecret } | null, mezclador, temperaturas, medios, notificaciones, actualizaciones, pantallas, atajoNota }.
 // Devuelve { error } si algo no es válido (no se guarda nada), o la configuración nueva.
 function set(p) {
   var n, s, antes;

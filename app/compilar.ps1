@@ -88,7 +88,7 @@ using System.Reflection;
 [assembly: AssemblyFileVersion("$numero.0")]
 "@ | Out-File $info -Encoding utf8
 & $csc -nologo -utf8output -optimize -warnaserror -platform:x64 -target:winexe "-out:$exe" "-win32icon:$ico" "-resource:$ico,dockit.ico" "-resource:$icoBandeja,bandeja.ico" "-win32manifest:$aca\app.manifest" `
-  "-r:$build\Microsoft.Web.WebView2.Core.dll" "-r:$build\Microsoft.Web.WebView2.WinForms.dll" -r:System.Web.Extensions.dll "$aca\Dockit.cs" "$aca\NotaRapida.cs" $info
+  "-r:$build\Microsoft.Web.WebView2.Core.dll" "-r:$build\Microsoft.Web.WebView2.WinForms.dll" -r:System.Web.Extensions.dll "$aca\Dockit.cs" "$aca\NotaRapida.cs" "$aca\Control.cs" $info
 if ($LASTEXITCODE -ne 0) { throw 'No se pudo compilar.' }
 Copy-Item "$aca\Dockit.exe.config" "$exe.config"
 Remove-Item $info, $icoBandeja   # el .ico queda para el instalador

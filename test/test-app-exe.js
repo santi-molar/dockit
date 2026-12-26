@@ -13,8 +13,8 @@ if (!fs.existsSync(EXE)) { console.log('Falta ' + EXE + ': compilalo con app\\co
 (async function () {
   var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dockit-exe-')), puerto = await testSrv.freePort(), depurar = await testSrv.freePort(), env = {}, k, app, app2, r, pag, tapon, abiertas = [];
   for (k in process.env) if (k.indexOf('DOCKIT_') !== 0 && k.indexOf('SPOTIFY_') !== 0) env[k] = process.env[k];
-  Object.assign(env, { DOCKIT_PORT: String(testSrv.guard(puerto)), DOCKIT_DATA_DIR: dir, DOCKIT_SIN_ENV: '1', DOCKIT_LANG: 'es', DOCKIT_WARM: '0', DOCKIT_ADB: '0', DOCKIT_PERF: '1', DOCKIT_THERMALS: 'off',
-    DOCKIT_MEDIOS_HELPER: path.join(__dirname, 'mocks', 'mock-medios.js'), WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=' + depurar });
+  Object.assign(env, { DOCKIT_PORT: String(testSrv.guard(puerto)), DOCKIT_DATA_DIR: dir, DOCKIT_SIN_ENV: '1', DOCKIT_LANG: 'es', DOCKIT_WARM: '0', DOCKIT_ADB: '1', DOCKIT_ADB_HELPER: path.join(__dirname, 'mocks', 'mock-adb.js'), DOCKIT_MOCK_ADB: path.join(dir, 'adb.txt'), DOCKIT_PERF: '1', DOCKIT_THERMALS: 'off',
+    DOCKIT_MEDIOS_HELPER: path.join(__dirname, 'mocks', 'mock-medios.js'), DOCKIT_CONTROL_HELPER: path.join(__dirname, 'mocks', 'mock-control.js'), WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=' + depurar });
   function abrir(args) { var h = cp.spawn(EXE, args || [], { env: env, stdio: 'ignore' }); h.codigo = null; h.on('exit', function (c) { h.codigo = c; }); abiertas.push(h); return h; }
   function vive() { return fetch('http://127.0.0.1:' + puerto + '/api/meta').then(function (x) { return x.ok; }, function () { return false; }); }
   function pagina() { return fetch('http://127.0.0.1:' + depurar + '/json').then(function (x) { return x.json(); }).then(function (l) { return l.filter(function (p) { return p.type === 'page' && p.url.indexOf(':' + puerto + '/pc') > 0; })[0]; }, function () { return null; }); }
@@ -30,10 +30,25 @@ if (!fs.existsSync(EXE)) { console.log('Falta ' + EXE + ': compilalo con app\\co
   function pedidos() { return (fs.readFileSync(path.join(dir, 'dockit.log'), 'utf8').match(/\[perf\] GET \/api\/(config|apps|wifi)/g) || []).length; }
   function fin(h, ms) { return hasta(function () { return h.codigo !== null; }, ms); }
   function hijos(h) { return cp.execFileSync('powershell.exe', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process -Filter \"ParentProcessId=" + h.pid + " AND Name='node.exe'\" | ForEach-Object { $_.ProcessId }"], { encoding: 'utf8' }).trim().split(/\s+/).filter(Boolean).map(Number); }
+  // Los avisos de Windows (bloquear, suspender…), a la ventana escondida con la que los recibe .NET: [mensaje, wParam].
+  function windows(h, avisos) {
+    cp.execFileSync('powershell.exe', ['-NoProfile', '-Command', 'Add-Type \'using System; using System.Text; using System.Runtime.InteropServices; public static class W { delegate bool F(IntPtr h, IntPtr l); [DllImport("user32.dll")] static extern bool EnumWindows(F f, IntPtr l); [DllImport("user32.dll")] static extern int GetClassName(IntPtr h, StringBuilder s, int n); [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr h, out int p); [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l); public static void Mandar(int pid, int m, int w) { EnumWindows(delegate(IntPtr h, IntPtr l) { int p; GetWindowThreadProcessId(h, out p); var s = new StringBuilder(200); GetClassName(h, s, 200); if (p == pid && s.ToString().StartsWith(".NET-BroadcastEventWindow")) SendMessage(h, m, (IntPtr)w, IntPtr.Zero); return true; }, IntPtr.Zero); } }\'; ' +
+      avisos.map(function (a) { return '[W]::Mandar(' + h.pid + ',' + a[0] + ',' + a[1] + ')'; }).join('; ')]);
+  }
+  function pantalla() { try { return fs.readFileSync(path.join(dir, 'adb.txt.pantalla'), 'utf8').trim().split('\n').join(); } catch (e) { return ''; } }
+  async function trasAvisos(avisos, que) { fs.rmSync(path.join(dir, 'adb.txt.pantalla'), { force: true }); windows(app, avisos); await hasta(function () { return pantalla() === que; }, 4000); await espera(400); return pantalla(); }
+  var SESION = 0x2B1, ENERGIA = 0x218, BLOQUEAR = [SESION, 7], DESBLOQUEAR = [SESION, 8], SUSPENDER = [ENERGIA, 4], VOLVER = [ENERGIA, 7];
   try {
+    fs.writeFileSync(path.join(dir, 'adb.txt'), 'R52 device model:SM_T510\n');
     app = abrir(['--bandeja']);
     t('--bandeja: arranca el servidor', await hasta(vive, 15000));
     t('--bandeja: no crea la ventana', !(await pagina()));
+    t('pantallas: al iniciar con Windows prende la tablet', await hasta(function () { return pantalla() === 'R52 224'; }, 5000), pantalla());
+    r = await trasAvisos([BLOQUEAR], 'R52 223'); t('pantallas: al bloquear la apaga', r === 'R52 223', r);
+    r = await trasAvisos([VOLVER], ''); t('pantallas: si vuelve bloqueada, espera', r === '', r);
+    r = await trasAvisos([DESBLOQUEAR], 'R52 224'); t('pantallas: al desbloquear la prende', r === 'R52 224', r);
+    r = await trasAvisos([SUSPENDER], 'R52 223'); t('pantallas: al suspender la apaga', r === 'R52 223', r);
+    r = await trasAvisos([VOLVER], 'R52 224'); t('pantallas: si vuelve sin contraseña, la prende', r === 'R52 224', r);
     function atajo(b) { return fetch('http://127.0.0.1:' + puerto + '/api/notas/atajo', b ? { method: 'POST', headers: { 'X-Dockit': '1' }, body: JSON.stringify(b) } : {}).then(function (x) { return x.json(); }); }
     r = await atajo();
     t('nota rápida: la app pide su atajo a Windows', r.estado === 'bien' || r.estado === 'ocupado', JSON.stringify(r));   // ocupado: con otro Dockit abierto
@@ -41,6 +56,18 @@ if (!fs.existsSync(EXE)) { console.log('Falta ' + EXE + ': compilalo con app\\co
     t('nota rápida: y lo cambia', r.estado === 'bien', JSON.stringify(r));
     r = await atajo({ teclas: ['ctrl', 'shift', 'esc'] });
     t('nota rápida: uno que Windows no da se rechaza, y sigue el de antes', r.error === 'busy' && r.estado === 'bien' && r.teclas[3] === 'f20', JSON.stringify(r));
+    // El aviso del control remoto. El clic en «Cortar» se le manda a la ventana: el mouse de la PC no se mueve.
+    function aviso(clic) {
+      return cp.execFileSync('powershell.exe', ['-NoProfile', '-Command', 'Add-Type \'using System; using System.Text; using System.Runtime.InteropServices; public static class A { delegate bool F(IntPtr h, IntPtr l); [DllImport("user32.dll")] static extern bool EnumWindows(F f, IntPtr l); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n); [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr h, out int p); [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] static extern bool SetProcessDPIAware(); public struct R { public int L, T, D, B; } [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r); [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l); public static string Ver(int pid, bool clic) { string s = ""; SetProcessDPIAware(); EnumWindows(delegate(IntPtr h, IntPtr l) { int p; GetWindowThreadProcessId(h, out p); var t = new StringBuilder(200); GetWindowText(h, t, 200); if (p != pid || !IsWindowVisible(h) || !t.ToString().StartsWith("Control")) return true; R r; GetWindowRect(h, out r); s += t + " " + r.L + " " + r.T + " " + (r.D - r.L) + " " + (r.B - r.T); if (clic) { var donde = (IntPtr)(((r.B - r.T) / 2 << 16) | (r.D - r.L - 30)); SendMessage(h, 0x201, (IntPtr)1, donde); SendMessage(h, 0x202, IntPtr.Zero, donde); } return true; }, IntPtr.Zero); return s; } }\'; [A]::Ver(' + app.pid + ', $' + !!clic + ')'], { encoding: 'utf8' }).trim();
+    }
+    var canal = require('net').connect(puerto, '127.0.0.1'), cortado = false;
+    canal.resume(); canal.on('error', function () { /* cortado */ }); canal.on('close', function () { cortado = true; });
+    canal.write('GET /api/control?equipo=tablet HTTP/1.1\r\nHost: 127.0.0.1:' + puerto + '\r\nOrigin: http://127.0.0.1:' + puerto + '\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n');
+    await espera(500);
+    if (process.env.DOCKIT_FOTO) cp.execFileSync('powershell.exe', ['-NoProfile', '-File', process.env.DOCKIT_FOTO, aviso().replace('Control desde la tablet ', '').replace(/ /g, ',')]);
+    r = aviso(true);
+    t('control remoto: avisa en la PC, con «Cortar»', /^Control desde la tablet /.test(r) && await hasta(function () { return cortado; }, 3000), r);
+    t('control remoto: al cortarlo, el aviso se va', await hasta(function () { return aviso() === ''; }, 3000));
     app2 = abrir(['--bandeja']);
     t('una segunda app termina sola', await fin(app2, 5000) && app2.codigo === 0 && app.codigo === null);
     app2 = abrir();

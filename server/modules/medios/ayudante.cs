@@ -7,7 +7,7 @@
 //   tapa              la tapa de la sesión actual en base64.
 //   accion a=toggle|play|pause|next|prev|seek (pos en ms para seek).
 //   notif             notificaciones de Windows que están en el centro de actividades (solo toasts).
-//   logo app=AUMID    ícono de esa app (para el aviso), en base64, y su color dominante (para Docki).
+//   logo app=AUMID    ícono de esa app (para el aviso), en base64.
 // C# 5: el csc de .NET Framework no admite nada más nuevo. Los pedidos se atienden de a uno, en orden.
 using System;
 using System.Collections.Generic;
@@ -175,7 +175,7 @@ class Ayudante {
         W(f.ReadAsync(buf, tam, InputStreamOptions.None)).GetAwaiter().GetResult();
         var bytes = new byte[buf.Length];
         DataReader.FromBuffer(buf).ReadBytes(bytes);
-        return "\"ok\":true,\"tipo\":" + J(f.ContentType ?? "") + ",\"b64\":\"" + Convert.ToBase64String(bytes) + "\",\"color\":" + J(Dominante(bytes));
+        return "\"ok\":true,\"tipo\":" + J(f.ContentType ?? "") + ",\"b64\":\"" + Convert.ToBase64String(bytes) + "\"";
       }
     }
     return "\"ok\":false,\"error\":\"sin logo\"";
@@ -205,36 +205,10 @@ class Ayudante {
           copia.RotateFlip(System.Drawing.RotateFlipType.RotateNoneFlipY);
           copia.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
           var bytes = ms.ToArray();
-          return "\"ok\":true,\"tipo\":\"image/png\",\"b64\":\"" + Convert.ToBase64String(bytes) + "\",\"color\":" + J(Dominante(bytes));
+          return "\"ok\":true,\"tipo\":\"image/png\",\"b64\":\"" + Convert.ToBase64String(bytes) + "\"";
         }
       } finally { DeleteObject(h); }
     } finally { Marshal.ReleaseComObject(item); }
-  }
-
-  // El tono con más peso entre los píxeles con color (12 sectores), como "#rrggbb"; vacío si el ícono es blanco, negro o gris,
-  // o si no se pudo leer. La misma cuenta que los accesos (modules/sistema/apps.js).
-  static string Dominante(byte[] img) {
-    try {
-      using (var ms = new MemoryStream(img)) using (var bmp = new System.Drawing.Bitmap(ms)) {
-        double[] peso = new double[12], r = new double[12], g = new double[12], b = new double[12];
-        double opacos = 0;
-        int paso = Math.Max(1, Math.Max(bmp.Width, bmp.Height) / 64);
-        for (int y = 0; y < bmp.Height; y += paso) for (int x = 0; x < bmp.Width; x += paso) {
-          var p = bmp.GetPixel(x, y);
-          if (p.A < 128) continue;
-          opacos++;
-          int mx = Math.Max(p.R, Math.Max(p.G, p.B)), mn = Math.Min(p.R, Math.Min(p.G, p.B));
-          if (mx - mn < 40 || mx < 50) continue;
-          double d = mx - mn, s = d / 255.0, t = mx == p.R ? ((p.G - p.B) / d + 6) % 6 : mx == p.G ? (p.B - p.R) / d + 2 : (p.R - p.G) / d + 4;
-          int k = ((int)(t * 2)) % 12;
-          peso[k] += s; r[k] += p.R * s; g[k] += p.G * s; b[k] += p.B * s;
-        }
-        int m = 0;
-        for (int i = 1; i < 12; i++) if (peso[i] > peso[m]) m = i;
-        if (opacos == 0 || peso[m] < opacos * 0.05) return "";
-        return String.Format("#{0:x2}{1:x2}{2:x2}", (int)(r[m] / peso[m]), (int)(g[m] / peso[m]), (int)(b[m] / peso[m]));
-      }
-    } catch (Exception) { return ""; }
   }
 
   // ---------- JSON mínimo ----------

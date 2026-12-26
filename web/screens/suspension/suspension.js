@@ -1,12 +1,11 @@
 // Suspensión (frame 20): fondo negro, hora gigante, fecha, clima y canción actual. Sin animaciones.
-// Entra tocando el reloj o a los 30 min sin tocar la pantalla (cada toque reinicia la cuenta); sale tocando la
+// Entra tocando el reloj o después de un rato sin tocar la pantalla (cada toque reinicia la cuenta), que se elige en la PC; sale tocando la
 // pantalla, y ese toque no llega a lo que queda debajo. Mientras dura, solo se consulta Spotify de vez en cuando
 // (reproductor.js). Vuelve a la pantalla en la que estaba, Letra incluida, y si se recarga la página estando
 // suspendida, sigue suspendida.
 (function () {
   'use strict';
   var SK = window.SK, E = SK.estado, R = SK.rep;
-  var INACTIVO = 30 * 60 * 1000;
   var el = {}, S = { t: 0, toque: 0, previa: '' };
 
   function crear(raiz) {
@@ -24,7 +23,6 @@
     el.dib = c.appendChild(SK.el('div', 'sus-svg'));   // el reloj, si no es el Clásico (nucleo/reloj.js)
     el.dib.setAttribute('role', 'img');
     el.cancion = c.appendChild(SK.el('div', 'sus-cancion'));
-    c.appendChild(SK.el('div', 'sus-docki', SK.dibujoDocki.dibujo('dormido'))).setAttribute('aria-hidden', 'true');   // siempre dormido, pase lo que pase en la PC
     // Tocar sale. En pantallas táctiles se frena el clic que vendría después, para que no toque lo de abajo.
     c.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
     c.addEventListener('touchend', function (e) { e.preventDefault(); S.toque = Date.now(); salir(); });
@@ -41,7 +39,7 @@
   };
 
   function pintarHora(d) {
-    var R = SK.relojes, c = R.clima(), x = R.datos(d, c), k = SK.pref.reloj(), propio = k !== 'clasico';
+    var R = SK.relojes, c = R.clima(), x = R.datos(d, c), k = SK.pref.relojSus(), propio = k !== 'clasico';
     el.raiz.classList.toggle('con-estilo', propio);
     el.dib.innerHTML = propio ? R.S(k, x, SK.movil) : '';
     if (propio) { R.ajustar(el.dib); el.dib.setAttribute('aria-label', x.h + ':' + x.m + ', ' + x.larga); return; }
@@ -72,15 +70,17 @@
   function recordar(on) { try { if (on) localStorage.setItem('sk.suspendido', '1'); else localStorage.removeItem('sk.suspendido'); } catch (e) { /* sin almacenamiento */ } }
   SK.suspension = { salir: salir, recordada: function () { try { return localStorage.getItem('sk.suspendido') === '1'; } catch (e) { return false; } } };
 
-  // 30 min sin tocar la pantalla: Suspensión. Con la página oculta se vuelve a probar al minuto (no otros 30).
+  // Pasó el tiempo elegido sin tocar la pantalla: Suspensión. Con la página oculta se vuelve a probar al minuto, sin empezar de cero.
   function reiniciar(espera) {
     clearTimeout(S.t);
+    if (!SK.pref.suspension()) return;   // nunca: solo a mano
     S.t = setTimeout(function () {
       if (E.suspendido) return;
       if (document.hidden) return reiniciar(60000);
       SK.suspender();
-    }, typeof espera === 'number' ? espera : INACTIVO);
+    }, typeof espera === 'number' ? espera : SK.pref.suspension() * 60000);
   }
   ['touchstart', 'mousedown', 'keydown'].forEach(function (n) { document.addEventListener(n, function () { reiniciar(); }, { passive: true }); });
+  SK.on('preferencias', function (k) { if (k === 'suspension') reiniciar(); });
   reiniciar();
 })();

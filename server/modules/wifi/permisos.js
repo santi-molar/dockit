@@ -1,7 +1,7 @@
 'use strict';
 // Qué puede hacer un celular conectado por WiFi. Es una lista cerrada: lo que no está acá, no se puede (por ejemplo,
 // cambiar los accesos, que define qué programas se ejecutan, o conectar y desconectar cuentas).
-// true: siempre. 'notificaciones' | 'energia': solo con ese permiso, que se da por celular en la página de la PC.
+// true: siempre. 'notificaciones' | 'energia' | 'control': solo con ese permiso, que se da por celular en la página de la PC.
 var TX = require('../../idioma');
 var path = require('path');
 var RUTAS = {
@@ -13,9 +13,10 @@ var RUTAS = {
   'GET /api/medios': true, 'GET /api/medios/tapa': true, 'POST /api/medios/accion': true,
   'GET /api/discord': true, 'POST /api/discord/voice': true, 'POST /api/discord/leave': true, 'GET /api/discord/soundboard': true, 'POST /api/discord/soundboard': true,
   'GET /api/claude': true, 'GET /api/notas': true, 'GET /api/notas/imagen': true, 'POST /api/notas/tilde': true,
-  'GET /api/notificaciones': 'notificaciones', 'GET /api/notificaciones/logo': 'notificaciones', 'POST /api/pc/power': 'energia'
+  'GET /api/notificaciones': 'notificaciones', 'GET /api/notificaciones/logo': 'notificaciones', 'POST /api/pc/power': 'energia', 'GET /api/control': 'control'
 };
-var MOTIVO = { notificaciones: 'Este dispositivo no tiene permiso para leer las notificaciones de la PC. Se habilita en la PC.', energia: 'Este dispositivo no tiene permiso para apagar la PC. Se habilita en la PC.' };
+var MOTIVO = { notificaciones: 'Este dispositivo no tiene permiso para leer las notificaciones de la PC. Se habilita en la PC.', energia: 'Este dispositivo no tiene permiso para apagar la PC. Se habilita en la PC.',
+  control: 'Este dispositivo no tiene permiso para controlar la PC. Se habilita en la PC, en Dispositivos.' };
 var SOLO_PC = /^\/pc([.-]|$)/;
 
 // null si se puede; si no, el motivo para mostrar.

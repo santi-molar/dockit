@@ -18,11 +18,10 @@
     var it = lista[lista.length - 1], k = it.app + '\u0000' + it.titulo, o;
     lista = lista.filter(function (x) { return x.app + '\u0000' + x.titulo === k; });
     N.n = (N.av && N.clave === k ? N.n : 0) + lista.length;
-    o = { app: it.app || 'Windows', cuando: SK.t('ahora'), extra: N.n > 1 ? SK.t('{0} notificaciones', N.n) : '', cuantos: N.n, titulo: it.titulo || it.app || SK.t('Notificación'), remitente: '' };
+    o = { app: it.app || 'Windows', cuando: SK.t('ahora'), extra: N.n > 1 ? SK.t('{0} notificaciones', N.n) : '', titulo: it.titulo || it.app || SK.t('Notificación'), remitente: '' };
     o.texto = modo() === 'from' || !it.texto ? (it.titulo ? SK.t('Nueva notificación de {0}', it.app || SK.t('una app')) : '') : it.texto;
-    o.color = it.color;
     if (N.av && N.clave === k) return N.av.actualizar(o);
-    if (N.av) N.av.cerrar(true);
+    if (N.av) N.av.cerrar();
     N.clave = k;
     o.logo = it.logo ? '/api/notificaciones/logo?a=' + it.logo : '';
     o.acciones = [{ texto: SK.t('Descartar'), tipo: 'texto' }];

@@ -298,13 +298,13 @@
     }
     if (a.accion === 'suspender') confirmar(SK.t('¿Suspender la PC?'), SK.t('La PC se suspende ahora mismo.'), SK.t('Suspender'), ya); else ya();
   }
-  function confirmar(titulo, texto, accion, fn, inofensiva) {
+  function confirmar(titulo, texto, accion, fn, inofensiva, no) {
     var d = $('confirmar'), f;
     d.textContent = '';
     d.appendChild(SK.texto('h2', '', titulo)).id = 'co-titulo';
     d.appendChild(SK.texto('p', '', texto));
     f = d.appendChild(SK.el('div', 'fila'));
-    f.appendChild(boton('boton', SK.t('Cancelar'), function () { d.close(); }));
+    f.appendChild(boton('boton', no || SK.t('Cancelar'), function () { d.close(); }));
     f.appendChild(boton(inofensiva ? 'boton principal' : 'boton peligro', accion, function () { d.close(); fn(); }));
     d.showModal();
   }

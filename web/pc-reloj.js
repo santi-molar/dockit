@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var SK = window.SK, R = SK.relojes;
-  var ESTILOS = [['clasico', SK.t('Clásico')], ['gordo', SK.t('Gordo')], ['pildora', SK.t('Píldora')], ['galleta', SK.t('Galleta')]];
+  var ESTILOS = [['clasico', SK.t('Clásico')], ['gordo', SK.t('Gordo')], ['pildora', SK.t('Píldora')], ['galleta', SK.t('Galleta')], ['ninguno', SK.t('Sin reloj')]];
   var CANCION = '<rect x="560" y="728" width="160" height="44" rx="22" fill="#141416"/><g transform="translate(580 739)" color="var(--primary)">' + SK.icono('corchea', 22) + '</g>';
 
   function muestra(hayClima) {
@@ -17,6 +17,7 @@
   }
   function tarjeta(k, d) {
     var s;
+    if (k === 'ninguno') return R.svg('0 0 112 64', '100%', 64, '<g fill="none" stroke="var(--outline-2)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="56" cy="32" r="19"/><path d="M56 21v11l7 5M36 52L76 12"/></g>');
     if (k === 'clasico') s = clasico(56, 45, 37, 600, -1.6, 3, d, 'var(--text-3)', 'var(--text)', 'middle');
     else if (k === 'gordo') s = R.gordas(56, 47, 42, 'var(--surface-2)', [[d.h, 'var(--primary)', 'var(--reloj-2)'], [':', 'var(--text-3)'], [d.m, 'var(--text)', 'var(--text-2)']], 'middle');
     else if (k === 'pildora') s = R.pildora(0, 9, 112, 46, 'var(--primary-container)') + R.finas(56, 42, 29, -1, 2, d, 'var(--reloj-2)', 'var(--text)', 'middle');

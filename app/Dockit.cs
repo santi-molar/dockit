@@ -272,6 +272,7 @@ class App : ApplicationContext {
   readonly List<DateTime> caidas = new List<DateTime>();
   readonly Atajo atajo = new Atajo();   // el de la nota rápida
   NotaRapida nota;
+  AvisoControl control;   // mientras un dispositivo maneja la PC
   Ventana ventana;
   Estado estado = Estado.Arrancando;
   string url, nueva;   // nueva: la versión que hay para instalar
@@ -279,6 +280,8 @@ class App : ApplicationContext {
   bool saliendo, globoNueva;
 
   readonly EventWaitHandle yendose;
+  readonly ManualResetEvent pantallaLista = new ManualResetEvent(false);
+  bool bloqueada;
 
   public App(bool enBandeja, EventWaitHandle yendose) {
     this.yendose = yendose;
@@ -286,6 +289,7 @@ class App : ApplicationContext {
     var h = hilo.Handle;
     menu.Items.Add("", null, delegate { Mostrar(); }).Font = new Font(menu.Font, FontStyle.Bold);
     menu.Items.Add("", null, delegate { Mostrar("general"); }).Visible = false;
+    menu.Items.Add("", null, delegate { CortarControl(); }).Visible = false;
     menu.Items.Add(new ToolStripSeparator());
     menu.Items.Add("", null, delegate { Salir(); });
     menu.Renderer = new MenuOscuro(); menu.ShowImageMargin = false; menu.Padding = new Padding(0, 6, 0, 6); menu.BackColor = Estilo.GRIS3;
@@ -297,14 +301,43 @@ class App : ApplicationContext {
     icono.BalloonTipClicked += delegate { Mostrar(globoNueva ? "general" : null); };
     Rotular();
     icono.Visible = true;
-    servidor.Mensaje += m => EnLaInterfaz(() => Recibir(m));
+    servidor.Mensaje += m => { if (m.ContainsKey("pantalla")) pantallaLista.Set(); else EnLaInterfaz(() => Recibir(m)); };   // sin pasar por la interfaz, que la está esperando
     servidor.Termino += () => EnLaInterfaz(Termino);
     atajo.Tocado += AbrirNota;
     reintento.Tick += delegate { reintento.Stop(); Arrancar(); };
+    Microsoft.Win32.SystemEvents.SessionEnding += AlEmpezarACerrar;
     Microsoft.Win32.SystemEvents.SessionEnded += AlCerrarSesion;
+    Microsoft.Win32.SystemEvents.SessionSwitch += AlCambiarSesion;
+    Microsoft.Win32.SystemEvents.PowerModeChanged += AlCambiarEnergia;
     Microsoft.Win32.SystemEvents.UserPreferenceChanged += AlCambiarWindows;
     Arrancar();
     if (!enBandeja) Mostrar();
+  }
+  // ---------- Pantallas de los dispositivos ----------
+  // Se apagan cuando la PC se bloquea, se suspende o se apaga, y se prenden al volver. Lo hace el servidor
+  // (modules/sistema/adb.js); si está en /pc que no, no hace nada. Windows espera a que se atienda el aviso (2 s al suspender).
+  void Pantallas(bool prender, bool esperar) {
+    if (saliendo) return;
+    pantallaLista.Reset();
+    servidor.Decir("{\"pantalla\":\"" + (prender ? "despertar" : "dormir") + "\"}");
+    if (esperar && estado == Estado.Listo) pantallaLista.WaitOne(1800);
+  }
+  void AlCambiarSesion(object s, Microsoft.Win32.SessionSwitchEventArgs e) {
+    if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLock) { bloqueada = true; Pantallas(false, false); }
+    else if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock) { bloqueada = false; Pantallas(true, false); }
+  }
+  // Si al volver pide la contraseña, se prenden recién al desbloquear.
+  void AlCambiarEnergia(object s, Microsoft.Win32.PowerModeChangedEventArgs e) {
+    if (e.Mode == Microsoft.Win32.PowerModes.Suspend) Pantallas(false, true);
+    else if (e.Mode == Microsoft.Win32.PowerModes.Resume && !bloqueada) Pantallas(true, false);
+  }
+  // Antes de que Windows empiece a cerrar programas: después ya no se puede usar adb.
+  // Si el cierre se cancela, Windows no lo dice: a los 30 s se vuelven a prender.
+  void AlEmpezarACerrar(object s, Microsoft.Win32.SessionEndingEventArgs e) {
+    Pantallas(false, true);
+    var t = new System.Windows.Forms.Timer { Interval = 30000 };
+    t.Tick += delegate { t.Dispose(); if (!bloqueada) Pantallas(true, false); };
+    t.Start();
   }
   void AlCerrarSesion(object s, Microsoft.Win32.SessionEndedEventArgs e) { EnLaInterfaz(Salir); }
   void AlCambiarWindows(object s, Microsoft.Win32.UserPreferenceChangedEventArgs e) { if (e.Category == Microsoft.Win32.UserPreferenceCategory.General) EnLaInterfaz(PonerIcono); }
@@ -327,7 +360,9 @@ class App : ApplicationContext {
     menu.Items[0].Text = Textos.T("Abrir ", "Open ") + Programa.Nombre;
     menu.Items[1].Text = Textos.T("Actualizar a ", "Update to ") + nueva;
     menu.Items[1].Visible = nueva != null;
-    menu.Items[3].Text = Textos.T("Salir", "Quit");
+    menu.Items[2].Text = Textos.T("Cortar el control remoto", "Stop remote control");
+    menu.Items[2].Visible = control != null;
+    menu.Items[4].Text = Textos.T("Salir", "Quit");
     icono.Text = Programa.Nombre + (estado == Estado.Listo ? "" : " · " + (estado == Estado.Arrancando ? Textos.T("arrancando", "starting") : Textos.T("no está funcionando", "not running")));
   }
 
@@ -343,8 +378,9 @@ class App : ApplicationContext {
     if (saliendo) return;
     if (m.TryGetValue("idioma", out v)) Textos.Ingles = (v as string) != "es";
     if (m.TryGetValue("error", out v)) { estado = (v as string) == "puerto" ? Estado.Puerto : (v as string) == "reservado" ? Estado.Reservado : Estado.SinEscuchar; m.TryGetValue("puerto", out puerto); }
-    if (m.TryGetValue("url", out v)) { url = v as string; estado = Estado.Listo; }
+    if (m.TryGetValue("url", out v)) { url = v as string; estado = Estado.Listo; if (!bloqueada) Pantallas(true, false); }
     if (m.TryGetValue("atajo", out v)) PonerAtajo(v as Dictionary<string, object>);
+    if (m.TryGetValue("control", out v)) MostrarControl(v as string);
     if (m.TryGetValue("nueva", out v)) { nueva = v as string; AvisarNueva(); }
     if (m.TryGetValue("instalar", out v)) Actualizar(v as string);
     if (m.ContainsKey("sensores")) Instalar(Path.Combine(Programa.Raiz, "sensores", Programa.Nombre + "-Sensores-Setup.exe"), "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART", true);
@@ -358,6 +394,15 @@ class App : ApplicationContext {
     bool bien = atajo.Poner(mods is int ? (int)mods : 0, tecla is int ? (int)tecla : 0);
     servidor.Decir("{\"atajo\":" + n + ",\"bien\":" + (bien ? "true" : "false") + "}");
   }
+  // Qué dispositivo está manejando la PC, o null (modules/control).
+  void MostrarControl(string equipo) {
+    if (control != null) { control.Close(); control = null; }
+    if (equipo == null) return;
+    control = new AvisoControl(equipo);
+    control.Cortar += CortarControl;
+    control.Show();
+  }
+  void CortarControl() { servidor.Decir("{\"control\":\"cortar\"}"); }
   void AbrirNota() {
     if (saliendo) return;
     if (nota != null) { nota.Alternar(); return; }
@@ -387,6 +432,7 @@ class App : ApplicationContext {
   // Se cayó: se levanta de nuevo, cada vez más espaciado. A la quinta en 2 minutos se deja y se avisa.
   void Termino() {
     if (saliendo) return;
+    MostrarControl(null);
     // El último mensaje puede venir detrás del aviso de que terminó.
     if (estado == Estado.Listo || estado == Estado.Arrancando) {
       var t = new System.Windows.Forms.Timer { Interval = 300 };
@@ -457,10 +503,14 @@ class App : ApplicationContext {
     saliendo = true;
     yendose.Set();
     reintento.Stop();
+    Microsoft.Win32.SystemEvents.SessionEnding -= AlEmpezarACerrar;
     Microsoft.Win32.SystemEvents.SessionEnded -= AlCerrarSesion;
+    Microsoft.Win32.SystemEvents.SessionSwitch -= AlCambiarSesion;
+    Microsoft.Win32.SystemEvents.PowerModeChanged -= AlCambiarEnergia;
     Microsoft.Win32.SystemEvents.UserPreferenceChanged -= AlCambiarWindows;
     atajo.Cerrar();
     if (nota != null) nota.Terminar();
+    MostrarControl(null);
     if (ventana != null) { var v = ventana; ventana = null; v.Terminar(); }
     icono.Visible = false;
     servidor.Cerrar();

@@ -213,7 +213,8 @@
   function clave(b, k) { b.setAttribute('data-clave', 'org-' + k); return b; }
   // Medidas de la pantalla de la tablet (1280 × 800), en porcentaje: la vista se achica con la ventana.
   function ubicar(n, x, y, w, h) { n.style.left = x / 12.8 + '%'; n.style.top = y / 8 + '%'; n.style.width = w / 12.8 + '%'; n.style.height = h / 8 + '%'; }
-  function enLugar(n, c) { ubicar(n, 112 + c.x, 21 + c.y, c.w, c.h); }
+  function medidas() { return L.opciones(O.C.interfaz); }   // sin reloj o sin las barras, los lugares miden otra cosa
+  function enLugar(n, c) { ubicar(n, L.medidas(medidas()).x + c.x, 21 + c.y, c.w, c.h); }
   // c: la caja de lugares.js; franja: abajo va la marca de Discord y los íconos le dejan lugar.
   function tarjetaDirectos(id, c, franja) {
     var b = boton('org-lugar org-dir' + (c.medio ? ' cuatro' : c.fila ? ' en-fila' : '') + (franja ? ' con-franja' : ''), '', null), n = L.cuantos(!c.medio, c.fila), l = directos(id), i, x;
@@ -222,7 +223,7 @@
     b.setAttribute('aria-label', nombre(id) + ', ' + forma(c));
     return b;
   }
-  function forma(c) { return c.medio ? SK.t('4 accesos, 2 × 2') : c.fila ? SK.t('3 en fila, con el reloj abajo') : SK.t('6 accesos, 3 × 2'); }
+  function forma(c) { return c.medio ? SK.t('4 accesos, 2 × 2') : c.fila ? (O.C.interfaz.reloj === 'ninguno' ? SK.t('3 en fila') : SK.t('3 en fila, con el reloj abajo')) : SK.t('6 accesos, 3 × 2'); }
   function tarjeta(id, medio) {
     var b = boton('org-lugar', '', null);
     b.innerHTML = '<span class="org-cab"><span class="org-ico">' + SK.icono(W[id][1], 18) + '</span><span class="org-n"></span></span>';
@@ -250,28 +251,29 @@
   function dibujarSuspension() {
     var v = tablet();
     v.classList.add('en-suspension');
-    v.innerHTML = SK.relojPC.suspension(O.C.interfaz.reloj, !!O.C.clima);
+    v.innerHTML = SK.relojPC.suspension(O.C.interfaz.relojSus, !!O.C.clima);
     SK.relojes.ajustar(v);
-    pie(SK.t('Así queda en suspensión'), SK.t('Entra sola a los 30 minutos sin uso o al tocar el reloj.'), []);
+    pie(SK.t('Así queda en suspensión'), (O.C.interfaz.suspension ? SK.t('Entra sola a los {0} minutos sin uso.', O.C.interfaz.suspension) : SK.t('No entra sola.')) + ' ' + SK.suspenderAMano(O.C), []);
   }
   function dibujarTablet() {
-    var e = O.e, s, v, V, invitado, id;
+    var e = O.e, o = medidas(), s, v, V, invitado, id;
     // Lo elegido puede haber cambiado de tamaño o desaparecido (otra ventana, deshacer).
     if (O.sel && O.sel.inv && !e.inv[O.sel.inv]) O.sel = null;
     if (O.sel && !O.sel.inv && e.q[O.sel.q].a) O.sel = { q: O.sel.q, h: 0 };
     if (!O.sel) O.moviendo = false;
     s = O.sel; invitado = O.moviendo && s.inv;
     v = tablet();
-    [0, 1, 2].forEach(function (i) { ubicar(v.appendChild(SK.el('i', 'org-boton')), 28, 28 + i * 64, 56, 56); });
-    ubicar(v.appendChild(SK.el('i', 'org-barra')), 22, 695, 1236, 84);
-    if (O.C.interfaz.docki) ubicar(v.appendChild(SK.el('div', 'org-docki', SK.dibujoDocki.dibujo('normal'))), 8, 430, 96, 96);
+    if (!o.lateral) [0, 1, 2].forEach(function (i) { ubicar(v.appendChild(SK.el('i', 'org-boton')), 28, 28 + i * 64, 56, 56); });
+    if (!o.musica) ubicar(v.appendChild(SK.el('i', 'org-barra')), 22, 695, 1236, 84);
+    if (o.musica) ubicar(v.appendChild(SK.el('i', 'org-rayita')), 604, 787, 72, 5);
+    else if (o.lateral) ubicar(v.appendChild(SK.el('i', 'org-rayita')), 8, 316, 5, 72);
     // Con la marca de Discord ampliada, lo que tapa no cuenta para la unión de los accesos directos.
-    V = L.vista(e, s && s.inv && !O.moviendo ? [s.inv] : []);
+    V = L.vista(e, s && s.inv && !O.moviendo ? [s.inv] : [], o);
     reloj(v, !!e.q[1].t && !(s && s.inv && !O.moviendo && e.inv[s.inv][0] === 1));
     e.q.forEach(function (c, q) {
       (c.a ? [0] : [0, 1]).forEach(function (h) {
         var id = c.m[h], b;
-        var caja = V[id] || L.caja(q, c.a ? null : h);
+        var caja = V[id] || L.caja(q, c.a ? null : h, o);
         if (id && L.esDirecto(id) && V[id]) b = tarjetaDirectos(id, caja, !O.moviendo && O.C.discord && Object.keys(e.inv).some(function (k) { return e.inv[k][0] === q && !(s && s.inv === k); }));
         else if (id) b = tarjeta(id, !c.a);
         else {
@@ -283,7 +285,7 @@
         if (O.moviendo && !invitado && !(s.q === q && s.h === h)) b.classList.add('destino');
         if (invitado) b.setAttribute('tabindex', '-1');
         b.addEventListener('click', function () { tocar(q, h); });
-        enLugar(v.appendChild(clave(b, 'l' + q + h)), id && L.esDirecto(id) ? caja : L.caja(q, c.a ? null : h));
+        enLugar(v.appendChild(clave(b, 'l' + q + h)), id && L.esDirecto(id) ? caja : L.caja(q, c.a ? null : h, o));
       });
     });
     // Al mover uno que se ve solo al usarlo se elige sobre los lugares: enteros o en mitades.
@@ -291,16 +293,18 @@
       (L.puede(invitado, 'm') ? [0, 1] : [null]).forEach(function (h) {
         var b = boton('org-destino', SK.t('Abrir acá'), function () { tocar(q, h); });
         b.setAttribute('aria-label', [SK.t('Que aparezca arriba a la izquierda'), SK.t('Que aparezca abajo a la izquierda'), SK.t('Que aparezca arriba a la derecha'), SK.t('Que aparezca abajo a la derecha')][q] + (h == null ? '' : ', ' + (h ? SK.t('segunda mitad') : SK.t('primera mitad'))));
-        enLugar(v.appendChild(clave(b, 'd' + q + h)), L.caja(q, h));
+        enLugar(v.appendChild(clave(b, 'd' + q + h)), L.caja(q, h, o));
       });
     });
-    else if (!O.moviendo && O.C.discord) for (id in e.inv) etiqueta(v, e, id, s && s.inv === id);
+    else if (!O.moviendo && O.C.discord) for (id in e.inv) etiqueta(v, e, id, s && s.inv === id, V);
     if (s && !s.inv && !O.moviendo && e.q[s.q].m[s.h]) flechas(v, e, s, V[e.q[s.q].m[s.h]]);
     acciones(e, s);
   }
   function reloj(v, grande) {
-    var r = v.appendChild(SK.el('div', 'org-reloj', SK.relojPC.inicio(O.C.interfaz.reloj, grande, !!O.C.clima)));
-    if (grande) ubicar(r, 22, 543, 618, 132); else ubicar(r, 16, 540, 80, 130);
+    var o = medidas(), d = L.medidas(o), r;
+    if (o.sinReloj || (o.lateral && !grande)) return;   // sin la barra lateral, solo está el grande
+    r = v.appendChild(SK.el('div', 'org-reloj', SK.relojPC.inicio(O.C.interfaz.reloj, grande, !!O.C.clima)));
+    if (grande) ubicar(r, 22, 21 + d.h - L.RELOJ, o.lateral ? d.izq : 618, L.RELOJ); else ubicar(r, 16, 540, 80, 130);
     SK.relojes.ajustar(r);
   }
   // Cambian el tamaño: la del costado, entre medio y ancho; la de arriba, entre 6 accesos directos y 3 en fila.
@@ -311,7 +315,7 @@
       b.innerHTML = SK.icono('flecha-' + dir, 18);
       b.title = texto;
       b.setAttribute('aria-label', texto);
-      b.style.left = (112 + x) / 12.8 + '%'; b.style.top = (21 + y) / 8 + '%';
+      b.style.left = (L.medidas(medidas()).x + x) / 12.8 + '%'; b.style.top = (21 + y) / 8 + '%';
       v.appendChild(b);
     }
     if (L.puede(id, ancho ? 'm' : 'a')) flecha(ancho || izq ? 'izquierda' : 'derecha', ancho ? SK.t('Achicar de los costados') : SK.t('Estirar a los costados'), 'costado',
@@ -327,8 +331,8 @@
     });
   }
   // Dónde se abre uno que se ve solo al usarlo: una franja al pie del lugar y, elegida, el lugar entero con lo que tapa.
-  function etiqueta(v, e, id, elegido) {
-    var p = e.inv[id], c = L.caja(p[0], p[1]), falta = faltaAcceso(e), l = e.q[p[0]].m.filter(Boolean), cuando = falta ? SK.t('Falta su acceso en Inicio') : SK.t('Al tocar su acceso'), t;
+  function etiqueta(v, e, id, elegido, V) {
+    var p = e.inv[id], c = L.caja(p[0], p[1], medidas()), fila = V[e.q[p[0]].m[0]], falta = faltaAcceso(e), l = e.q[p[0]].m.filter(Boolean), cuando = falta ? SK.t('Falta su acceso en Inicio') : SK.t('Al tocar su acceso'), t;
     var b = clave(boton('org-abre' + (elegido ? ' entera' : ''), '', function () { O.sel = elegido ? null : { inv: id }; O.moviendo = false; avisar(''); }), 'e' + id);
     b.innerHTML = '<span class="org-abre-ico">' + SK.icono(W[id][1], elegido ? 26 : 18) + '</span>';
     t = b.appendChild(SK.el('span', 'org-abre-tx'));
@@ -336,7 +340,7 @@
     t.appendChild(SK.texto('span', falta ? 'aviso-t' : '', cuando));
     if (elegido) t.appendChild(SK.texto('small', '', l.length ? SK.t('Tapa {0}. Vuelve al cerrarlo.', nombres(l)) : SK.t('No tapa nada')));
     b.setAttribute('aria-pressed', elegido ? 'true' : 'false');
-    enLugar(v.appendChild(b), elegido ? c : { x: c.x + 10, y: c.y + (e.q[p[0]].t ? 198 : c.h) - 94, w: c.w - 20, h: 84 });
+    enLugar(v.appendChild(b), elegido ? c : { x: c.x + 10, y: (fila && fila.fila ? fila.y + fila.h : c.y + c.h) - 94, w: c.w - 20, h: 84 });
   }
   function acciones(e, s) {
     var c = s && !s.inv ? e.q[s.q] : null, id = s ? s.inv || c.m[s.h] : null, tit = SK.t('Organizar Inicio'), sub = SK.t('Elegí un widget o un lugar vacío de la tablet.'), l = [];

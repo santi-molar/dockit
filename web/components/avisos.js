@@ -7,17 +7,14 @@
   // Lo usan las notificaciones de Windows (nucleo/notificaciones.js).
   // SK.aviso({ logo: url, fondo: color detrás del logo (opcional), app: 'Discord', cuando: 'ahora', extra: '3 mensajes', titulo, remitente, texto,
   //            acciones: [{ texto, tipo, accion }], duracion: 6000 }) → { el, cerrar, actualizar(o) }.
-  // Con Docki prendido lo dice él (components/docki.js): color, el de la app, y cuantos, el número de extra. No lleva acciones: se descarta.
   // Uno por vez (uno nuevo reemplaza al anterior). Se va solo, o deslizándolo hacia arriba; mientras se toca, no se va.
   var AV = null;
-  var DURACION = 6000, DURACION_DOCKI = 7000;   // con Docki entran más renglones
+  var DURACION = 6000;
 
-  // sigue: otro lo reemplaza, así que Docki no vuelve a lo suyo.
-  function quitar(sigue) {
+  function quitar() {
     var a = AV;
     if (!a) return;
     AV = null;
-    if (a.docki && sigue !== true) contar(null);
     clearTimeout(a.t);
     // Sale hacia arriba (§7); si se lo estaba deslizando, sigue desde donde quedó el dedo.
     a.el.style.setProperty('--dy', (a.dy || 0) + 'px');
@@ -26,27 +23,14 @@
     if (a.alCerrar) a.alCerrar();
   }
 
-  // Globito en Inicio, al lado de Docki; cápsula en las demás pantallas y con una ventana abierta. Con la cápsula no hay otro Docki en la barra.
-  function formar() {
-    var globo;
-    if (!AV || !AV.docki) return;
-    globo = SK.pantallaActual() === 'inicio' && !SK.ventana.abierta();
-    AV.el.classList.toggle('globo', globo);
-    AV.el.classList.toggle('capsula', !globo);
-    contar(AV, globo);
-  }
-  function contar(a, globo) {
-    SK.raiz().classList.toggle('docki-en-capsula', !!a && !globo);
-    SK.emit('docki-aviso', a && globo ? { color: a.color } : null);
-  }
-  SK.on('pantalla', formar);
-  SK.on('ventana', formar);
   SK.on('suspension', function (on) { if (on) quitar(); });
-  SK.on('preferencias', function (k) { if (k === 'docki') quitar(); });   // se va con la forma que tenía
 
-  function tarjeta(o, cerrar) {
-    var el, cuerpo, meta, acc;
+  SK.aviso = function (o) {
+    var el, cuerpo, meta, acc, a;
+    quitar();
     el = SK.el('div', 'aviso');
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-label', SK.t('Notificación de {0}', o.app || ''));
     if (o.logo) {
       var img = SK.el('img', 'aviso-logo');
       img.src = o.logo;
@@ -63,40 +47,31 @@
     if (o.acciones && o.acciones.length) {
       acc = SK.el('div', 'aviso-acciones');
       o.acciones.forEach(function (x) {
-        acc.appendChild(SK.boton({ texto: x.texto, tipo: x.tipo, chico: true, cierra: false, accion: function () { if (x.accion) x.accion(); cerrar(); } }));
+        acc.appendChild(SK.boton({ texto: x.texto, tipo: x.tipo, chico: true, cierra: false, accion: function () { if (x.accion) x.accion(); if (AV === a) quitar(); } }));
       });
       cuerpo.appendChild(acc);
     }
     el.appendChild(cuerpo);
-    return { el: el, pintar: function (p) {
+    a = AV = { el: el, t: 0, alCerrar: o.alCerrar, dur: o.duracion || DURACION };
+
+    function pintar(p) {
       meta.innerHTML = SK.esc(p.app || '') + '<span>·</span>' + SK.esc(p.cuando || SK.t('ahora')) +
         (p.extra ? '<span class="aviso-extra">' + SK.esc(p.extra) + '</span>' : '');
       cuerpo.children[1].textContent = p.titulo || '';
       cuerpo.children[2].innerHTML = (p.remitente ? '<b>' + SK.esc(p.remitente) + ':</b> ' : '') + SK.esc(p.texto || '');
-    } };
-  }
-
-  SK.aviso = function (o) {
-    var docki = SK.pref.docki(), f, el, a;
-    quitar(docki);
-    f = (docki ? SK.docki.aviso : tarjeta)(o, function () { if (AV === a) quitar(); });
-    el = f.el;
-    el.setAttribute('role', 'status');
-    el.setAttribute('aria-label', SK.t('Notificación de {0}', o.app || ''));
-    a = AV = { el: el, t: 0, alCerrar: o.alCerrar, dur: o.duracion || (docki ? DURACION_DOCKI : DURACION), docki: docki, color: o.color || '' };
+    }
     // Mientras hay un dedo apoyado no se cuenta el tiempo; al soltar se vuelve a programar.
     function programar() { clearTimeout(a.t); if (a.tocando) return; a.t = setTimeout(function () { if (AV === a) quitar(); }, a.dur); }
-    f.pintar(o);
+    pintar(o);
     arrastrable(a, programar);
-    formar();
     SK.raiz().appendChild(el);
-    SK.animar(el, 'entra', docki ? 400 : SK.MS.normal);   // 400: el globito espera a que Docki levante la cabeza
+    SK.animar(el, 'entra', SK.MS.normal);
     programar();
     return {
       el: el,
-      cerrar: function (sigue) { if (AV === a) quitar(sigue); },
+      cerrar: function () { if (AV === a) quitar(); },
       // Para agrupar mensajes seguidos en el mismo aviso: cambia el contenido y vuelve a contar el tiempo.
-      actualizar: function (p) { if (AV !== a) return; f.pintar(p); if (p.color && !a.color) { a.color = p.color; formar(); } programar(); }
+      actualizar: function (p) { if (AV !== a) return; pintar(p); programar(); }
     };
   };
 

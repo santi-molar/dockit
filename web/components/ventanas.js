@@ -121,14 +121,15 @@
   };
   function centrar(el) {
     var r = SK.raiz(), x = r.classList.contains('sin-barras');
+    var sinLado = x || r.classList.contains('oculta-lateral'), sinAbajo = x || r.classList.contains('oculta-musica');
     if (SK.movil) {   // contenido desde x = 72; la barra inferior se puede tapar si el diálogo es alto
-      el.style.left = Math.round((x ? r.offsetWidth : r.offsetWidth + 64) / 2 - el.offsetWidth / 2) + 'px';
-      el.style.top = el._arriba != null ? '8px' : Math.max(8, Math.round((r.offsetHeight - (x ? 0 : 68)) / 2 - el.offsetHeight / 2)) + 'px';
+      el.style.left = Math.round((sinLado ? r.offsetWidth : r.offsetWidth + 64) / 2 - el.offsetWidth / 2) + 'px';
+      el.style.top = el._arriba != null ? '8px' : Math.max(8, Math.round((r.offsetHeight - (sinAbajo ? 0 : 68)) / 2 - el.offsetHeight / 2)) + 'px';
       return;
     }
-    // Centro del área de contenido (sin la barra lateral); en pantalla completa, de la pantalla.
-    el.style.left = Math.round((x ? 640 : 685) - el.offsetWidth / 2) + 'px';
-    el.style.top = (el._arriba != null ? el._arriba : Math.max(21, Math.round(348 - el.offsetHeight / 2))) + 'px';
+    // Centro del área de contenido (sin las barras que se ven); en pantalla completa, de la pantalla.
+    el.style.left = Math.round((sinLado ? 640 : 685) - el.offsetWidth / 2) + 'px';
+    el.style.top = (el._arriba != null ? el._arriba : Math.max(21, Math.round((sinAbajo ? 400 : 348) - el.offsetHeight / 2))) + 'px';
   }
 
   SK.on('formato', function () { if (ACTUAL && ACTUAL.oscurecido && ACTUAL.el.classList.contains('dialogo')) centrar(ACTUAL.el); });

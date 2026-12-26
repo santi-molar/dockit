@@ -113,7 +113,9 @@ h3 { margin: 24px 0 10px; color: var(--primary); font-size: 14px; font-weight: 6
 .cfg-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 48px; margin: 18px 0 6px; }
 .cfg-cab.alta { margin: 0 0 10px; }
 .cfg-cab h3 { margin: 0; }
+.cfg-cab.cfg-barra { flex-wrap: nowrap; margin: 0; }
 .cfg-cab .chips { margin: 0; }
+.temas + .nota { margin-top: 12px; }
 .cfg-intro { margin: -8px 0 12px; }
 /* Tarjetas de Conexiones: una por cuenta y otra con las funciones de la PC */
 [data-s="conexiones"] > h3 { margin-top: 0; }
@@ -168,6 +170,11 @@ h3 { margin: 24px 0 10px; color: var(--primary); font-size: 14px; font-weight: 6
 .cfg-nombre b { font-weight: 600; }
 .cfg-nombre span { color: var(--text-3); font-size: 14px; }
 .cfg-fila .boton { flex: none; }
+/* Descarga de una actualización (General › Versión). */
+.cfg-descarga { margin-top: 12px; max-width: 520px; }
+.cfg-pista { height: 12px; overflow: hidden; border-radius: 6px; background: var(--track); }
+.cfg-pista i { display: block; height: 12px; border-radius: 6px; background: var(--primary); transform: translateX(-100%); transition: transform 500ms linear; }
+.cfg-cuanto { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: var(--text-3); }
 .interruptor { position: relative; flex: none; width: 52px; height: 32px; border: 2px solid var(--outline-2); border-radius: 16px; background: var(--surface-2); }
 /* Mismo dibujo que .interruptor de componentes.css (la tablet). */
 .interruptor i { position: absolute; left: 2px; top: 2px; width: 24px; height: 24px; border-radius: 12px; background: var(--outline-2); transform: scale(.6667); transition: transform 150ms; }
@@ -195,6 +202,7 @@ h3 { margin: 24px 0 10px; color: var(--primary); font-size: 14px; font-weight: 6
 .org-tablet { position: relative; width: 720px; aspect-ratio: 1280 / 800; border: 2px solid var(--outline); border-radius: 24px; background: var(--bg); overflow: hidden; }
 .org-boton, .org-barra { position: absolute; border-radius: 10px; background: var(--surface); }
 .org-barra { border-radius: 24px; }
+.org-rayita { position: absolute; border-radius: 3px; background: var(--text-3); }
 .org-lugar { position: absolute; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; border: 2px solid transparent; border-radius: 18px; background: var(--surface); color: var(--text); text-align: left; overflow: hidden; }
 .org-lugar:hover { background: var(--surface-2); }
 .org-lugar.vacio { align-items: center; justify-content: center; border: 2px dashed var(--outline); background: transparent; color: var(--text-3); }
@@ -231,8 +239,7 @@ h3 { margin: 24px 0 10px; color: var(--primary); font-size: 14px; font-weight: 6
 .org-fila .org-dir { grid-template-rows: repeat(3, minmax(0, 1fr)); }
 .org-fila .org-dir img, .org-fila .org-dir svg { width: 30px; height: 30px; }
 .org-fila .pegado { margin-left: -.7%; }
-.org-docki, .org-docki svg, .org-reloj { position: absolute; }
-.org-docki svg { left: 0; top: 0; width: 100%; height: 100%; }
+.org-reloj { position: absolute; }
 .org-reloj svg, .en-suspension > svg { overflow: visible; }
 .org-tablet.en-suspension { background: var(--bg-suspension); }
 .org-flecha { position: absolute; display: flex; align-items: center; justify-content: center; width: 28px; height: 40px; padding: 0; border: 3px solid var(--bg); border-radius: 14px; background: var(--primary); color: var(--on-primary); transform: translate(-50%, -50%) scale(var(--flecha, 1)); }
@@ -260,7 +267,7 @@ h3 { margin: 24px 0 10px; color: var(--primary); font-size: 14px; font-weight: 6
 .org-pie { display: flex; flex-direction: column; min-height: 42px; }
 .org-pie b { font-weight: 600; }
 .org-pie span { color: var(--text-3); font-size: 14px; }
-.org-pie .aviso-t { color: var(--warning); }
+.org-pie .aviso-t, .nota.aviso-t { color: var(--warning); }
 .org .acciones { margin-top: 0; }
 .org .acciones .peligro { margin-left: 0; }
 

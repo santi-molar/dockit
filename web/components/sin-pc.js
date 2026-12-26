@@ -1,19 +1,18 @@
-// «Se cortó la conexión con la PC» (boceto de Docki): a los 15 s sin respuesta tapa la pantalla, con Docki buscando su cuerpo.
-// Mientras está, prueba cada 3 s; al volver la PC, Docki salta y todo sigue donde estaba. No aparece en suspensión ni sobre una
-// ventana abierta (las apps de Android, por ejemplo), y si se cierra con la X no vuelve hasta el próximo corte.
-// Con Docki oculto desde la PC no aparece. Con la página oculta o en suspensión casi no se consulta: no se cuenta nada, y al volver
-// se empieza de cero.
+// «Se cortó la conexión con la PC»: a los 15 s sin respuesta tapa la pantalla. Mientras está, prueba cada 3 s; al volver la PC
+// lo dice un momento y todo sigue donde estaba. No aparece en suspensión ni sobre una ventana abierta (las apps de Android, por
+// ejemplo), y si se cierra con la X no vuelve hasta el próximo corte. Con la página oculta o en suspensión casi no se consulta:
+// no se cuenta nada, y al volver se empieza de cero.
 (function () {
   'use strict';
-  var SK = window.SK, D = SK.dibujoDocki;
-  var CORTE = 15000, CADA = 3000, FESTEJO = 1800;
+  var SK = window.SK;
+  var CORTE = 15000, CADA = 3000, AVISO = 1800;
 
   SK.sinPc = function (raiz) {
     var P = null, corte = 0, fallo = 0, cortado = false, cerrada = false;   // fallo: cuándo fue el último pedido sin respuesta
-      // P: la pantalla a la vista { el, docki, titulo, texto, botones, probar, t }
+      // P: la pantalla a la vista { el, dibujo, titulo, texto, botones, probar, t }
 
     function dormida() { return document.hidden || SK.estado.suspendido; }
-    function toca() { return cortado && !cerrada && !dormida() && !SK.ventana.abierta() && SK.pref.docki(); }
+    function toca() { return cortado && !cerrada && !dormida() && !SK.ventana.abierta(); }
     function revisar() {
       if (toca()) { if (!P) mostrar(); } else if (P && !P.volvio) quitar();
     }
@@ -31,8 +30,7 @@
       P = { el: el, t: 0, volvio: false };
       el.setAttribute('role', 'region');
       el.setAttribute('aria-label', SK.t('Conexión con la PC'));
-      P.docki = el.appendChild(SK.el('div', 'sin-pc-docki', D.dibujo('perdido')));
-      P.docki.setAttribute('data-gesto', 'perdido');
+      P.dibujo = el.appendChild(SK.el('div', 'sin-pc-dibujo', SK.icono('sinPc', 80)));
       el.appendChild(lado);
       lado.setAttribute('role', 'status');
       P.titulo = lado.appendChild(SK.texto('div', 'sin-pc-titulo', SK.t('Se cortó la conexión con la PC')));
@@ -48,7 +46,6 @@
       el.tabIndex = -1;
       el.focus({ preventScroll: true });   // si estaba escribiendo, se cierra el teclado
       SK.animar(el, 'entra', SK.MS.lento);
-      SK.animar(P.docki.lastChild, 'entra', 550);
       P.t = setTimeout(probar, CADA);
     }
     function quitar() {
@@ -75,12 +72,12 @@
       var p = P;
       p.volvio = true;
       clearTimeout(p.t);
-      p.docki.innerHTML = D.dibujo('contento');
+      p.dibujo.innerHTML = SK.icono('tilde', 80);
+      p.dibujo.classList.add('volvio');
       p.titulo.textContent = SK.t('Listo, volvió la PC');
       p.texto.textContent = SK.t('Seguís donde estabas.');
       p.botones.classList.add('sin-pc-nada');
-      SK.animar(p.docki, 'entra', 650);
-      p.t = setTimeout(function () { if (P === p) quitar(); }, FESTEJO);
+      p.t = setTimeout(function () { if (P === p) quitar(); }, AVISO);
     }
 
     SK.on('red', function (si) {
@@ -100,6 +97,5 @@
     // Un teclado físico no llega a lo que quedó debajo.
     document.addEventListener('keydown', function (e) { if (P && !P.el.contains(e.target)) { e.preventDefault(); e.stopPropagation(); P.el.focus(); } }, true);
     SK.on('ventana', revisar);
-    SK.on('preferencias', function (k) { if (k === 'docki') revisar(); });
   };
 })();

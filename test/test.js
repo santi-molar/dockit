@@ -103,6 +103,7 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     r = await call('POST', '/api/auth/logout', { cors: false }); t('POST sin cabecera X-Dockit rechazado', r.s === 403);
     r = await call('GET', '/sw.js');
     t('/sw.js con versión por contenido y la lista de web/', r.s === 200 && /var VERSION = 'sk-[0-9a-f]{12}';/.test(r.b) && r.b.indexOf('"/index.html"') > 0 && r.b.indexOf('"/sw.js"') < 0 && r.h['service-worker-allowed'] === '/');
+    t('el marco del control remoto no va en la caché (el WebView no lo dejaría abrir el canal)', r.b.indexOf('/canal.html') < 0 && (await call('GET', '/canal.html')).s === 200);
     t('carpeta de datos en %APPDATA%\\Dockit, puerto 3000 y nombre de producto.json', (function () {
       var e = {}, k; for (k in process.env) if (k.indexOf('DOCKIT_') !== 0) e[k] = process.env[k];
       e.APPDATA = path.join(tmp, 'appdata'); e.DOCKIT_SIN_ENV = '1';
@@ -121,9 +122,17 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     r = await call('POST', '/api/config', J({ interfaz: { tema: 'fucsia' } })); t('tema que no existe → 400 y no cambia nada', r.s === 400 && r.j.error === 'bad_interface' && r.h['x-interfaz'] === iu.v);
     r = await call('POST', '/api/config', J({ interfaz: { reloj: 'cuadrado' } })); t('reloj que no existe → 400 y queda el clásico', r.s === 400 && r.h['x-interfaz'] === iu.v && iu.reloj === 'clasico');
     r = await call('POST', '/api/config', J({ interfaz: { reloj: 'galleta' } })); t('cambia el reloj', r.s === 200 && r.j.interfaz.reloj === 'galleta' && r.h['x-interfaz'] !== iu.v);
-    r = await call('POST', '/api/config', J({ interfaz: { reloj: 'clasico', docki: false } })); t('Docki viene prendido y se puede apagar', iu.docki === true && r.s === 200 && r.j.interfaz.docki === false);
-    r = await call('POST', '/api/config', J({ interfaz: { docki: 'no' } })); t('Docki, solo sí o no → 400', r.s === 400);
-    await call('POST', '/api/config', J({ interfaz: { docki: true } }));
+    await call('POST', '/api/config', J({ interfaz: { reloj: 'clasico' } }));
+    await call('POST', '/api/config', J({ interfaz: { reloj: 'gordo' } })); r = await call('POST', '/api/config', J({ interfaz: { reloj: 'ninguno' } }));
+    t('sin reloj: la suspensión conserva el último', r.s === 200 && r.j.interfaz.reloj === 'ninguno' && r.j.interfaz.relojSus === 'gordo');
+    r = await call('POST', '/api/config', J({ interfaz: { relojSus: 'ninguno' } })); t('la suspensión siempre tiene reloj → 400', r.s === 400);
+    await call('POST', '/api/config', J({ interfaz: { reloj: 'clasico' } }));
+    r = await call('POST', '/api/config', J({ interfaz: { suspension: 0 } })); t('suspensión: 30 minutos de fábrica, y se puede poner en nunca', iu.suspension === 30 && r.s === 200 && r.j.interfaz.suspension === 0);
+    r = await call('POST', '/api/config', J({ interfaz: { suspension: 7 } })); t('un tiempo de suspensión que no está en la lista → 400', r.s === 400);
+    await call('POST', '/api/config', J({ interfaz: { suspension: 30 } }));
+    r = await call('POST', '/api/config', J({ interfaz: { ocultar: { lateral: true, musica: false } } })); t('barras: a la vista de fábrica, y se pueden ocultar', !iu.ocultar.lateral && !iu.ocultar.musica && r.s === 200 && r.j.interfaz.ocultar.lateral === true);
+    r = await call('POST', '/api/config', J({ interfaz: { ocultar: { lateral: 1 } } })); t('barras que no son sí o no → 400', r.s === 400);
+    await call('POST', '/api/config', J({ interfaz: { ocultar: { lateral: false, musica: false } } }));
     var L = require('../web/pc-lugares'), O = L.sacarInvitado(L.original(), 'lol').e;
     r = await call('POST', '/api/config', J({ interfaz: { lugares: L.original() } })); t('lugares con LoL, que todavía no está → 400', r.s === 400);
     r = await call('POST', '/api/config', J({ interfaz: { lugares: { q: 1, inv: { constructor: [0, 0] } } } })); t('lugares de otra forma → 400', r.s === 400);
@@ -292,12 +301,13 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     await sleep(1100); r = await call('GET', '/api/notificaciones?desde=0');
     var nt = r.j.items[0];
     t('notificación nueva: app, remitente, texto y número', r.j.items.length === 1 && nt.app === 'Telegram' && nt.titulo === 'Nico' && nt.texto === 'Hola' && nt.id === r.j.ultimo && /^[0-9a-f]{16}$/.test(nt.logo));
-    t('y el color de la app, para Docki', nt.color === '#2aabee');
-    var colorApp = require('../server/modules/medios').colorApp;
-    t('un color casi negro se aclara, y lo que no es un color no pasa', colorApp('#5865f2') === '#5865f2' && /^#[3-9a-f]/.test(colorApp('#100020')) && colorApp('') === '' && colorApp('rojo') === '' && colorApp(null) === '');
     t('las notificaciones traen la hora de la PC (el reloj de la tablet puede estar corrido)', typeof r.j.ahora === 'number' && Math.abs(r.j.ahora - Date.now()) < 5000);
     r = await call('GET', '/api/notificaciones?desde=' + nt.id); t('con desde = la última, no se repite', r.j.items.length === 0);
     await sleep(1100); r = await call('GET', '/api/notificaciones?desde=0'); t('la misma notificación no se cuenta dos veces', r.j.items.length === 1);
+    var habia = med().notif;
+    ponerMed({ notif: [] }); r = await call('GET', '/api/notificaciones/logo?a=' + nt.logo);
+    ponerMed({ notif: habia }); var otra = await call('GET', '/api/notificaciones/logo?a=' + nt.logo);
+    t('si el ícono no se pudo leer una vez, se vuelve a pedir', r.s === 404 && otra.s === 200);
     r = await call('GET', '/api/notificaciones/logo?a=' + nt.logo); t('ícono de la app de la notificación', r.s === 200 && r.h['content-type'] === 'image/png');
     r = await call('GET', '/api/notificaciones/logo?a=ffffffffffffffff'); t('ícono de una app desconocida → 404', r.s === 404);
     t('por WiFi: lo que suena siempre; las notificaciones, con permiso', !permisos.negar('GET', '/api/medios', {}) && !permisos.negar('POST', '/api/medios/accion', {}) && !!permisos.negar('GET', '/api/notificaciones/logo', {}) && !permisos.negar('GET', '/api/notificaciones/logo', { notificaciones: true }));

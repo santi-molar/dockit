@@ -83,7 +83,7 @@ async function servidor() {
   global.fetch = async function (u) { url = u; pedidos++; if (caido) throw new Error('sin red'); return { ok: true, json: async function () { return om; } }; };
   Date.now = function () { return ahoraReal() + salto; };
   try {
-    var m = S.crear({ log: function () { }, ajustes: { get: function () { return {}; } }, config: { get: function () { return { clima: donde }; }, version: function () { return 1; } }, spotify: {}, cfg: { PUERTO: 0, APPS: dir } }), ruta = m.rutas['GET /api/weather'], r;
+    var m = S.crear({ log: function () { }, ajustes: { get: function () { return {}; } }, config: { get: function () { return { clima: donde }; }, version: function () { return 1; } }, spotify: {}, cfg: { DATOS: os.tmpdir(), PUERTO: 0, APPS: dir } }), ruta = m.rutas['GET /api/weather'], r;
     caido = true; r = await pedir(ruta);
     t('Open-Meteo caído y sin datos: 503', r.s === 503);
     caido = false; r = await pedir(ruta);

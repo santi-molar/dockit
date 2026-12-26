@@ -7,6 +7,11 @@ var EDGE = path.join(process.env['ProgramFiles(x86)'], 'Microsoft/Edge/Applicati
 var GRANDE = 'M292 156A60 60 0 0 1 352 96L356 96A60 60 0 0 1 416 156L416 324A92 92 0 0 1 324 416L188 416A92 92 0 0 1 96 324L96 324A80 80 0 0 1 176 244L216 244A76 76 0 0 0 292 168Z';
 var CHICA = 'M96 144A48 48 0 0 1 144 96L216 96A48 48 0 0 1 264 144L264 168A48 48 0 0 1 216 216L144 216A48 48 0 0 1 96 168Z';
 function piezas(a, b) { return '<path fill="' + a + '" d="' + GRANDE + '"/><path fill="' + b + '" d="' + CHICA + '"/>'; }
+// Los íconos del instalador, en el orden de instalador/ventana.iss: ícono de la interfaz, fondo y trazo (tokens.css).
+var INSTALADOR = [['ajustes', '#a8c7fa', '#0b2a52'], ['descargas', '#c8bfff', '#2a2459'], ['tilde', '#8ee0a8', '#073b1c'], ['apagar', '#8ee0a8', '#073b1c'],
+  ['escritorio', '#a8c7fa', '#0b2a52'], ['termometro', '#ffb68a', '#4a1f00'], ['carpeta', '#ffd166', '#3d2c00'], ['cerrar', '#4a2321', '#ffb4ab']];
+var window = { SK: {} };
+new Function('window', fs.readFileSync(path.join(RAIZ, 'web/components/iconos.js'), 'utf8'))(window);
 var PIEZAS = piezas('#34D399', '#A9F2D3');
 function svg(caja, dentro) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + caja + '">' + dentro + '</svg>\n'; }
 var SVG = {
@@ -37,4 +42,11 @@ try {
   foto('<style>@font-face{font-family:Outfit;src:url("file:///' + path.join(RAIZ, 'web/assets/fuentes/outfit-latin.woff2').replace(/\\/g, '/') + '")}' +
     'div{display:flex;align-items:center;gap:20px;box-sizing:border-box;height:160px;padding:0 42px;border-radius:32px;background:#181818;color:#fff;font:600 84px/1 Outfit;letter-spacing:-2px}</style><div>' +
     SVG.simbolo.replace('<svg ', '<svg width="76" height="76" ') + PRODUCTO.nombre.toLowerCase() + '</div>', 412, 160, 'marca/logo.png');
+  // El instalador (instalador/ventana.iss): el logo y una tira con sus íconos, al cuádruple y sin fondo. Los achica al dibujar.
+  foto('<style>@font-face{font-family:Outfit;src:url("file:///' + path.join(RAIZ, 'web/assets/fuentes/outfit-latin.woff2').replace(/\\/g, '/') + '")}' +
+    'div{display:flex;align-items:center;gap:40px;height:176px;color:#fff;font:600 168px/1 Outfit;letter-spacing:-4px}</style><div>' +
+    SVG.simbolo.replace('<svg ', '<svg width="152" height="152" ') + PRODUCTO.nombre.toLowerCase() + '</div>', 680, 176, 'instalador/logo.png');
+  foto('<style>div{display:flex}i{width:176px;height:176px;margin-right:24px;flex:none;border-radius:88px;display:flex;align-items:center;justify-content:center}</style><div>' + INSTALADOR.map(function (x) {
+    return '<i style="background:' + x[1] + ';color:' + x[2] + '">' + window.SK.icono(x[0], 92) + '</i>';
+  }).join('') + '</div>', 200 * INSTALADOR.length, 176, 'instalador/iconos.png');
 } finally { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }

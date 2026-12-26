@@ -3,6 +3,9 @@
 /* Cada widget de Inicio va en una caja (.wg) que ubica inicio.js según nucleo/lugares.js (GUIA-ESTILO.md §13); lo de
    adentro se adapta: 528 o 606 de ancho (258 o 297 en medio) y 300 o 342 de alto. */
 .wg { position: absolute; }
+/* Con las barras ocultas (components/barras.js) hay 90 px más de ancho y 104 más de alto: 570 o 654 de ancho y 340 o 406 de alto. */
+.inicio.ancha { left: 22px; width: 1236px; }
+.inicio.alta { height: 758px; }
 .tapado { visibility: hidden; }
 /* Accesos directos (§13): celdas de color a 4 px. inicio.js redondea solo las puntas de afuera del bloque. */
 .directos { width: 100%; height: 100%; overflow: hidden; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 4px; }
@@ -29,10 +32,15 @@
 .reloj-grande, .con-reloj-grande .reloj { opacity: 0; visibility: hidden; transition-delay: 0s, 0s, var(--motion-normal); }
 .con-reloj-grande .reloj-grande { opacity: 1; visibility: visible; transition-delay: 0s; }
 
+.ancha .reloj-grande { left: 0; width: 570px; }
+.ancha .rg-dia, .ancha .rg-fecha { right: 0; }
+.alta .reloj-grande { top: 626px; }
+
 /* Clima (frames 21 y 22): "Ahora" y próximas horas, alineadas con CPU/GPU/RAM. En medio, solo "Ahora".
    Los colores por familia, en tokens.css. */
 .wg-clima { display: flex; gap: 12px; }
 .cl-ahora { flex: none; width: 194px; }
+.ancha .wg-clima:not(.izquierda) .cl-ahora { width: 210px; }   /* alineado con CPU / GPU / RAM */
 .cl-horas { flex: 1; min-width: 0; }
 .medio .cl-ahora { flex: 1; }
 .medio .cl-horas { display: none; }
@@ -58,7 +66,8 @@
 .cl-hora b { margin-bottom: 6px; font-size: 16px; font-weight: 600; line-height: 20px; }
 .cl-hora span { margin-top: 8px; font-size: 14px; line-height: 18px; color: var(--text-3); }
 .cl-hora.ahora span { font-weight: 600; color: var(--text); }
-.cl-barra { display: flex; align-items: flex-end; justify-content: center; width: 50px; box-sizing: border-box; padding-bottom: 13px; border-radius: 25px; }
+.cl-barra { display: flex; align-items: flex-end; justify-content: center; width: 50px; height: calc(var(--h) * var(--crece, 1)); box-sizing: border-box; padding-bottom: 13px; border-radius: 25px; }
+.alta .wg-clima { --crece: 1.3; }
 .izquierda .cl-hora, .izquierda .cl-barra { width: 42px; }   /* la columna izquierda es más angosta */
 .cl-sol .cl-barra { background: var(--clima-sol-barra); color: var(--clima-sol); }
 .cl-luna .cl-barra { background: var(--clima-luna-barra); color: var(--primary); }
@@ -72,6 +81,8 @@
 /* PC: CPU / GPU / RAM y, abajo, Conectado + apagado y Modo juego. En medio, todo en una sola tarjeta, con una
    barra por medida en lugar de los anillos. */
 .wg-pc { display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: 1fr 132px; gap: 12px; }
+.wg-pc.alto { grid-template-rows: 1fr 156px; }
+.wg-pc.alto .anillo { margin: 15px; transform: scale(1.26); }
 .wg-pc .metrica { grid-column: span 2; }
 .wg-pc .estado, .wg-pc .juego { grid-column: span 3; }
 .pc-filas { display: none; }
@@ -147,6 +158,8 @@
 .wg-pomodoro.bajo { padding: 18px 0 20px; }
 .bajo .pom-fase { font-size: 16px; line-height: 20px; }
 .bajo .pom-reloj { width: 156px; height: 156px; }
+.alto .pom-reloj { width: 224px; height: 224px; }
+.alto .pom-tiempo { font-size: 46px; line-height: 50px; }
 
 /* Discord (GUIA-ESTILO.md §13): fijo o, solo al usarlo, encima de lo que haya en su lugar (inicio.js lo oculta con
    .tapado: visibility y no display, así nada se mueve). Fijo no lleva ✕: se saca al organizar. */
@@ -182,6 +195,7 @@
 
 /* En los lugares de 300 de alto. */
 .dc.bajo { gap: 24px; padding-top: 24px; }
+.dc.alto .dc-sonidos { max-height: 262px; }
 
 /* Spotify (GUIA-ESTILO.md §13). Medio: las que siguen, sin botones. Ancho: Cola y Playlists. */
 .wg-spotify { box-sizing: border-box; padding: 20px 22px; }
@@ -223,6 +237,11 @@
 .wg-spotify.bajo:not(.medio) .mu-fila { height: 50px; }
 .wg-spotify.bajo:not(.medio) .mu-tapa { width: 38px; height: 38px; }
 .bajo .mu-cuadro { height: 100px; }
+.medio.alto .mu-tapa { width: 66px; height: 66px; }
+.medio.alto .mu-fila + .mu-fila { margin-top: 20px; }
+.wg-spotify.alto:not(.medio) .mu-fila { height: 74px; }
+.wg-spotify.alto:not(.medio) .mu-tapa { width: 56px; height: 56px; }
+.alto .mu-cuadro { height: 145px; }
 
 /* Claude (GUIA-ESTILO.md §13). La mascota se mueve de a saltos y solo mientras trabaja, espera o acaba de terminar. */
 .wg-claude { display: flex; box-sizing: border-box; padding: 0; overflow: hidden; }
@@ -248,6 +267,7 @@
 .clau-lista { flex: 1; min-width: 0; box-sizing: border-box; padding: 0 22px; display: flex; flex-direction: column; justify-content: center; }
 .clau-chat { flex: none; display: flex; align-items: center; box-sizing: border-box; height: 92px; padding: 0 18px; border-radius: var(--r-fila-interna); background: var(--surface-2); }
 .bajo .clau-chat { height: 82px; }
+.alto .clau-chat { height: 112px; }
 .clau-chat + .clau-chat { margin-top: 3px; }
 .clau-chat:first-child { border-top-left-radius: var(--r-fila); border-top-right-radius: var(--r-fila); }
 .clau-chat:last-child { border-bottom-left-radius: var(--r-fila); border-bottom-right-radius: var(--r-fila); }

@@ -70,9 +70,9 @@
   function caja(n) { var c = N.caja(n); c.quietas = quietas; return c; }
   // Solo se vuelve a dibujar la nota que cambió: con el tablero lleno, hacerlas todas se nota al tildar.
   function tablero(l, w, h) {
-    var z = Math.min(1, w / N.ANCHO, h / N.ALTO), t = el.raiz.querySelector('.nts-tablero') || el.raiz.appendChild(SK.el('div', 'nts-tablero')), antes = hojas;
+    var z = Math.min(w / N.ANCHO, h / N.ALTO), t = el.raiz.querySelector('.nts-tablero') || el.raiz.appendChild(SK.el('div', 'nts-tablero')), antes = hojas;
     t.style.left = (w - N.ANCHO * z) / 2 + 'px';
-    t.style.transform = z < 1 ? 'scale(' + z + ')' : '';
+    t.style.transform = z !== 1 ? 'scale(' + z + ')' : '';
     hojas = {};
     l.forEach(function (n) {
       var de = JSON.stringify(n), v = antes[n.id], x = v && v.de === de ? v : { de: de, h: N.hoja(n) };

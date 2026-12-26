@@ -1,4 +1,4 @@
-// Personalización en la página de la PC (/pc): tema de color, estilo del reloj, Docki, tamaño de la letra, widgets de Inicio, tiempos del pomodoro y playlists del widget de Spotify. Es una sola para
+// Personalización en la página de la PC (/pc): tema de color, estilo del reloj, suspensión, tamaño de la letra, barras ocultas, widgets de Inicio, tiempos del pomodoro y playlists del widget de Spotify. Es una sola para
 // todos los dispositivos (server/config.js, interfaz), que la toman solos (nucleo/preferencias.js).
 (function () {
   'use strict';
@@ -14,9 +14,11 @@
   // Al conectar o desconectar la cuenta (pc-config.js) se vuelven a pedir.
   SK.olvidarPlaylists = function () { PL = null; plNota = ''; };
 
-  // Dos bloques: a la izquierda, cómo se ve; a la derecha, qué hay en Inicio y los ajustes de sus widgets. opciones(b, clave, lista, elegido, fn): chips de una sola elección.
-  SK.personalizacion = function (C, izq, der, opciones, guardar) {
-    var g, sus;
+  // Dos bloques: a la izquierda, cómo se ve; a la derecha, qué hay en Inicio y los ajustes de sus widgets. opciones(b, clave, lista, elegido, fn): chips de una sola elección; llave(b, id, nombre, on, bloqueado, fn): un interruptor.
+  SK.suspenderAMano = function (C) { return C.interfaz.reloj === 'ninguno' ? SK.t('A mano, con «Suspender ahora» en el engranaje.') : SK.t('A mano, tocando el reloj o con «Suspender ahora» en el engranaje.'); };
+
+  SK.personalizacion = function (C, izq, der, opciones, guardar, llave) {
+    var g, sus, B = C.interfaz.ocultar;
     function poner(k, v) { var o = {}; o[k] = v; guardar({ interfaz: o }); }
     // Un título con lo suyo a la derecha.
     function fila(b, titulo) { var f = b.appendChild(SK.el('div', 'cfg-cab')); f.appendChild(SK.texto('h3', '', titulo)); return f; }
@@ -44,10 +46,27 @@
     rotulo();
     sus.addEventListener('click', function () { SK.organizador.suspension(!SK.organizador.viendoSuspension()); rotulo(); });
     SK.relojPC.tarjetas(izq, C.interfaz.reloj, function (v) { poner('reloj', v); });
+    if (C.interfaz.reloj === 'ninguno') izq.appendChild(SK.texto('p', 'nota', SK.t('En suspensión se ve el último que elegiste. Las apps de Android se abren desde el engranaje y, si Dockit es la pantalla de inicio, también desde la barra lateral.')));
+
+    g = izq.appendChild(SK.el('div'));
+    fila(g, SK.t('Suspensión'));
+    g.appendChild(SK.texto('p', 'nota', (C.interfaz.suspension ? SK.t('Cuánto espera sin uso el dispositivo para mostrar la hora en grande.') : SK.t('No se suspende solo.')) + ' ' + SK.suspenderAMano(C)));
+    opciones(g, 'suspension', [[5, '5 min'], [10, '10 min'], [15, '15 min'], [30, '30 min'], [60, SK.t('1 hora')], [0, SK.t('Nunca')]], C.interfaz.suspension, function (v) { poner('suspension', v); });
 
     opciones(fila(izq, SK.t('Tamaño de la letra de las canciones')), 'letra', [['normal', 'Normal'], ['grande', SK.t('Grande')]], C.interfaz.letra, function (v) { poner('letra', v); });
-    opciones(fila(izq, 'Docki'), 'docki', [['si', SK.t('Mostrar')], ['no', SK.t('Ocultar')]], C.interfaz.docki ? 'si' : 'no', function (v) { poner('docki', v === 'si'); });
-    izq.appendChild(SK.texto('p', 'nota', SK.t('La mascota de Dockit: acompaña lo que pasa en la PC, como la música, el Modo juego o el enfoque.')));
+
+    g = izq.appendChild(SK.el('div'));
+    fila(g, SK.t('Barras de Inicio'));
+    g.appendChild(SK.texto('p', 'nota', SK.t('En la tablet y en el celular. Al tocar la rayita del borde, aparece un rato lo que está oculto.')));
+    [['lateral', SK.t('Ocultar la barra lateral')], ['musica', SK.t('Ocultar los controles de música')]].forEach(function (x) {
+      var f = g.appendChild(SK.el('div', 'cfg-cab cfg-barra'));
+      f.appendChild(SK.texto('span', '', x[1]));
+      llave(f, 'barra-' + x[0], x[1], B[x[0]], false, function () { var o = { lateral: B.lateral, musica: B.musica }; o[x[0]] = !o[x[0]]; poner('ocultar', o); });
+    });
+    // El reloj de la barra lateral se va con ella: queda el grande, que solo entra en la tablet, debajo de 3 accesos en fila.
+    if (B.lateral && C.interfaz.reloj !== 'ninguno')
+      g.appendChild(SK.texto('p', 'nota aviso-t', SK.lugares.relojGrande(C.interfaz.lugares || SK.lugares.original()) ? SK.t('Sin la barra lateral, el reloj no se ve en Inicio del celular.') :
+        SK.t('Sin la barra lateral, el reloj no se ve en Inicio: en el celular no entra y en la tablet necesita 3 accesos en fila, abajo a la izquierda.')));
 
     der.appendChild(SK.organizador(C, guardar, der.appendChild(SK.el('div', 'cfg-cab alta'))));
     if ((C.interfaz.lugares && SK.lugares.donde(C.interfaz.lugares, 'pomodoro')) || SK.lugares.pagina(C.interfaz.celular, 'pomodoro') >= 0) pomodoro(der);

@@ -14,6 +14,21 @@ es('LoL a la derecha de arriba a la izquierda', L.caja(0, 1), { x: 270, y: 0, w:
 es('columna derecha: medio de 297', L.caja(3, 1), { x: 849, y: 312, w: 297, h: 342 });
 t('6 accesos arriba, 3 en fila y el reloj grande', L.relojGrande(O) && L.vista(O, []).dir2.h === 167 && L.cuantos(true, false) === 6 && L.cuantos(true, true) === 3 && L.cuantos(false, false) === 4);
 
+var SR = L.vista(O, [], { sinReloj: true });
+t('sin reloj: tres filas iguales hasta abajo', SR.dir1.h === 434 && SR.dir2.y === 438 && SR.dir2.y + SR.dir2.h === 654 && L.vista(O, []).dir1.h === 338);
+
+console.log('Con las barras ocultas');
+[[{ lateral: true }, 1236, 654], [{ musica: true }, 1146, 758], [{ lateral: true, musica: true }, 1236, 758]].forEach(function (x) {
+  var o = x[0], v = L.vista(O, [], o), n = JSON.stringify(o), g;
+  t(n + ': los widgets llegan a los bordes', v.pc.x + v.pc.w === x[1] && v.pc.y + v.pc.h === x[2] && v.clima.x === v.dir1.x + v.dir1.w + 12);
+  g = v.dir2.y + v.dir2.h;
+  t(n + ': tres filas iguales y el reloj debajo', v.dir2.h * 2 + 4 === v.dir1.h && g + 12 <= x[2] - L.RELOJ && g + 15 > x[2] - L.RELOJ);
+  o.sinReloj = true; v = L.vista(O, [], o);
+  t(n + ': sin reloj, hasta abajo', v.dir2.y + v.dir2.h === x[2]);
+});
+es('las opciones salen de la configuración', L.opciones({ reloj: 'ninguno', ocultar: { lateral: true, musica: false } }), { sinReloj: true, lateral: true, musica: false });
+es('una configuración de antes, sin nada oculto', L.opciones({}), { sinReloj: false, lateral: false, musica: false });
+
 console.log('Cambios');
 var r = L.achicar(O, { q: 2, h: 0 }), m = r.e;
 es('achicar deja un medio libre', q(r), 'A dir1/- | A dir2/- | M clima/- | A pc/-');

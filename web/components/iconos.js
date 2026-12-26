@@ -68,6 +68,10 @@
 
     // Generales
     apagar: ['fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"', '<path d="M12 3.5v8"/><path d="M7 6.5a7.5 7.5 0 1 0 10 0"/>'],
+    sinPc: [LINEA, '<path d="M7.5 4H19a2 2 0 0 1 2 2v9M17 17H5a2 2 0 0 1-2-2V5.5M12 17v3M8.5 20h7M3 3l18 18"/>'],
+    atajos: [LINEA, '<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>'],
+    mouse: [LINEA, '<rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v3"/>'],
+    apps: [LLENO, '<circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>'],
     cerrar: ['fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"', '<path d="M6 6l12 12M18 6L6 18"/>'],
     tilde: ['fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"', '<path d="M5 12.5l4.5 4.5L19 7.5"/>'],
     estrella: [LLENO, '<path d="M12 3.2l2.6 5.5 6 .8-4.4 4.1 1.1 6L12 16.7l-5.3 2.9 1.1-6L3.4 9.5l6-.8z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>'],

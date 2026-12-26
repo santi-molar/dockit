@@ -5,7 +5,7 @@
   var SK = window.SK, L = SK.lugares;
   // O: el estado de pc-inicio.js (sel: { cel: id } o null). H: lo que comparte (botones, celdas, diálogos, guardar).
   SK.organizarCelular = function (O, H) {
-    var c = O.C.interfaz.celular, s, cat = L.celCatalogo(c);
+    var c = O.C.interfaz.celular, s, cat = L.celCatalogo(c), B = L.opciones(O.C.interfaz), x0 = B.lateral ? 14 : 72, ancho = 792 - x0, alto = B.musica ? 338 : 276;   // como en celular.css
     if (O.sel && L.pagina(c, O.sel.cel) < 0) O.sel = null;
     if (!O.sel) O.moviendo = false;
     s = O.sel && O.sel.cel;
@@ -20,11 +20,12 @@
       if (O.moviendo && entra && p[p.length - 1] !== s) cab.appendChild(H.clave(H.boton('chip', p.length ? SK.t('Mover al final') : SK.t('Mover acá'), function () { H.hacer(L.celMover(c, s, q)); }), 'cm' + q));
       else if (!O.moviendo && p.length && entra && cat.length) cab.appendChild(H.clave(H.boton('chip', SK.t('Agregar widget'), function () { agregar(q); }), 'ca' + q));
       if (O.C.interfaz.tema !== 'dockit') v.setAttribute('data-tema', O.C.interfaz.tema);
-      [0, 1, 2, 3].forEach(function (i) { ubicar(v.appendChild(SK.el('i', 'org-boton')), 8, 8 + i * 50, 48, 48); });
-      if (O.C.interfaz.docki) ubicar(v.appendChild(SK.el('div', 'org-docki', SK.dibujoDocki.dibujo('normal'))), 4, 289, 64, 64);
-      ubicar(v.appendChild(SK.el('i', 'org-barra')), O.C.interfaz.docki ? 72 : 8, 292, O.C.interfaz.docki ? 720 : 784, 60);
+      if (!B.lateral) [0, 1, 2, 3].forEach(function (i) { ubicar(v.appendChild(SK.el('i', 'org-boton')), 8, 8 + i * 50, 48, 48); });
+      if (!B.musica) ubicar(v.appendChild(SK.el('i', 'org-barra')), 8, 292, 784, 60);
+      if (B.musica) ubicar(v.appendChild(SK.el('i', 'org-rayita')), 376, 351, 48, 4);
+      else if (B.lateral) ubicar(v.appendChild(SK.el('i', 'org-rayita')), 5, 122, 4, 48);
       g = v.appendChild(SK.el('div', 'org-fila'));
-      ubicar(g, 72, 8, 720, 276);
+      ubicar(g, x0, 8, ancho, alto);
       p.forEach(function (id, i) { g.appendChild(tarjeta(p, id, i)); });
       if (!p.length) g.appendChild(vacia(q));
       return n;
@@ -52,7 +53,7 @@
         b.innerHTML = '<span class="org-cab"><span class="org-ico">' + SK.icono(H.icono(id), 18) + '</span><span class="org-n"></span></span>';
         b.querySelector('.org-n').textContent = H.nombre(id);
       }
-      b.style.flex = L.peso(p, id) ? L.peso(p, id) + ' 1 0px' : '0 0 38.2%';   // 280 de los 720, con la separación
+      b.style.flex = L.peso(p, id) ? L.peso(p, id) + ' 1 0px' : '0 0 ' + 27500 / ancho + '%';   // 280 px, con la separación
       b.setAttribute('aria-pressed', id === s ? 'true' : 'false');
       if (O.moviendo && id !== s) b.classList.add('destino');
       return b;

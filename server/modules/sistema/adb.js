@@ -1,5 +1,5 @@
 'use strict';
-// Dispositivos por cable USB, con adb: hace y rehace el túnel del puerto y apaga la pantalla antes de apagar la PC.
+// Dispositivos por cable USB, con adb: hace y rehace el túnel del puerto, y apaga y prende la pantalla con la PC.
 // También instala la app (Dockit Launcher) en el dispositivo, si se pide en /pc.
 var fs = require('fs'), path = require('path'), cp = require('child_process'), crypto = require('crypto');
 var TX = require('../../idioma'), launcher = require('../../launcher');
@@ -36,17 +36,64 @@ function leerLista(salida) {
 }
 function lista(x) { return x.estado === 'device'; }
 
-// Apaga la pantalla de la tablet (y del celular, si hay) antes de apagar la PC. Si falla o tarda (3 s), sigue igual.
-function dormir(listo) {
-  var adb = buscar(), t, fin = false;
-  function end() { if (fin) return; fin = true; clearTimeout(t); listo(); }
-  if (!adb) return listo();
-  t = setTimeout(end, 3000);
-  correr(adb, ['devices'], 3000, function (e, so) {
-    var l = e ? [] : leerLista(so).filter(lista), n = l.length;
-    if (!n) return end();
-    l.forEach(function (d) { correr(adb, ['-s', d.serie, 'shell', 'input', 'keyevent', '223'], 3000, function () { if (--n === 0) end(); }); });
-  });
+// La pantalla de los dispositivos por cable se apaga cuando se bloquea, se suspende o se apaga la PC, y se prende al volver.
+// Tablet: siempre. Celular: se apaga solo si está mostrando la app, y se prende solo si lo apagó Dockit. Decide el
+// dispositivo, en un solo pedido: mientras la PC se suspende no hay tiempo para más.
+// Lo apagado queda anotado en `archivo`: después de apagar la PC, lo prende el servidor siguiente.
+var SI_TABLET = 'case $(getprop ro.build.characteristics) in *tablet*) ';
+var APAGAR = SI_TABLET + 'input keyevent 223; echo hecho;; *) dumpsys window | grep mCurrentFocus | grep -q ' + launcher.ID + '/ && input keyevent 223 && echo hecho;; esac';
+var PRENDER = 'input keyevent 224; echo hecho', PRENDER_TABLET = SI_TABLET + PRENDER + ';; esac';
+function pantallas(adb, archivo, log, antes) {
+  var turno = 0, prender = false, esperan = null, dormidos = [];   // turno: el último pedido deja sin efecto a los anteriores
+  try { dormidos = JSON.parse(fs.readFileSync(archivo, 'utf8')).filter(function (x) { return typeof x === 'string'; }); } catch (e) { /* ninguno */ }
+  function anotar(l) {
+    dormidos = l;
+    try { if (l.length) fs.writeFileSync(archivo, JSON.stringify(l)); else fs.rmSync(archivo, { force: true }); } catch (e) { /* queda en memoria */ }
+  }
+  // fn(serie, listo) con cada dispositivo listo, a la vez. fin(cuántos) cuando terminaron todos.
+  function cada(fn, fin) {
+    correr(adb, ['devices'], 3000, function (e, so) {
+      var l = e ? [] : leerLista(so).filter(lista), n = l.length;
+      if (!n) return fin();
+      l.forEach(function (d) { fn(d.serie, function () { if (--n === 0) fin(); }); });
+    });
+  }
+  function pedir(serie, orden, cb) { correr(adb, ['-s', serie, 'shell', orden], 5000, function (e, so) { cb(!e && /hecho/.test(so), !e); }); }
+  // Llama a listo cuando terminó o a los 3 s, lo que pase antes.
+  function dormir(listo) {
+    var t, n = 0;
+    turno++; prender = false;
+    if (esperan) return esperan.push(listo);   // bloquear y suspender llegan casi juntos
+    esperan = [listo];
+    function fin() { var l = esperan; if (!t) return; clearTimeout(t); t = null; esperan = null; if (n) log('Pantallas apagadas: ' + n); l.forEach(function (f) { f(); }); }
+    t = setTimeout(fin, 3000);
+    cada(function (serie, sigue) {
+      pedir(serie, APAGAR, function (hecho) { if (hecho) { n++; if (dormidos.indexOf(serie) < 0) anotar(dormidos.concat(serie)); if (prender) pedir(serie, PRENDER, function () { }); } sigue(); });   // se apagó tarde: ya había que prenderla
+    }, fin);
+  }
+  // Al volver de la suspensión el USB tarda: prueba cada 2 s, hasta 30 s o hasta prender lo que se apagó (o, si no hay
+  // nada anotado, hasta que conteste alguno). Sin `todas`, solo lo que apagó Dockit.
+  function despertar(todas) {
+    if (!todas && !dormidos.length) return;
+    prender = true;
+    var mio = ++turno, limite = Date.now() + 30000, prendidos = [], vistos = [];
+    function probar() {
+      if (mio !== turno) return;
+      antes();
+      cada(function (serie, sigue) {
+        if (vistos.indexOf(serie) >= 0 || mio !== turno) return sigue();
+        if (!todas && dormidos.indexOf(serie) < 0) return sigue();
+        pedir(serie, dormidos.indexOf(serie) >= 0 ? PRENDER : PRENDER_TABLET, function (hecho, anduvo) { if (anduvo) vistos.push(serie); if (hecho) prendidos.push(serie); sigue(); });
+      }, function () {
+        if (mio !== turno) return;
+        if (Date.now() < limite && !(vistos.length && dormidos.every(function (x) { return prendidos.indexOf(x) >= 0; }))) return setTimeout(probar, 2000).unref();
+        anotar([]);
+        if (prendidos.length) log('Pantallas prendidas: ' + prendidos.length);
+      });
+    }
+    if (esperan) esperan.push(probar); else probar();
+  }
+  return { dormir: dormir, despertar: despertar };
 }
 
 // Motivo de adb install → texto para /pc.
@@ -62,7 +109,8 @@ function motivo(s) { var m = MOTIVOS.filter(function (x) { return x[0].test(s); 
 // adb reverse se pierde si se desenchufa o se reinicia la tablet. Al arrancar y cada 10 s: si hay una conectada y le
 // falta el túnel del puerto, se vuelve a hacer. Solo con el puerto de la tablet (3000) y sin DOCKIT_ADB=0: las pruebas
 // y los servidores de desarrollo no lo tocan. estado(): { adb: si está en la PC, lista: [{ id, nombre, estado, tunel, fallo, app… }] }.
-function vigilar(puerto, log) {
+// dormir(listo) y despertar(todas): las pantallas; sin adb no hacen nada.
+function vigilar(puerto, log, archivo) {
   var adb = buscar(), activo = !!adb && process.platform === 'win32' && (puerto === 3000 || !!SIMULADO) && process.env.DOCKIT_ADB !== '0';
   var apps = {}, mirado = 0;   // apps: serie → { codigo (0: no está), at, instalando, error }
   var ocupado = false, falla = '', avisado = 0, vistos = [], t, tunel = 'tcp:' + puerto;
@@ -135,7 +183,8 @@ function vigilar(puerto, log) {
         app: !app || a.codigo == null ? null : !a.codigo ? 'falta' : a.codigo < app.codigo ? 'vieja' : 'bien' };
     }) };
   }
-  return { estado: estado, instalar: instalar };
+  var p = activo ? pantallas(adb, archivo, log, revisar) : { dormir: function (listo) { listo(); }, despertar: function () { } };
+  return { estado: estado, instalar: instalar, dormir: p.dormir, despertar: p.despertar };
 }
 
-module.exports = { vigilar: vigilar, dormir: dormir, leerLista: leerLista };
+module.exports = { vigilar: vigilar, leerLista: leerLista };

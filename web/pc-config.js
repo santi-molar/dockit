@@ -55,14 +55,22 @@
       DC = d; pintar();
     });
   }
-  // Versión, actualizaciones, inicio con Windows y sensores. Mientras baja una actualización se mira cada segundo.
+  // Versión, actualizaciones, inicio con Windows y sensores. Mientras baja una actualización se mira dos veces por segundo.
   function instalacion(s, d) {
     if (s === 200 && d) { I = d; pintar(); avance(); }
     clearTimeout(tAvance);
-    if (I && I.actualizaciones && I.actualizaciones.fase === 'bajando') tAvance = setTimeout(function () { SK.lx('GET', '/api/instalacion', null, instalacion); }, 1000);
+    if (I && I.actualizaciones && I.actualizaciones.fase === 'bajando') tAvance = setTimeout(function () { SK.lx('GET', '/api/instalacion', null, instalacion); }, 500);
   }
-  // El porcentaje cambia solo, sin repintar: no se pierde un clic ni lo repite un lector de pantalla.
-  function avance() { var e = $('cfg-avance'); if (e && I.actualizaciones) e.textContent = ' ' + I.actualizaciones.avance + ' %'; }
+  // La barra y los números cambian solos, sin repintar: no se pierde un clic ni los repite un lector de pantalla.
+  function avance() {
+    var e = $('cfg-avance'), a = I && I.actualizaciones, v, mb;
+    if (!e || !a) return;
+    v = a.fase === 'instalando' ? 100 : a.avance || 0; mb = (a.tam || 0) / 1048576;
+    e.firstChild.setAttribute('aria-valuenow', v);
+    e.firstChild.firstChild.style.transform = 'translateX(' + (v - 100) + '%)';
+    e.lastChild.firstChild.textContent = SK.t('{0} de {1} MB', Math.round(mb * v / 100), Math.round(mb));
+    e.lastChild.lastChild.textContent = v + ' %';
+  }
   function pedir(ruta, cuerpo, otro) {
     SK.lx('POST', '/api/instalacion/' + ruta, cuerpo, function (s, d) { if (s !== 200) SK.pc.avisar(motivo(s, d, otro)); instalacion(s, d); });
   }
@@ -101,11 +109,12 @@
     p.textContent = '';
     f = p.appendChild(SK.texto('p', 'nota cfg-intro', SK.t('Es la misma para todos los dispositivos y cambia al instante.')));
     f.setAttribute('data-s', 'personalizacion');
-    SK.personalizacion(C, bloqueDe('personalizacion'), bloqueDe('personalizacion'), opciones, guardar);
+    SK.personalizacion(C, bloqueDe('personalizacion'), bloqueDe('personalizacion'), opciones, guardar, llave);
     cuentas(bloqueDe('conexiones'));
     integraciones(bloqueDe('conexiones'));
     idioma(bloqueDe('general'));
     avisos(bloqueDe('general'));
+    pantallas(bloqueDe('general'));
     if (C.mezclador && M.favs) favoritas(bloqueDe('general'));
     clima(bloqueDe('general'));
     if (I && I.inicio !== null) conWindows(bloqueDe('general'));
@@ -135,7 +144,14 @@
       a.fase === 'instalando' ? SK.t('Instalando la versión {0}. Dockit se cierra y vuelve a abrirse solo.', a.nueva) : SK.t('Todavía no se buscó una versión nueva.');
     k = b.appendChild(SK.el('p', 'nota'));
     k.appendChild(SK.texto('span', '', nota)).setAttribute('role', 'status');
-    if (a.fase === 'bajando') { k.appendChild(SK.el('span')).id = 'cfg-avance'; avance(); }
+    if (a.fase === 'bajando' || a.fase === 'instalando') {
+      k = b.appendChild(SK.el('div', 'cfg-descarga')); k.id = 'cfg-avance';
+      k = k.appendChild(SK.el('div', 'cfg-pista'));
+      k.setAttribute('role', 'progressbar'); k.setAttribute('aria-valuemin', '0'); k.setAttribute('aria-valuemax', '100'); k.setAttribute('aria-label', SK.t('Descarga de la actualización'));
+      k.appendChild(SK.el('i'));
+      k = k.parentNode.appendChild(SK.el('div', 'cfg-cuanto')); k.appendChild(SK.el('span')); k.appendChild(SK.el('span'));
+      avance();
+    }
     if (a.error) b.appendChild(SK.texto('p', 'nota mal', a.error));
     k = b.appendChild(SK.el('div', 'acciones'));
     // Un solo botón, con la misma clave y sin deshabilitarlo del todo: así conserva el foco al pasar de un estado a otro.
@@ -172,6 +188,10 @@
     b.appendChild(SK.texto('h3', '', SK.t('Avisos de la PC')));
     b.appendChild(SK.texto('p', 'nota', C.notificaciones ? SK.t('Cuánto se ve de las notificaciones de Windows en los dispositivos. A los celulares, además, hay que darles permiso en Dispositivos.') : SK.t('Las notificaciones están apagadas en Conexiones.')));
     opciones(b, 'avisos', [['txt', SK.t('Con texto')], ['from', SK.t('Solo remitente')], ['off', SK.t('Apagados')]], C.interfaz.avisos, function (v) { guardar({ interfaz: { avisos: v } }); }, !C.notificaciones);
+  }
+  function pantallas(b) {
+    b.appendChild(SK.texto('h3', '', SK.t('Pantallas')));
+    interruptor(b, 'pantallas', SK.t('Apagar y prender las pantallas con la PC'), C.pantallas ? SK.t('Al bloquear, suspender o apagar la PC se apaga la pantalla de los dispositivos conectados por cable, y se prende cuando volvés. La de un celular, solo si está mostrando la app.') : SK.t('Las pantallas siguen prendidas aunque bloquees o suspendas la PC.'), C.pantallas, fijo('pantallas'), function () { guardar({ pantallas: !C.pantallas }); });
   }
   // Favoritas del mezclador: las elegidas y las que suenan ahora.
   function favoritas(b) {

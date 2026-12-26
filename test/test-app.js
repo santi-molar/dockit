@@ -11,7 +11,7 @@ async function hasta(fn, ms) { var fin = Date.now() + ms, v; while (!(v = await 
 function arrancar(puerto, dir, extra) {
   var env = {}, k, r = { mensajes: [], salio: null };
   for (k in process.env) if (k.indexOf('DOCKIT_') !== 0 && k.indexOf('SPOTIFY_') !== 0) env[k] = process.env[k];
-  Object.assign(env, { DOCKIT_APP: '1', DOCKIT_PORT: String(testSrv.guard(puerto)), DOCKIT_DATA_DIR: dir, DOCKIT_SIN_ENV: '1', DOCKIT_WARM: '0', DOCKIT_ADB: '0', DOCKIT_MEDIOS_HELPER: path.join(__dirname, 'mocks', 'mock-medios.js') }, extra);
+  Object.assign(env, { DOCKIT_APP: '1', DOCKIT_PORT: String(testSrv.guard(puerto)), DOCKIT_DATA_DIR: dir, DOCKIT_SIN_ENV: '1', DOCKIT_WARM: '0', DOCKIT_ADB: '0', DOCKIT_MEDIOS_HELPER: path.join(__dirname, 'mocks', 'mock-medios.js'), DOCKIT_CONTROL_HELPER: path.join(__dirname, 'mocks', 'mock-control.js') }, extra);
   r.hijo = cp.spawn(process.execPath, [path.join(RAIZ, 'server', 'index.js')], { env: env, cwd: RAIZ, stdio: ['pipe', 'pipe', 'ignore'] });
   var resto = '';
   r.hijo.stdout.on('data', function (c) {
@@ -53,6 +53,16 @@ function arrancar(puerto, dir, extra) {
     t('atajo: sacarlo deja de escuchar', r.estado === 'apagado' && !('tecla' in j));
     clearInterval(tc);
 
+    // El control remoto: la app sabe quién maneja la PC, y puede cortarlo.
+    function controles() { return s.mensajes.filter(function (m) { return 'control' in m; }).map(function (m) { return m.control; }).join(); }
+    var canal = require('net').connect(puerto, '127.0.0.1'), llego = Buffer.alloc(0);
+    canal.on('data', function (d) { llego = Buffer.concat([llego, d]); }); canal.on('error', function () { /* cortado */ });
+    canal.write('GET /api/control?equipo=celular HTTP/1.1\r\nHost: 127.0.0.1:' + puerto + '\r\nOrigin: http://127.0.0.1:' + puerto + '\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n');
+    t('control remoto: le dice a la app qué dispositivo es', await hasta(function () { return controles() === 'celular'; }, 3000), controles());
+    s.hijo.stdin.write('{"control":"cortar"}\n');
+    t('control remoto: «Cortar» lo frena y se lo dice al dispositivo', await hasta(function () { return controles() === 'celular,'; }, 3000) && await hasta(function () { return llego.indexOf(Buffer.from([0x88, 2, 0x0F, 0xA2])) > 0; }, 2000), controles());
+    canal.destroy();
+
     j = await hasta(async function () { var x = await api('GET', '/api/dispositivos'); return x.usb.length === 3 && x; }, 8000);
     t('USB: hace el túnel al arrancar, sin esperar', j && j.adb === true && j.usb[0].nombre === 'SM T510' && j.usb[0].tunel === true && fs.readFileSync(f + '.tuneles', 'utf8') === 'R52 tcp:' + puerto + ' tcp:' + puerto + '\n', JSON.stringify(j));
     t('USB: distingue el que no está autorizado y el que falla', j && j.usb[1].estado === 'unauthorized' && !j.usb[1].tunel && j.usb[2].estado === 'device' && !j.usb[2].tunel && j.usb[2].fallo && !j.usb[0].fallo);
@@ -78,6 +88,33 @@ function arrancar(puerto, dir, extra) {
     fs.writeFileSync(f + '.app', '120');
     t('app por USB: no pisa una versión más nueva', (await api('POST', '/api/dispositivos/instalar', { id: j.id })).usb && fs.readFileSync(f + '.app', 'utf8') === '120');
     t('app por USB: no se maneja por WiFi', !!require('../server/modules/wifi/permisos').negar('POST', '/api/dispositivos/instalar', { notificaciones: true, energia: true }));
+
+    // Las pantallas se apagan y se prenden con la PC: lo avisa la app.
+    var pan = f + '.pantalla', anotados = path.join(dir, 'pantallas.json');
+    function hizo() { try { return fs.readFileSync(pan, 'utf8').trim().split('\n').sort().join(); } catch (e) { return ''; } }
+    function listas() { return s.mensajes.filter(function (m) { return m.pantalla === 'lista'; }).length; }
+    async function dormir(veces) { var n = listas(); fs.rmSync(pan, { force: true }); for (var i = 0; i < (veces || 1); i++) s.hijo.stdin.write('{"pantalla":"dormir"}\n'); await hasta(function () { return listas() === n + (veces || 1); }, 5000); return hizo(); }
+    async function despertar(que) { fs.rmSync(pan, { force: true }); s.hijo.stdin.write('{"pantalla":"despertar"}\n'); await hasta(function () { return hizo() === que && !fs.existsSync(anotados); }, 5000); return hizo(); }
+    fs.writeFileSync(f, 'R52 device model:SM_T510\nCEL device model:Pixel\n');
+    r = await dormir(); t('pantallas: apaga la tablet y no el celular en otra cosa', r === 'R52 223', r);
+    r = await despertar('R52 224'); t('pantallas: al volver prende solo la tablet', r === 'R52 224', r);
+    fs.writeFileSync(f + '.frente', '');
+    r = await dormir(2); t('pantallas: bloquear y suspender juntos la apagan una vez', r === 'CEL 223,R52 223', r);
+    fs.unlinkSync(f + '.frente');
+    r = await dormir(); t('pantallas: anota lo que apagó, también después de repetir', JSON.parse(fs.readFileSync(anotados, 'utf8')).sort().join() === 'CEL,R52', r);
+    fs.writeFileSync(f, ''); fs.rmSync(pan, { force: true });
+    s.hijo.stdin.write('{"pantalla":"despertar"}\n'); await espera(700); fs.writeFileSync(f, 'R52 device model:SM_T510\nCEL device model:Pixel\n');
+    await hasta(function () { return hizo() === 'CEL 224,R52 224'; }, 6000);
+    t('pantallas: si el USB tarda, insiste; y prende el celular que apagó', hizo() === 'CEL 224,R52 224' && await hasta(function () { return !fs.existsSync(anotados); }, 2000), hizo());
+    fs.writeFileSync(f, ''); s.hijo.stdin.write('{"pantalla":"despertar"}\n'); await espera(300);
+    fs.writeFileSync(f, 'R52 device model:SM_T510\n'); await dormir(); await espera(2500);
+    t('pantallas: si se bloquea de nuevo, deja de intentar prenderla', hizo() === 'R52 223', hizo());
+    await despertar('R52 224');
+    await api('POST', '/api/config', { pantallas: false });
+    fs.writeFileSync(f, 'R52 device model:SM_T510\n');
+    r = await dormir() + await (async function () { s.hijo.stdin.write('{"pantalla":"despertar"}\n'); await espera(500); return hizo(); })();
+    t('pantallas: apagado en /pc, no toca nada y contesta igual', r === '', r);
+    fs.writeFileSync(f, 'R52 device model:SM_T510\nABC unauthorized\nFALLA device model:Rota\n');
 
     viejo = s.mensajes[0].idioma;
     await api('POST', '/api/config', { idioma: viejo === 'es' ? 'en' : 'es' });

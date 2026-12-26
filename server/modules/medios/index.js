@@ -4,7 +4,7 @@
 //   GET  /api/medios/tapa?k=clave    la tapa de lo que suena (la clave cambia con la canción).
 //   POST /api/medios/accion          { a: toggle|play|pause|next|prev|seek, pos }.
 //   GET  /api/notificaciones?desde=n las notificaciones nuevas desde que arrancó el servidor (n: la última vista).
-//   GET  /api/notificaciones/logo?a= el ícono de la app de una notificación. Su color va con cada notificación (Docki, web/nucleo/docki.js).
+//   GET  /api/notificaciones/logo?a= el ícono de la app de una notificación.
 // Las notificaciones se apagan desde la página de la PC (config.notificaciones); por WiFi piden permiso aparte.
 var TX = require('../../idioma');
 var crypto = require('crypto'), H = require('../../http'), mixer = require('../audio/mixer'), procesoLib = require('./proceso');
@@ -19,15 +19,6 @@ function nombreApp(aumid) {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
 }
 function sha(s) { return crypto.createHash('sha1').update(s).digest('hex').slice(0, 16); }
-
-// El color de una app para Docki: uno muy oscuro se aclara, para que se despegue del fondo. '' si no hay color.
-function colorApp(c) {
-  var n, l, i;
-  if (!/^#[0-9a-f]{6}$/.test(c || '')) return '';
-  n = parseInt(c.slice(1), 16); l = [n >> 16 & 255, n >> 8 & 255, n & 255];
-  for (i = 0; i < 12 && l[0] * .299 + l[1] * .587 + l[2] * .114 < 80; i++) l = l.map(function (v) { return Math.round(v + (255 - v) * .12); });
-  return '#' + l.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join('');
-}
 
 function crear(ctx) {
   var json = H.json, config = ctx.config, ayudante = procesoLib.crear(ctx.cfg.DATOS);
@@ -93,40 +84,33 @@ function crear(ctx) {
   // Se lee el centro de actividades como mucho cada 1 s y solo si alguien pregunta. La primera lectura marca todo lo que
   // ya estaba como visto: solo se avisa lo que llega después. Cada nueva recibe un número creciente.
   function leerNotif() {
-    if (N.vuelo) return N.vuelo;   // también mientras falta un color
+    if (N.vuelo) return N.vuelo;
     if (Date.now() - N.t < 1000) return Promise.resolve();
     var yo = N;   // si se apagan mientras tanto, N es otro y esta lectura ya no cuenta
     N.vuelo = ayudante.pedir('notif').then(function (r) {
-      var vivas = {}, nuevas = {};
+      var vivas = {};
       if (N !== yo) return;
-      N.t = Date.now();
-      if (!r.ok) { N.vuelo = null; N.error = r.error || 'error del ayudante'; return; }
+      N.vuelo = null; N.t = Date.now();
+      if (!r.ok) { N.error = r.error || 'error del ayudante'; return; }
       N.acceso = r.acceso; N.error = '';
       (r.lista || []).forEach(function (n) {
         vivas[n.nid] = 1;
         if (N.vistas[n.nid] || !N.base) { N.vistas[n.nid] = 1; return; }
         N.vistas[n.nid] = 1;
         N.items.push({ id: ++N.seq, app: n.app || nombreApp(n.aumid), titulo: n.titulo || '', texto: n.texto || '', t: n.t || Date.now(), logo: n.aumid ? sha(n.aumid) : '' });
-        if (n.aumid) { nuevas[sha(n.aumid)] = 1; LOGOS[sha(n.aumid)] = LOGOS[sha(n.aumid)] || { aumid: n.aumid, b: null, color: '' }; }
+        if (n.aumid) LOGOS[sha(n.aumid)] = LOGOS[sha(n.aumid)] || { aumid: n.aumid, b: null };
       });
       for (var k in N.vistas) if (!vivas[k]) delete N.vistas[k];   // la descartaron en Windows
       if (N.items.length > 20) N.items = N.items.slice(-20);
       N.base = true;
-      return colores(Object.keys(nuevas)).then(function () { yo.vuelo = null; });
     }).catch(function (e) { yo.vuelo = null; yo.t = Date.now(); yo.error = e.message; });
     return N.vuelo;
   }
-  // El ícono de una app se lee una sola vez, con su primera notificación: así el color ya va con ella. Si tarda, sale sin color.
-  function colores(l) {
-    l = l.filter(function (k) { return !LOGOS[k].b && !LOGOS[k].sin; }).map(function (k) { return leerLogo(LOGOS[k]).catch(function () {}); });
-    if (!l.length) return Promise.resolve();
-    return Promise.race([Promise.all(l), new Promise(function (ok) { setTimeout(ok, 1000); })]);
-  }
-  // true si quedó leído; false si la app no tiene ícono.
+  // true si quedó leído; false si la app no tiene ícono o si la notificación ya no está en Windows (con la próxima se vuelve a pedir).
   function leerLogo(l) {
     return ayudante.pedir('logo', { app: aumidPlano(l.aumid) }).then(function (r) {
-      if (!r.ok) { l.sin = true; return false; }
-      l.b = Buffer.from(r.b64, 'base64'); l.tipo = /^image\/[a-z+.-]+$/.test(r.tipo || '') ? r.tipo : 'image/png'; l.color = colorApp(r.color);
+      if (!r.ok) return false;
+      l.b = Buffer.from(r.b64, 'base64'); l.tipo = /^image\/[a-z+.-]+$/.test(r.tipo || '') ? r.tipo : 'image/png';
       return true;
     });
   }
@@ -136,7 +120,7 @@ function crear(ctx) {
     await leerNotif();
     if (N.error && !N.base) return json(res, 503, { error: 'helper_failed', detail: N.error });
     if (N.acceso && N.acceso !== 'Allowed') return json(res, 200, { supported: false, reason: TX.t('Windows no le da acceso a Dockit a las notificaciones: se habilita en Configuración › Privacidad y seguridad › Notificaciones.') });
-    json(res, 200, { supported: true, ultimo: N.seq, ahora: Date.now(), items: N.items.filter(function (x) { return x.id > desde; }).map(function (x) { return Object.assign({ color: LOGOS[x.logo] ? LOGOS[x.logo].color : '' }, x); }) });
+    json(res, 200, { supported: true, ultimo: N.seq, ahora: Date.now(), items: N.items.filter(function (x) { return x.id > desde; }) });
   }
   // El AUMID viaja sin comillas y con / en lugar de \ (los de programas comunes son rutas); el ayudante compara igual.
   function aumidPlano(a) { return String(a).replace(/\\/g, '/').replace(/"/g, ''); }
@@ -172,4 +156,4 @@ function crear(ctx) {
   };
 }
 
-module.exports = { crear: crear, nombreApp: nombreApp, colorApp: colorApp };
+module.exports = { crear: crear, nombreApp: nombreApp };

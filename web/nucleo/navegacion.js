@@ -80,5 +80,6 @@
     marcar(nombre);
   }
   SK.abrirMezclador = function () { alternar('mezclador', SK.mezclador.abrir); };
+  SK.abrirApps = function () { alternar('apps', SK.tablet.apps); };   // el botón de la barra lateral
   SK.abrirAjustes = function () { alternar('ajustes', SK.abrirEquipo); };
 })();

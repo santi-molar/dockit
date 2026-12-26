@@ -10,8 +10,17 @@
 //   inv: los que se ven "solo al usarlos" y el lugar que toman prestado. h: 0 o 1 (qué mitad); null, el lugar entero.
 (function () {
   'use strict';
-  var GAP = 12, ANCHO = 1146, FILA = 169, PUNTA = 32, UNION = 8, JUNTOS = 4;   // JUNTOS: separación entre accesos directos; UNION: su punta. FILA: 3 en fila,
-  // con las celdas de alto como las de 6 en ese mismo lugar
+  var GAP = 12, PUNTA = 32, UNION = 8, JUNTOS = 4, RELOJ = 132;   // JUNTOS: separación entre accesos directos; UNION: su punta; RELOJ: alto del grande
+  // Las medidas de Inicio: izq y der, el ancho de cada columna; arriba y abajo, el alto de cada fila. Sin la barra lateral hay
+  // 90 px más de ancho y sin los controles de música, 104 más de alto (docs/PLAN-0.5.0.md).
+  function medidas(o) {
+    var m = { izq: o && o.lateral ? 570 : 528, der: o && o.lateral ? 654 : 606, arriba: o && o.musica ? 340 : 300, abajo: o && o.musica ? 406 : 342 };
+    m.x = o && o.lateral ? 22 : 112;   // dónde empieza en la pantalla
+    m.w = m.izq + GAP + m.der; m.h = m.arriba + GAP + m.abajo;
+    return m;
+  }
+  // Lo que cambia las medidas, sacado de config.interfaz: { sinReloj, lateral, musica } (las dos últimas, si están ocultas).
+  function opciones(i) { var b = i.ocultar || {}; return { sinReloj: i.reloj === 'ninguno', lateral: !!b.lateral, musica: !!b.musica }; }
   // tam: 'a' solo ancho, 'm' solo medio, 'am' los dos. uso: puede verse solo al usarlo.
   var W = {
     dir1: { tam: 'am' }, dir2: { tam: 'am' }, clima: { tam: 'am' }, pc: { tam: 'am' }, pomodoro: { tam: 'm' },
@@ -29,9 +38,9 @@
   function esDirecto(id) { return id === 'dir1' || id === 'dir2'; }
   function puede(id, tam) { return W[id].tam.indexOf(tam) >= 0; }
 
-  // Caja de un lugar dentro del área de contenido (1146 × 654). La columna izquierda está alineada con los accesos.
-  function caja(q, h) {
-    var izq = q < 2, x = izq ? 0 : 540, w = izq ? 528 : ANCHO - 540, y = q % 2 ? 312 : 0, alto = q % 2 ? 342 : 300, m = (w - GAP) / 2;
+  // Caja de un lugar dentro del área de contenido (1146 × 654 con las dos barras). La columna izquierda está alineada con los accesos.
+  function caja(q, h, o) {
+    var d = medidas(o), izq = q < 2, x = izq ? 0 : d.izq + GAP, w = izq ? d.izq : d.der, y = q % 2 ? d.arriba + GAP : 0, alto = q % 2 ? d.abajo : d.arriba, m = (w - GAP) / 2;
     return h == null ? { x: x, y: y, w: w, h: alto } : { x: x + h * (m + GAP), y: y, w: m, h: alto };
   }
   // Dónde está puesto: { q, h, ancho } o null.
@@ -67,10 +76,11 @@
   }
 
   // ---------- Lo que se ve ----------
+  // o: ver opciones. Sin reloj, los accesos en fila ocupan también el lugar del grande.
   // Con los invitados abiertos (lista de ids): { id: { x, y, w, h, medio, lugar } } por cada widget puesto.
   // Un invitado medio sobre un ancho tapa la mitad: lo que había pasa a la otra mientras dure. Al que queda tapado entero le corresponde null.
-  function vista(e, abiertos) {
-    var r = {};
+  function vista(e, abiertos, o) {
+    var r = {}, sinReloj = !!o && o.sinReloj;
     e.q.forEach(function (c, q) {
       [0, 1].forEach(function (h) {
         var id = c.m[h], mitad = c.a ? null : h, tapa = null, b, oculto = false;
@@ -84,19 +94,19 @@
         if (tapa !== null && W[id].uso) oculto = true;
         if (oculto) { r[id] = null; return; }
         if (tapa !== null) mitad = 1 - tapa;
-        b = caja(q, mitad);
+        b = caja(q, mitad, o);
         b.medio = mitad !== null; b.lugar = q;
-        if (esDirecto(id)) { b.fila = !!(c.t && !b.medio); if (b.fila) b.h = FILA; }
+        if (esDirecto(id)) { b.fila = !!(c.t && !b.medio); if (b.fila && !sinReloj) b.h = (b.h - JUNTOS) / 2; }   // con las celdas de alto como las de 6 en ese mismo lugar
         r[id] = b;
       });
     });
-    unir(r);
+    unir(r, sinReloj, medidas(o).h);
     return r;
   }
   // Dos de accesos directos que se tocan forman un bloque: quedan a 4 px y solo se redondean las puntas de afuera.
   // p: las cuatro puntas, desde arriba a la izquierda y en el sentido del reloj.
-  function unir(r) {
-    var l = ['dir1', 'dir2'].filter(function (id) { return r[id]; }), A, B, a, b, baja;
+  function unir(r, sinReloj, alto) {
+    var celda, l = ['dir1', 'dir2'].filter(function (id) { return r[id]; }), A, B, a, b, baja;
     l.forEach(function (id) { r[id].p = [PUNTA, PUNTA, PUNTA, PUNTA]; });
     if (l.length < 2) return;
     a = r.dir1; b = r.dir2;
@@ -105,9 +115,12 @@
     if (A.y + A.h + GAP === B.y && A.x < B.x + B.w && B.x < A.x + A.w) {   // uno sobre el otro: se estira el más angosto
       baja = A.w === B.w ? (GAP - JUNTOS) / 2 : A.w < B.w ? GAP - JUNTOS : 0;
       a.h += baja; b.y -= GAP - JUNTOS - baja; b.h += GAP - JUNTOS - baja;
-      // Con 3 en fila abajo, todas las celdas miden lo mismo: tres filas de 167 hasta el reloj grande; con 4 arriba, las de esos 4.
-      if (b.fila) {
-        if (A.w === B.w) { a.h = 2 * 167 + JUNTOS; b.y = a.y + a.h + JUNTOS; }
+      // Con 3 en fila abajo, todas las celdas miden lo mismo: tres filas (de 167, con las dos barras) hasta el reloj grande; con 4 arriba, las de esos 4.
+      // Sin reloj, esas tres filas llegan hasta abajo de todo; con 4 arriba, la de abajo toma lo que queda.
+      if (b.fila && sinReloj) {
+        if (A.w === B.w) { celda = Math.floor((alto - 2 * JUNTOS) / 3); a.h = 2 * celda + JUNTOS; b.y = a.y + a.h + JUNTOS; b.h = alto - b.y; }
+      } else if (b.fila) {
+        if (A.w === B.w) { celda = Math.floor((alto - RELOJ - GAP - 2 * JUNTOS) / 3); a.h = 2 * celda + JUNTOS; b.y = a.y + a.h + JUNTOS; }
         b.h = (a.h - JUNTOS) / 2;
       }
       if (B.x <= A.x) a.p[3] = UNION;
@@ -167,7 +180,7 @@
     return r.slice(0, n);
   }
 
-  var M = { W: W, CELULAR: CELULAR, POR_PAGINA: POR_PAGINA, FILAS: FILAS, celularOriginal: celularOriginal, celularValido: celularValido, pagina: pagina, peso: peso, columnas: columnas, directosCelular: directosCelular, original: original, valida: valida, caja: caja, donde: donde, choca: choca, puede: puede, vista: vista, relojGrande: relojGrande,
+  var M = { W: W, CELULAR: CELULAR, POR_PAGINA: POR_PAGINA, FILAS: FILAS, celularOriginal: celularOriginal, celularValido: celularValido, pagina: pagina, peso: peso, columnas: columnas, directosCelular: directosCelular, original: original, valida: valida, caja: caja, medidas: medidas, opciones: opciones, RELOJ: RELOJ, donde: donde, choca: choca, puede: puede, vista: vista, relojGrande: relojGrande,
     esDirecto: esDirecto, orden: orden, directos: directos, cuantos: cuantos, esDiscord: esDiscord };
   if (typeof module !== 'undefined' && module.exports) { module.exports = M; return; }
 

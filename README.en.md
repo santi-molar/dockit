@@ -12,11 +12,11 @@ Turn an old tablet or phone into a dashboard for your Windows PC. Free and open 
 
 - **Music:** controls whatever is playing on the PC, in any app, and shows lyrics in time with the song.
 - **Mixer:** a separate volume for each program.
-- **PC status:** CPU, GPU and RAM usage and, if you install that part, temperatures. It can also shut the PC down and turn on Game mode.
+- **PC status:** CPU, GPU and RAM usage and, if you install that part, temperatures. It can also shut the PC down and turn on Game mode. Over a cable, the device’s screen turns off when you lock, sleep or shut down the PC, and turns back on when you return.
 - **Shortcuts:** opens programs, websites and keyboard shortcuts on the PC.
+- **Remote control:** use the device as a mouse and keyboard for the PC, with shortcuts such as copy, paste or switch windows. While it’s in use, the PC shows a notice and you can stop it from there.
 - **Alerts:** shows Windows notifications.
-- **Docki, the mascot:** changes with what’s happening on the PC, delivers alerts in each app’s color and tells you if the connection drops. You can hide it.
-- **Widgets:** weather, pomodoro, notes with text, lists, photos and drawings (make them on the PC, or press Alt + Shift + N from any program, and tick off tasks on the device), Spotify and Claude Code (it tells you when a chat has finished or is waiting for you). You choose which ones to show and where, separately for the tablet and the phone: it can even be a full screen of shortcuts.
+- **Widgets:** weather, pomodoro, notes with text, lists, photos and drawings (make them on the PC, or press Alt + Shift + N from any program, and tick off tasks on the device), Spotify and Claude Code (it tells you when a chat has finished or is waiting for you). You choose which ones to show and where, separately for the tablet and the phone: it can even be a full screen of shortcuts, and you can hide the bars and the clock.
 
 Everything is set up on the PC. The device only displays and controls, so an old one is enough.
 
@@ -24,6 +24,7 @@ Everything is set up on the PC. The device only displays and controls, so an old
 |---|---|
 | ![Home with the Spotify, pomodoro, Claude and PC widgets](capturas/en/widgets.png) | ![Synced lyrics](capturas/en/letra.png) |
 | ![Spotify screen with playlists](capturas/en/spotify.png) | ![Arranging Home from the PC](capturas/en/pc.png) |
+| ![Remote control: touchpad, mouse buttons, shortcuts and arrow keys](capturas/en/control.png) | |
 
 *The songs, playlists and chats in these screenshots are made up.*
 
@@ -51,7 +52,7 @@ All three are off by default. You connect them under **Connections**, in the PC 
 
 ## Privacy
 
-Dockit has no servers of its own and collects no statistics. Your data stays on your PC, in `%APPDATA%\Dockit`. Over WiFi, devices are paired with a code and the connection is encrypted.
+Dockit has no servers of its own and collects no statistics. Your data stays on your PC, in `%APPDATA%\Dockit`. Over WiFi, devices are paired with a code and the connection is encrypted. To use remote control over WiFi, each one also needs your permission.
 
 It connects to the internet only for these:
 

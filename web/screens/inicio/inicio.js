@@ -36,7 +36,7 @@
     SK.on('suspension', reanudar);
     SK.on('pantalla', elegirReloj);
     SK.on('sesion', pintarConectado);
-    SK.on('preferencias', function (k) { if (k === 'widgets') colocar(); });
+    SK.on('preferencias', function (k) { if (k === 'widgets' || k === 'reloj') colocar(); });
     document.addEventListener('visibilitychange', reanudar);
   }
   function mostrar() {
@@ -177,13 +177,18 @@
     n.style.left = c.x + 'px'; n.style.top = c.y + 'px';
     n.style.width = c.w + 'px'; n.style.height = c.h + 'px';
   }
+  // De fábrica, los de arriba miden 300 (bajo) y los de abajo 342; sin los controles de música, 340 y 406 (alto).
+  function altura(n, c) { n.classList.toggle('bajo', c.h < 340); n.classList.toggle('alto', c.h > 400); }
   function colocar() {
-    var L = SK.lugares, e, abiertos, id, c, abierto;
+    var L = SK.lugares, e, abiertos, id, c, abierto, o;
     if (!el.raiz) return;
     if (SK.movil) return colocarPaginas();
     e = L.estado();
     abiertos = W.map(function (x) { return x.nombre; }).filter(function (n) { return e.inv[n]; });
-    V = L.vista(e, abiertos);
+    o = SK.pref.ocultas();
+    el.raiz.classList.toggle('ancha', o.lateral);
+    el.raiz.classList.toggle('alta', o.musica);
+    V = L.vista(e, abiertos, o);
     for (id in C) {
       c = V[id];
       C[id].classList.toggle('oculto', !L.donde(e, id));
@@ -191,16 +196,16 @@
       if (!c) continue;
       ubicar(C[id], c);
       C[id].classList.toggle('medio', c.medio);
-      C[id].classList.toggle('bajo', c.h < 342);
+      altura(C[id], c);
       C[id].classList.toggle('izquierda', c.lugar < 2);
     }
     pintarDirectos();
     W.forEach(function (x) {
       abierto = e.inv[x.nombre];
-      c = abierto ? L.caja(abierto[0], abierto[1]) : V[x.nombre];
+      c = abierto ? L.caja(abierto[0], abierto[1], o) : V[x.nombre];
       x.el.classList.toggle('fijo', !abierto);
       x.el.classList.toggle('tapado', !c);
-      if (c) { ubicar(x.el, c); x.el.classList.toggle('bajo', c.h < 342); }
+      if (c) { ubicar(x.el, c); altura(x.el, c); }
     });
     elegirReloj();
     // Los pusieron, los sacaron, o algo los tapó o los destapó.
@@ -211,6 +216,7 @@
     var x, y, t = 0;
     el.pags = [0, 1].map(function () { return el.raiz.appendChild(SK.el('div', 'pag')); });
     SK.on('formato', medirResumen);
+    SK.on('barras', function () { if (I.visible) colocar(); });   // sin las barras, las páginas miden otra cosa
     el.puntos = el.raiz.appendChild(SK.el('div', 'puntos', '<i></i><i></i>'));
     el.puntos.setAttribute('aria-hidden', 'true');
     // La hora del toque, no la de ahora: un celular lento lo procesa tarde.
@@ -248,7 +254,7 @@
     var L = SK.lugares, c = L.celular(), q = L.pagina(c, 'resumen');
     q = q >= 0 && c.p[q].length === 3;
     C.resumen.classList.toggle('entre-tres', q);
-    C.resumen.classList.toggle('angosto', q && SK.raiz().offsetWidth < 740);
+    C.resumen.classList.toggle('angosto', q && SK.raiz().offsetWidth + (SK.pref.ocultas().lateral ? 52 : 0) < 740);
   }
   // Pasa a la otra página. Con Discord abierto, que tapa todo, no hace nada.
   SK.paginaInicio = function () {
@@ -259,10 +265,11 @@
   };
   // Un solo estado para los dos relojes. El grande, en Inicio, con 3 accesos directos en fila y sin Discord
   // ni LoL abiertos (los fijos no cuentan); en todo lo demás, el de la barra lateral.
+  // Con esa barra oculta no hay otro: el grande solo se va si algo se abre en su lugar.
   function elegirReloj() {
-    var e = SK.lugares.estado();
+    var e = SK.lugares.estado(), solo = SK.pref.ocultas().lateral;
     SK.raiz().classList.toggle('con-reloj-grande', !SK.movil && SK.pantallaActual() === 'inicio' && SK.lugares.relojGrande(e) &&
-      !W.some(function (x) { return e.inv[x.nombre]; }));
+      !W.some(function (x) { var p = e.inv[x.nombre]; return p && (!solo || p[0] === 1); }));
   }
   SK.widgets = {
     poner: function (nombre, w, zona) {
@@ -337,7 +344,7 @@
     el.frase.classList.remove('larga');
     el.detalle.textContent = v.detalle;
     el.barras.innerHTML = v.barras.map(function (b, i) {
-      return '<div class="cl-hora cl-' + b.familia + (i ? '' : ' ahora') + '"><b>' + b.t + '°</b><div class="cl-barra" style="height:' + b.alto + 'px">' +
+      return '<div class="cl-hora cl-' + b.familia + (i ? '' : ' ahora') + '"><b>' + b.t + '°</b><div class="cl-barra" style="--h:' + b.alto + 'px">' +
         SK.formaClima(b.familia, 24) + '</div><span>' + b.hora + '</span></div>';
     }).join('');
     return true;
@@ -437,7 +444,6 @@
         ['cpu', 'gpu', 'ram'].forEach(function (k) { pintarMetrica(k, null, null); });
         if (!I.ocupado) pintarJuego(null);
       }
-      if (!viejo && (s === 200 || s === 0)) SK.emit('pc', I.pc);
       pintarConectado();
       if (listo) listo();
       if (n !== I.seq) return;   // ya hay un pedido más nuevo que programa el siguiente
@@ -522,7 +528,7 @@
     SK.lx('POST', '/api/pc/powerplan', { on: on }, function (s, d) {
       I.ocupado = false;
       I.minSeq = I.seq + 1;   // los pedidos de estado que ya salieron traen el plan anterior
-      if (s === 200 && d) { pw.on = !!d.on; E.juego = pw.on; SK.emit('juego', pw.on); SK.toast(d.on ? SK.t('Modo juego activado') : SK.t('Plan de energía restaurado')); }
+      if (s === 200 && d) { pw.on = !!d.on; E.juego = pw.on; SK.toast(d.on ? SK.t('Modo juego activado') : SK.t('Plan de energía restaurado')); }
       else SK.toast(s === 0 ? SK.msg(0) : SK.t('No se pudo cambiar el plan de energía'));
       pintarJuego(pw);
       if (listo) listo();

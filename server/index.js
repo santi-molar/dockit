@@ -1,10 +1,10 @@
 'use strict';
 // Dockit — servidor local. Escucha en 127.0.0.1; por WiFi, solo si se activa (modules/wifi). Sin dependencias (Node 18+).
 // Sirve el frontend (web/) y la API de cada integración (server/modules/<módulo>/index.js).
-// Cada módulo exporta crear(ctx) y devuelve { rutas: { 'MÉTODO /ruta': fn(req, res, u) }, prefijos?, calentar?, alIniciar?, cerrar? }.
+// Cada módulo exporta crear(ctx) y devuelve { rutas: { 'MÉTODO /ruta': fn(req, res, u) }, prefijos?, canales? (WebSocket: { ruta: fn(ws, req) }), calentar?, alIniciar?, cerrar? }.
 var cfg = require('./entorno'); // primero: lee .env (solo desarrollo) antes de cargar los módulos
 var http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
-var H = require('./http'), ajustes = require('./ajustes'), config = require('./config'), app = require('./app');
+var H = require('./http'), ajustes = require('./ajustes'), config = require('./config'), app = require('./app'), ws = require('./ws');
 
 var VERSION = require('../package.json').version;
 var PERF = process.env.DOCKIT_PERF === '1';
@@ -19,15 +19,16 @@ var ctx = { cfg: cfg, log: log, ajustes: ajustes, config: config, version: VERSI
 var spotify = require('./modules/spotify').crear(ctx);
 ctx.spotify = spotify.servicio;
 var sistema = require('./modules/sistema').crear(ctx);
-var MODULOS = [spotify, sistema].concat(['audio', 'wifi', 'configuracion', 'medios', 'discord', 'claude', 'notas', 'instalacion'].map(function (n) { return require('./modules/' + n).crear(ctx); }));
+var MODULOS = [spotify, sistema].concat(['audio', 'wifi', 'configuracion', 'medios', 'discord', 'claude', 'notas', 'control', 'instalacion'].map(function (n) { return require('./modules/' + n).crear(ctx); }));
 
-var RUTAS = {}, PREFIJOS = [];
+var RUTAS = {}, PREFIJOS = [], CANALES = {};
 MODULOS.forEach(function (m) {
   Object.keys(m.rutas || {}).forEach(function (k) {
     if (RUTAS[k]) throw new Error('Ruta duplicada: ' + k);
     RUTAS[k] = m.rutas[k];
   });
   (m.prefijos || []).forEach(function (p) { PREFIJOS.push(p); });
+  Object.assign(CANALES, m.canales);
 });
 
 // ---------- Precalentado ----------
@@ -61,7 +62,7 @@ function gzBuf(key, f, cb) {
 // /sw.js se sirve con la lista de archivos de web/ y una versión que es el hash de su contenido: si cambia
 // cualquier archivo, cambia sw.js y la tablet baja la versión nueva sola (recarga una vez, ver arranque.js).
 // La firma (tamaño y fecha de cada archivo) evita releerlos todos en cada pedido.
-var SW = { firma: null, cuerpo: null, etiqueta: '' }, SIN_SW = { '/sw.js': 1, '/reset.html': 1, '/pc.html': 1, '/pc.css': 1, '/pc.js': 1, '/pc-wifi.js': 1, '/pc-config.js': 1, '/pc-lugares.js': 1, '/pc-inicio.js': 1, '/pc-celular.js': 1, '/pc-personalizacion.js': 1, '/pc-nav.js': 1, '/pc-usb.js': 1, '/pc-qr.js': 1, '/pc-reloj.js': 1, '/pc-notas.js': 1, '/idiomas/pc-en.js': 1, '/assets/fuentes/OFL.txt': 1, '/assets/fuentes/OFL-Outfit.txt': 1, '/assets/fuentes/outfit-latin.woff2': 1 };
+var SW = { firma: null, cuerpo: null, etiqueta: '' }, SIN_SW = { '/sw.js': 1, '/canal.html': 1, '/reset.html': 1, '/pc.html': 1, '/pc.css': 1, '/pc.js': 1, '/pc-wifi.js': 1, '/pc-config.js': 1, '/pc-lugares.js': 1, '/pc-inicio.js': 1, '/pc-celular.js': 1, '/pc-personalizacion.js': 1, '/pc-nav.js': 1, '/pc-usb.js': 1, '/pc-qr.js': 1, '/pc-reloj.js': 1, '/pc-notas.js': 1, '/idiomas/pc-en.js': 1, '/assets/fuentes/OFL.txt': 1, '/assets/fuentes/OFL-Outfit.txt': 1, '/assets/fuentes/outfit-latin.woff2': 1 };
 function listarWeb(dir, base, a) {
   fs.readdirSync(dir).forEach(function (n) {
     var f = path.join(dir, n), st = fs.statSync(f), u = base + '/' + n;
@@ -150,7 +151,17 @@ ctx.atender = function (req, res) {
     if (!res.headersSent) H.json(res, 500, { error: 'internal' }); else res.end();
   });
 };
+// WebSocket, con los mismos controles. El navegador no deja agregar la cabecera propia, pero siempre manda el origen: acá es obligatorio.
+ctx.subir = function (req, s, cabeza) {
+  var p = req.url.split('?')[0], wifi = s.dockit, w = null, bien = !!req.headers.origin && Object.prototype.hasOwnProperty.call(CANALES, p);
+  s.on('error', function () { /* se cortó */ });
+  if (bien) bien = wifi ? !ctx.wifi.negar(req, p) : HOSTS.indexOf(req.headers.host) >= 0 && ORIGENES.indexOf(req.headers.origin) >= 0;
+  if (bien) w = ws.aceptar(req, s, cabeza);
+  if (!w) return s.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+  CANALES[p](w, req);
+};
 var srv = http.createServer(ctx.atender);
+srv.on('upgrade', ctx.subir);
 srv.on('error', function (e) {
   if (e.code === 'EADDRINUSE') console.error('El puerto ' + cfg.PUERTO + ' ya está en uso. ¿Hay otro Dockit abierto?');
   else console.error(e.message);

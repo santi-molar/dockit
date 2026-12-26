@@ -42,6 +42,8 @@
     'Abrir la letra': 'Open lyrics',
     'Inicio': 'Home',
     'Mezclador': 'Mixer',
+    'Mostrar las barras': 'Show the bars',
+    'Mostrar la barra lateral': 'Show the sidebar',
     'Ajustes': 'Settings',
     'DOM LUN MAR MIÉ JUE VIE SÁB': 'SUN MON TUE WED THU FRI SAT',
     'Domingo Lunes Martes Miércoles Jueves Viernes Sábado': 'Sunday Monday Tuesday Wednesday Thursday Friday Saturday',
@@ -51,6 +53,19 @@
     'mantener presionado para abrir las apps de {0}': 'press and hold to open the apps on {0}',
     'Pantalla en suspensión. Tocar para volver': 'Screen asleep. Tap to return',
     'Suspensión': 'Sleep',
+    'Suspender ahora': 'Sleep now',
+    'Control remoto': 'Remote control',
+    'Un dedo': 'One finger', 'mover': 'move', 'Un toque': 'One tap', 'clic': 'click', 'Dos dedos': 'Two fingers', 'desplazar': 'scroll', 'Un toque con dos dedos': 'A two-finger tap', 'clic derecho': 'right-click',
+    'Clic': 'Click', 'Clic derecho': 'Right-click',
+    'La PC no pudo empezar el control remoto.': 'The PC couldn’t start remote control.',
+    'Se cortó desde la PC': 'Stopped from the PC', 'Podés retomarlo cuando quieras.': 'You can pick it up again whenever you like.', 'Volver a usar': 'Use it again',
+    'Teclado': 'Keyboard', 'Atajos': 'Shortcuts', 'Cerrar el teclado': 'Close the keyboard', 'Texto para la PC': 'Text for the PC', 'Mayús': 'Shift', 'Supr': 'Del', 'Suprimir': 'Delete',
+    'Flecha izquierda': 'Left arrow', 'Flecha arriba': 'Up arrow', 'Flecha abajo': 'Down arrow', 'Flecha derecha': 'Right arrow',
+    'Copiar': 'Copy', 'Pegar': 'Paste', 'Deshacer': 'Undo', 'Elegir todo': 'Select all', 'Cambiar ventana': 'Switch window', 'Escritorio': 'Desktop', 'Buscar': 'Search', 'Cerrar ventana': 'Close window',
+    'No se pudo abrir el control remoto.': 'Couldn’t open remote control.',
+    'Otro dispositivo está controlando la PC': 'Another device is controlling the PC', 'Usar este': 'Use this one',
+    '{0} ms de demora': '{0} ms delay',
+    'Muestra la hora en grande. Se sale con un toque': 'Shows the time in full screen. Tap to exit',
     'Buscando apps…': 'Looking for apps…',
     'Apps del celular': 'Phone apps',
     'Pantalla de inicio': 'Home screen',
@@ -352,13 +367,7 @@
     'Probando…': 'Trying…',
     'Vincular por WiFi': 'Pair over WiFi',
     'Listo, volvió la PC': 'The PC is back',
-    'Seguís donde estabas.': 'Pick up where you left off.',
-    'llegó un aviso': 'a notification arrived',
-    'todo en orden': 'all good',
-    'escuchando música': 'listening to music',
-    'la PC está exigida': 'the PC is working hard',
-    'en enfoque': 'focusing',
-    'sin conexión con la PC': 'not connected to the PC'
+    'Seguís donde estabas.': 'Pick up where you left off.'
   };
   for (k in T) m[k] = T[k];
 })();

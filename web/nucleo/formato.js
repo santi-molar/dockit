@@ -29,6 +29,7 @@
     s = (w < h ? w / ALTO : Math.min(h / ALTO, (w - notch) / ANCHO)).toFixed(3);
     if (!(+s > 0)) return;
     F = { w: w, h: h, s: +s };
+    raiz.classList.toggle('vertical', w < h);   // solo el control remoto (screens/control)
     st.setProperty('--ancho', Math.floor(w / s) + 'px');
     st.setProperty('--alto', Math.floor(h / s) + 'px');
     st.setProperty('--escala', String(Math.min(1, s)));
@@ -36,6 +37,7 @@
       try { m = String(p.margenes()).split(','); } catch (e) { m = []; }
       st.setProperty('--izq', (+m[0] || 0) / s + 'px');
       st.setProperty('--der', (+m[1] || 0) / s + 'px');
+      st.setProperty('--arr', (+m[2] || 0) / s + 'px');
     }
     c = 'width=' + Math.round(w / s) + ', initial-scale=' + s + ', minimum-scale=' + s + ', maximum-scale=' + s + ', user-scalable=no, viewport-fit=cover';
     if (c === puesto) return;
@@ -44,7 +46,7 @@
   }
   function medir() {
     var v = window.visualViewport, a = document.activeElement, w, h;
-    if (a && a.tagName === 'INPUT') return;   // con el teclado abierto la ventana se achica: no se cambia la escala
+    if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return;   // con el teclado abierto la ventana se achica: no se cambia la escala
     if (document.hidden || !v || !v.width || !v.height) return;
     w = v.width * v.scale; h = v.height * v.scale;
     if (F && (w < h) !== (F.w < F.h)) { F = null; libre = Date.now() + 1500; }   // giró: las primeras medidas valen todas

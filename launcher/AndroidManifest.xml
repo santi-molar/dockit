@@ -4,8 +4,8 @@
      El paquete de acá es el del código: el ID con el que se instala lo pone compilar.ps1 (producto.json, idAndroid). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="app.dockit.launcher"
-    android:versionCode="6"
-    android:versionName="1.5">
+    android:versionCode="7"
+    android:versionName="1.6">
 
     <!-- Android 15 en adelante no instala apps hechas para una versión anterior a la 24. -->
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34" />

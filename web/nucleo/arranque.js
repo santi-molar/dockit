@@ -5,7 +5,7 @@
 
   SK.barraLateral(raiz);
   SK.barraInferior(raiz);
-  SK.docki(raiz);
+  SK.barrasOcultas(raiz);
   SK.sinPc(raiz);
 
   SK.ir('inicio');
@@ -15,7 +15,7 @@
 
   // Service worker (web/sw.js): los archivos salen de su caché. Cuando hay una versión nueva se activa sola y la
   // página recarga UNA vez, pero nunca con una ventana abierta o en Letra: espera.
-  function ocupada() { return SK.ventana.abierta() || SK.pantallaActual() === 'letra'; }
+  function ocupada() { return SK.ventana.abierta() || /^(letra|control)$/.test(SK.pantallaActual()); }
   try {
     if (navigator.serviceWorker) {
       var habia = !!navigator.serviceWorker.controller, recargando = false;

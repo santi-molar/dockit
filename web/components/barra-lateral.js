@@ -4,11 +4,12 @@
 // En Inicio, sin widgets abiertos, lo reemplaza el reloj grande (SK.relojGrande): mismo temporizador y mismos toques.
 // El estilo se elige en la PC: los que no son el Clásico los dibuja nucleo/reloj.js encima de estos (.reloj-svg).
 // Cuál se ve lo decide una sola clase, 'con-reloj-grande' en #app (inicio.js).
+// Sin reloj (se elige en la PC) y con Dockit como pantalla de inicio de Android, aparece el botón Apps.
 // Dentro de Dockit Launcher, mantenerlo presionado (600 ms) abre las apps de la tablet (components/tablet.js).
 (function () {
   'use strict';
   var SK = window.SK;
-  var DIALOGOS = { mezclador: 1, ajustes: 1 };
+  var DIALOGOS = { mezclador: 1, ajustes: 1, apps: 1 };
 
   SK.barraLateral = function (raiz) {
     var nav = SK.el('nav', 'lateral'), botones = {}, reloj, h, m, f, dib, G = null, rt = 0;
@@ -25,6 +26,7 @@
     }
     function olvidar() { CAJAS = {}; }
     SK.on('formato', olvidar);
+    SK.on('barras', olvidar);   // ocultas en Inicio, los botones van en otro lado (components/barras.js)
     window.addEventListener('resize', olvidar);
     [['inicio', SK.t('Inicio'), function () {
       // En el celular, tocarlo estando en Inicio (y sin una ventana abierta) pasa a la otra página.
@@ -33,10 +35,11 @@
     }],
       ['spotify', 'Spotify', function () { SK.ir('spotify'); }],
       ['mezclador', SK.t('Mezclador'), function () { SK.abrirMezclador(); }],
-      ['ajustes', SK.t('Ajustes'), function () { SK.abrirAjustes(); }]
+      ['ajustes', SK.t('Ajustes'), function () { SK.abrirAjustes(); }],
+      ['apps', SK.nombreApps, function () { SK.abrirApps(); }]
     ].forEach(function (b) {
       if (b[0] === 'spotify' && !SK.movil) return;
-      var e = SK.el('button', 'btn', SK.icono(b[0], 26));
+      var e = SK.el('button', 'btn b-' + b[0], SK.icono(b[0], 26));
       e.setAttribute('aria-label', b[1]);
       e.addEventListener('click', b[2]);
       botones[b[0]] = e;
@@ -77,8 +80,18 @@
       reloj.addEventListener('click', function () { if (largo) { largo = false; return; } SK.suspender(); });
     }
     toques(reloj);
+    // Los que dibuja nucleo/reloj.js: ni el Clásico ni «Sin reloj».
+    function conDibujo() { var k = SK.pref.reloj(); return k !== 'clasico' && k !== 'ninguno'; }
+    // El reloj, o en su lugar el botón Apps.
+    function mostrar() {
+      var sin = SK.pref.reloj() === 'ninguno', app = window.DockitAndroid;
+      reloj.classList.toggle('oculto', sin);
+      if (G) G.el.classList.toggle('oculto', sin);
+      botones.apps.classList.toggle('oculto', !(sin && SK.tablet.hay() && app.esInicio && app.esInicio()));
+    }
+    SK.on('pantalla-inicio', mostrar);
     function pintar() {
-      var d = new Date(), R = SK.relojes, x = R.datos(d, R.clima()), k = SK.pref.reloj(), propio = k !== 'clasico';
+      var d = new Date(), R = SK.relojes, x = R.datos(d, R.clima()), k = SK.pref.reloj(), propio = conDibujo();
       h.textContent = x.h;
       m.textContent = x.m;
       f.textContent = x.corto;
@@ -105,9 +118,9 @@
       if (svg) SK.relojes.ajustar(caja);
     }
     // Oculto o sin la fuente no se puede medir lo que entra: se ajusta al volver a verse.
-    SK.on('pantalla', function () { if (SK.pref.reloj() === 'clasico') return; SK.relojes.ajustar(dib); if (G) SK.relojes.ajustar(G.dib); });
-    SK.on('preferencias', function (k) { if (k === 'reloj') pintar(); });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (SK.pref.reloj() !== 'clasico') pintar(); });
+    SK.on('pantalla', function () { if (!conDibujo()) return; SK.relojes.ajustar(dib); if (G) SK.relojes.ajustar(G.dib); });
+    SK.on('preferencias', function (k) { if (k !== 'reloj') return; mostrar(); pintar(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (conDibujo()) pintar(); });
     // Reloj grande de Inicio (frame 21): lo pide inicio.js al armar la pantalla.
     SK.relojGrande = function () {
       var b = SK.el('button', 'btn reloj-grande'), hora = b.appendChild(SK.el('span', 'rg-hora'));
@@ -118,9 +131,11 @@
       G.fecha = b.appendChild(SK.el('span', 'rg-fecha'));
       G.dib = b.appendChild(SK.el('span', 'reloj-svg'));
       toques(b);
+      mostrar();
       pintar();
       return b;
     };
+    mostrar();
     pintar();
     // Al volver de la pantalla apagada, la hora se corrige enseguida.
     document.addEventListener('visibilitychange', function () { if (!document.hidden) pintar(); });

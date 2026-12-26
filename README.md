@@ -12,11 +12,11 @@ Convertí una tablet o un celular viejo en un tablero de tu PC con Windows. Grat
 
 - **Música:** maneja lo que suene en la PC, en cualquier app, y muestra la letra al ritmo de la canción.
 - **Mezclador:** el volumen de cada programa por separado.
-- **Estado de la PC:** uso de la CPU, la GPU y la RAM y, si instalás esa parte, las temperaturas. También la apaga y activa el Modo juego.
+- **Estado de la PC:** uso de la CPU, la GPU y la RAM y, si instalás esa parte, las temperaturas. También la apaga y activa el Modo juego. Por cable, la pantalla del dispositivo se apaga cuando bloqueás, suspendés o apagás la PC, y se prende cuando volvés.
 - **Accesos:** abre programas, sitios y atajos de teclado de la PC.
+- **Control remoto:** usa el dispositivo como mouse y teclado de la PC, con atajos como copiar, pegar o cambiar de ventana. Mientras se usa, la PC lo avisa y lo podés cortar desde ahí.
 - **Avisos:** muestra las notificaciones de Windows.
-- **Docki, la mascota:** cambia según lo que pasa en la PC, te da los avisos con el color de cada app y te dice si se cortó la conexión. Se puede ocultar.
-- **Widgets:** clima, pomodoro, notas con texto, listas, fotos y dibujos (las hacés en la PC, también con Alt + Shift + N desde cualquier programa, y tildás las tareas desde el dispositivo), Spotify y Claude Code (te avisa cuando un chat terminó o te está esperando). Elegís cuáles van y dónde, por separado para la tablet y para el celular: puede ser una pantalla entera de accesos.
+- **Widgets:** clima, pomodoro, notas con texto, listas, fotos y dibujos (las hacés en la PC, también con Alt + Shift + N desde cualquier programa, y tildás las tareas desde el dispositivo), Spotify y Claude Code (te avisa cuando un chat terminó o te está esperando). Elegís cuáles van y dónde, por separado para la tablet y para el celular: puede ser una pantalla entera de accesos, y también se pueden ocultar las barras y el reloj.
 
 Todo se configura en la PC. El dispositivo solo muestra y controla, así que alcanza con uno viejo.
 
@@ -24,6 +24,7 @@ Todo se configura en la PC. El dispositivo solo muestra y controla, así que alc
 |---|---|
 | ![Inicio con los widgets de Spotify, pomodoro, Claude y PC](capturas/es/widgets.png) | ![Letra sincronizada](capturas/es/letra.png) |
 | ![Pantalla de Spotify con playlists](capturas/es/spotify.png) | ![Organizar Inicio desde la PC](capturas/es/pc.png) |
+| ![Control remoto: touchpad, botones del mouse, atajos y flechas](capturas/es/control.png) | |
 
 *Las capturas usan canciones, playlists y chats inventados.*
 
@@ -51,7 +52,7 @@ Las tres vienen apagadas. Se conectan en **Conexiones**, en la ventana de la PC,
 
 ## Privacidad
 
-Dockit no tiene servidores propios ni junta estadísticas. Tus datos quedan en tu PC, en `%APPDATA%\Dockit`. Por WiFi, los dispositivos se vinculan con un código y la conexión va cifrada.
+Dockit no tiene servidores propios ni junta estadísticas. Tus datos quedan en tu PC, en `%APPDATA%\Dockit`. Por WiFi, los dispositivos se vinculan con un código y la conexión va cifrada. Para usar el control remoto por WiFi, además, cada uno necesita tu permiso.
 
 Se conecta a internet solo para esto:
 

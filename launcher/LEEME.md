@@ -9,7 +9,7 @@ Viene con Dockit (carpeta `apk` del programa) y se instala desde `/pc` › Dispo
 - **Por WiFi:** muestra un QR y una dirección corta (`IP:3443/apk`). Es el mismo puerto del WiFi, así que el firewall se permite una sola vez. Es lo único que Dockit sirve sin cifrar, y solo mientras el diálogo está abierto (`server/modules/wifi/entrega.js`). Después de instalarla, el diálogo sigue con el código para vincular.
 - **Por cable USB:** con la depuración USB aceptada, la instala con `adb install` y la abre (`server/modules/sistema/adb.js`).
 
-Cuando Dockit trae una versión más nueva de la app, `/pc` ofrece actualizarla en cada dispositivo. Por WiFi lo sabe porque la app dice su versión en el User-Agent (`DockitLauncher/6`), y por cable se lo pregunta a Android. Se compara el `versionCode` del manifiesto: hay que subirlo en cada cambio.
+Cuando Dockit trae una versión más nueva de la app, `/pc` ofrece actualizarla en cada dispositivo. Por WiFi lo sabe porque la app dice su versión en el User-Agent (`DockitLauncher/7`), y por cable se lo pregunta a Android. Se compara el `versionCode` del manifiesto: hay que subirlo en cada cambio.
 
 ## Cómo se conecta
 
@@ -38,6 +38,8 @@ En esa misma página se quita un dispositivo y se le permite leer las notificaci
 - Le da a la página `window.DockitAndroid`, que solo responde si la página cargada es la de Dockit:
   - `conexion()`: `usb` o `wifi`.
   - `brillo(0..1 | -1)`: Dockit lo baja al 5 % en la suspensión y lo devuelve al salir.
+  - `control(si)`: se abrió o se cerró el control remoto. Mientras se ve, el celular se puede usar también en vertical.
+  - Al revés, la app le avisa a la página cuánto tapa el teclado: `SK.teclado(0..1)`.
   - `esInicio()` / `usarInicio(si)`: pantalla de inicio de Android. Cuando cambia, la página recibe el evento `pantalla-inicio`.
   - `vinculado()` / `vincular()`: si está vinculado por WiFi, y abrir la pantalla para hacerlo.
   - `apps()` / `abrir(paquete)`: las apps del equipo. Se abren manteniendo presionado el reloj (`web/components/tablet.js`).

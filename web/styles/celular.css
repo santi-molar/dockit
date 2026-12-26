@@ -29,8 +29,6 @@
 .movil .reloj.con-estilo { padding: 0; }
 
 .movil .barra-inf { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; height: 60px; gap: 8px; padding: 0 8px; border-radius: 30px; }
-.movil .con-docki .barra-inf { left: 72px; }   /* Docki vive en esa esquina */
-.movil .docki { left: 4px; top: auto; bottom: 7px; width: 64px; height: 64px; }
 .movil .barra-ctl { gap: 4px; }
 .movil .barra-ctl .fab { width: 48px; height: 48px; border-radius: 16px; }
 .movil .mini { flex: 1; width: auto; min-width: 0; height: 48px; gap: 10px; padding: 0 12px 0 6px; border-radius: 16px; }
@@ -41,9 +39,27 @@
 .movil .mini-pista { left: 52px; right: 12px; bottom: 2px; height: 2px; }
 .movil .barra-inf .desl-h { width: 112px; height: 48px; }
 
+/* ---------- Barras ocultas de Inicio (components/barras.js) ---------- */
+/* Las páginas dejan 14 px para la rayita. Los puntos se corren a la derecha: en el medio está ella. */
+.movil .oculta-lateral .pantalla { left: 14px; }
+.movil .oculta-musica .pantalla { bottom: 14px; }
+.movil .oculta-musica .puntos { bottom: -9px; right: 24px; justify-content: flex-end; }
+.movil .asoma.oculta-musica .puntos { display: none; }
+.movil .rayita { top: 76px; width: 28px; height: 140px; padding-left: 5px; }
+.movil .rayita i { width: 4px; height: 48px; border-radius: 2px; }
+.movil .oculta-musica .rayita { left: 50%; top: auto; bottom: 0; width: 160px; height: 30px; margin-left: -80px; padding: 0 0 5px; }
+.movil .oculta-musica .rayita i { width: 48px; height: 4px; }
+.movil .velo { left: calc(0px - var(--mi)); right: calc(0px - var(--md)); width: auto; height: 100%; }
+.movil .oculta-lateral .lateral { left: 8px; top: 146px; width: 64px; padding: 14px 8px; border-radius: 32px; }
+.movil .oculta-lateral.oculta-musica .lateral { left: 14px; top: auto; bottom: 14px; width: auto; padding: 0; border-radius: 0; }
+.movil .oculta-lateral.oculta-musica .barra-inf { padding-left: 8px; }
+.movil .oculta-lateral.oculta-musica .barra-inf::before { width: calc(var(--botones, 3) * 50px + 5px); height: 32px; }
+/* En uno angosto, con los botones ahí la canción no entraría: el volumen queda en el Mezclador. */
+.movil .oculta-lateral.oculta-musica.angosta .barra-inf .desl-h { display: none; }
+
 /* ---------- Ventanas y avisos ---------- */
 .movil .oscurecido { left: calc(0px - var(--mi)); right: calc(0px - var(--md)); width: auto; height: auto; bottom: 72px; }
-.movil .sin-barras .oscurecido { height: auto; bottom: 0; }
+.movil .sin-barras .oscurecido, .movil .oculta-musica .oscurecido { height: auto; bottom: 0; }
 .movil .dialogo { max-width: calc(100% - 80px); max-height: calc(100% - 16px); overflow-y: auto; padding: 14px 20px 18px; border-radius: 28px; }
 .movil .dialogo-titulo { font-size: 19px; }
 .movil .dialogo-cuerpo { margin-top: 10px; }
@@ -54,23 +70,10 @@
 .movil .aviso { left: auto; right: 8px; top: 8px; width: 440px; max-width: calc(100% - 80px); gap: 12px; padding: 12px 16px; border-radius: 24px; }
 .movil .aviso .btn-chico { height: 44px; border-radius: 22px; }
 
-.movil .aviso.con-docki-aviso { border-width: 3px; }
-.movil .aviso.globo { left: 69px; right: auto; top: auto; bottom: 73px; width: 372px; padding: 9px 48px 11px 16px; border-radius: 24px 24px 24px 8px; }
-.movil .con-docki-aviso .aviso-x { right: 0; top: 0; }
-.movil .globo .aviso-meta { font-size: 13px; line-height: 17px; }
-.movil .globo .aviso-titulo { margin-top: 1px; font-size: 15px; line-height: 20px; }
-.movil .globo .aviso-texto { margin-top: 0; font-size: 14px; line-height: 19px; }
-.movil .aviso.capsula { left: 130px; right: 130px; top: 4px; width: fit-content; max-width: calc(100% - 260px); min-height: 56px; gap: 9px; padding: 0 20px 0 11px; border-radius: 28px; }
-.movil .sin-barras .aviso.capsula { left: 276px; right: 174px; max-width: calc(100% - 450px); }   /* en Letra, entre la portada y los botones */
-.movil .capsula .docki-cara { width: 44px; height: 34px; }
-.movil .capsula .aviso-logo { width: 28px; height: 28px; border-radius: 9px; }
-.movil .capsula .aviso-cuerpo { font-size: 14px; line-height: 18px; }
-.movil .capsula .aviso-titulo { margin-right: 7px; }
-.movil .aviso-cuenta { min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px; font-size: 14px; line-height: 26px; text-align: center; }
-
-/* Sin la PC: Docki a la izquierda y el texto al lado; apilado no entra. */
+/* Sin la PC: el dibujo a la izquierda y el texto al lado; apilado no entra. */
 .movil .sin-pc { flex-direction: row; gap: 32px; box-shadow: 0 0 0 80px var(--bg); }   /* la franja de la cámara, como .sus */
-.movil .sin-pc-docki { width: 200px; height: 200px; }
+.movil .sin-pc-dibujo { width: 128px; height: 128px; border-radius: 64px; }
+.movil .sin-pc-dibujo svg { width: 60px; height: 60px; }
 .movil .sin-pc-lado { align-items: flex-start; width: 360px; text-align: left; }
 .movil .sin-pc-titulo { margin-top: 0; font-size: 22px; line-height: 28px; }
 .movil .sin-pc-texto { font-size: 15px; line-height: 21px; }
@@ -154,6 +157,7 @@
 .movil .fila-titulo { font-size: 15px; }
 .movil .fila-valor { margin-top: 1px; font-size: 13px; }
 .movil .grupo { --r-fila: 20px; }
+.movil .equipo-accion { height: 64px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; padding: 0 16px; font-size: 15px; }
 .movil .equipo-nota { margin-top: 10px; font-size: 13px; }
 
 /* ---------- Spotify ---------- */
@@ -300,13 +304,11 @@
 .movil .sus-clima { margin-top: 10px; font-size: 16px; }
 .movil .sus-svg { height: calc(100% - 56px); }
 .movil .sus-cancion { bottom: 12px; max-width: calc(100% - 32px); height: 36px; font-size: 14px; }
-.movil .sus-docki { left: 16px; bottom: 12px; width: 64px; height: 64px; }
-.movil .con-docki .sus-cancion { max-width: calc(100% - 192px); }
 
-/* ---------- Siempre horizontal: en vertical (solo pasa en el navegador) se pide girarlo ---------- */
+/* ---------- Siempre horizontal: en vertical (solo pasa en el navegador) se pide girarlo. Menos el control remoto ---------- */
 .girar { display: none; }
 @media (orientation: portrait) {
-  .movil #app { display: none; }
-  .movil .girar { position: fixed; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; font-size: 18px; color: var(--text-2); }
+  .movil:not(.en-control) #app { display: none; }
+  .movil:not(.en-control) .girar { position: fixed; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; font-size: 18px; color: var(--text-2); }
   .movil .girar svg { transform: rotate(90deg); color: var(--primary); }
 }

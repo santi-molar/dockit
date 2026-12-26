@@ -1,6 +1,6 @@
 // Lo que solo existe dentro de Dockit Launcher (la APK, Etapa 15; GUIA-ESTILO.md §11), por window.DockitAndroid:
 //   - brillo bajo durante la suspensión;
-//   - apps de la tablet: mantener presionado el reloj abre un diálogo para abrirlas.
+//   - apps de la tablet: un diálogo para abrirlas, que sale manteniendo presionado el reloj, del engranaje o, sin reloj, de la barra lateral.
 // En el navegador (sin la APK) no hace nada.
 (function () {
   'use strict';
@@ -9,6 +9,7 @@
 
   function puente() { return window.DockitAndroid || null; }
 
+  SK.nombreApps = SK.movil ? SK.t('Apps del celular') : SK.t('Apps de la tablet');
   SK.tablet = {
     hay: function () { var p = puente(); return !!(p && p.apps && p.abrir); },
     apps: abrirApps
@@ -20,11 +21,11 @@
   });
 
   // Diálogo con las apps de la tablet (lista de la APK: nombre e ícono). Tocar una la abre y cierra el diálogo.
-  function abrirApps() {
+  function abrirApps(alCerrar) {
     var p = puente(), grilla = SK.el('div', 'apps-tablet'), d;
     if (!SK.tablet.hay()) return;
     grilla.appendChild(SK.texto('p', 'apps-tablet-nota', SK.t('Buscando apps…')));
-    d = SK.dialogo({ titulo: SK.movil ? SK.t('Apps del celular') : SK.t('Apps de la tablet'), ancho: 760, cuerpo: grilla, clase: 'dialogo-apps-tablet' });
+    d = SK.dialogo({ titulo: SK.nombreApps, ancho: 760, cuerpo: grilla, clase: 'dialogo-apps-tablet', alCerrar: alCerrar });
     // La lista se arma en la APK (íconos incluidos): se pide después de que se vea el diálogo.
     setTimeout(function () {
       var l = [];

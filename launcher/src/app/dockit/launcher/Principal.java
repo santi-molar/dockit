@@ -9,7 +9,7 @@ package app.dockit.launcher;
 //   - elegir la conexión, vincular y esperar a la PC (assets/conexion.html);
 //   - ocupar también la franja de la cámara (notch) e informarle a la página cuánto mide;
 //   - window.DockitAndroid: brillo (suspensión), apps del equipo (reloj presionado), márgenes del notch, pantalla de
-//     inicio y vincular por WiFi (Ajustes).
+//     inicio y vincular por WiFi (Ajustes), y control (el celular en vertical y la medida del teclado, en el control remoto).
 
 import android.app.Activity;
 import android.app.ActivityManager;
@@ -18,6 +18,7 @@ import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -91,7 +92,7 @@ public class Principal extends Activity {
     SharedPreferences datos;            // "cable": este equipo ya se usó por USB
     volatile String cache = null;   // lista de apps ya armada (Puente.apps)
     volatile long cacheAt = 0;
-    volatile String margenes = "0,0";   // franja de la cámara a la izquierda y a la derecha, en dp (Puente.margenes)
+    volatile String margenes = "0,0,0";   // franja de la cámara a la izquierda, a la derecha y arriba, en dp (Puente.margenes)
 
     // Cada 4 s, con la app a la vista: si volvió la PC, si se enchufó el cable o si hay que pasar a WiFi.
     final Runnable revisar = new Runnable() {
@@ -353,7 +354,7 @@ public class Principal extends Activity {
             public WindowInsets onApplyWindowInsets(View v, WindowInsets i) {
                 DisplayCutout c = i.getDisplayCutout();
                 float d = getResources().getDisplayMetrics().density;
-                String m = c == null ? "0,0" : Math.round(c.getSafeInsetLeft() / d) + "," + Math.round(c.getSafeInsetRight() / d);
+                String m = c == null ? "0,0,0" : Math.round(c.getSafeInsetLeft() / d) + "," + Math.round(c.getSafeInsetRight() / d) + "," + Math.round(c.getSafeInsetTop() / d);
                 if (!m.equals(margenes)) {
                     margenes = m;
                     if (propia) web.evaluateJavascript("window.SK&&SK.formato&&SK.formato()", null);
@@ -370,8 +371,9 @@ public class Principal extends Activity {
         web.onResume(); pantallaCompleta();
         eligiendo = false;
         if (!esInicio()) ofrecerInicio(false);   // no se eligió, o después se eligió otra
-        verInicio(); h.removeCallbacks(revisar); h.postDelayed(revisar, REVISAR_MS); }
-    @Override protected void onPause() { h.removeCallbacks(revisar); if (web != null) { web.onPause(); mantenerWifi(false); pausada = SystemClock.elapsedRealtime(); } super.onPause(); }
+        verInicio(); h.removeCallbacks(revisar); h.postDelayed(revisar, REVISAR_MS);
+        if (controlando) { h.removeCallbacks(mirarTeclado); h.post(mirarTeclado); } }
+    @Override protected void onPause() { h.removeCallbacks(revisar); h.removeCallbacks(mirarTeclado); if (web != null) { web.onPause(); mantenerWifi(false); pausada = SystemClock.elapsedRealtime(); } super.onPause(); }
     @Override protected void onDestroy() { h.removeCallbacksAndMessages(null); if (visible == this) visible = null; if (viva == this) viva = null; if (web != null) web.destroy(); super.onDestroy(); }
 
     // Botón Inicio estando ya en Dockit: vuelve a la pantalla Inicio de Dockit.
@@ -407,6 +409,41 @@ public class Principal extends Activity {
     // devuelve solo. Se vuelve a pedir cuando el teclado se cierra, y si las barras aparecen con el teclado cerrado
     // (gesto desde el borde), a los 2 s.
     boolean teclado = false;
+    int tapado = 0;   // lo que tapa el teclado, en milésimos del alto
+    boolean controlando = false;
+    // Se le dice a la página, que acomoda el control remoto arriba del teclado. Android no siempre avisa cuando se abre o
+    // se cierra: mientras se ve el control, se mira cada tanto.
+    final Runnable mirarTeclado = new Runnable() { public void run() { avisarTeclado(); h.postDelayed(this, 300); } };
+    void avisarTeclado() {
+        View d = getWindow().getDecorView();
+        int alto = d.getHeight(), t;
+        if (alto <= 0) return;
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsets i = d.getRootWindowInsets();
+            t = i == null ? 0 : i.getInsets(WindowInsets.Type.ime()).bottom;
+        } else {
+            Rect r = new Rect();
+            d.getWindowVisibleDisplayFrame(r);
+            t = alto - r.bottom;
+        }
+        t = t * 1000 / alto;
+        if (t < 150) t = 0;   // las barras de Android
+        if (t == tapado && t == 0) return;   // abierto se repite: la página pudo haberlo abierto recién
+        tapado = t;
+        if (propia) web.evaluateJavascript("window.SK&&SK.teclado&&SK.teclado(" + t / 1000.0 + ")", null);
+    }
+    // En el control remoto, el celular se puede usar también en vertical (todo lo demás, siempre horizontal) y Android
+    // informa lo que tapa el teclado: con adjustNothing, el del manifiesto, no lo hace.
+    void enControl(boolean si) {
+        h.removeCallbacks(mirarTeclado);
+        tapado = 0;
+        controlando = si;
+        if (si) h.post(mirarTeclado);
+        getWindow().setSoftInputMode(si ? WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE : WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+        if (!celular) return;
+        int o = si ? ActivityInfo.SCREEN_ORIENTATION_SENSOR : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+        if (getRequestedOrientation() != o) setRequestedOrientation(o);
+    }
     final Runnable ocultarBarras = new Runnable() { public void run() { if (!teclado) pantallaCompleta(); } };
 
     void vigilarBarras() {
@@ -445,7 +482,7 @@ public class Principal extends Activity {
             return true;
         }
         @Override
-        public void onPageStarted(WebView v, String url, Bitmap ico) { propia = esPropia(url); local = LOCAL.equals(url); }
+        public void onPageStarted(WebView v, String url, Bitmap ico) { enControl(false); propia = esPropia(url); local = LOCAL.equals(url); }
         // Sin historial: la página de espera no queda atrás de Dockit.
         @Override
         public void onPageFinished(WebView v, String url) { v.clearHistory(); }
@@ -474,7 +511,11 @@ public class Principal extends Activity {
         @JavascriptInterface
         public String conexion() { return modo == Modo.WIFI ? "wifi" : "usb"; }
 
-        // Franja de la cámara en dp: "izquierda,derecha" (web/nucleo/formato.js).
+        // Se abrió o se cerró el control remoto.
+        @JavascriptInterface
+        public void control(final boolean si) { if (propia) runOnUiThread(new Runnable() { public void run() { enControl(si); } }); }
+
+        // Franja de la cámara en dp: "izquierda,derecha,arriba" (web/nucleo/formato.js).
         @JavascriptInterface
         public String margenes() { return margenes; }
 
