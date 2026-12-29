@@ -3,7 +3,8 @@
 //   GET  /api/medios                 lo que suena (SMTC), con el volumen general de Windows.
 //   GET  /api/medios/tapa?k=clave    la tapa de lo que suena (la clave cambia con la canción).
 //   POST /api/medios/accion          { a: toggle|play|pause|next|prev|seek, pos }.
-//   GET  /api/notificaciones?desde=n las notificaciones nuevas desde que arrancó el servidor (n: la última vista).
+//   GET  /api/notificaciones?desde=n las notificaciones nuevas desde que arrancó el servidor (n: la última vista). Con &espera=1
+//                                    contesta cuando llega una, o a los 12 s: el dispositivo no pregunta a cada rato.
 //   GET  /api/notificaciones/logo?a= el ícono de la app de una notificación.
 // Las notificaciones se apagan desde la página de la PC (config.notificaciones); por WiFi piden permiso aparte.
 var TX = require('../../idioma');
@@ -116,11 +117,15 @@ function crear(ctx) {
   }
   async function notificaciones(req, res, u) {
     var desde = parseInt(u.searchParams.get('desde'), 10) || 0;
-    if (!config.get().notificaciones) return json(res, 200, { supported: false, reason: TX.t('Las notificaciones están desactivadas en la PC.') });
+    if (!config.get().notificaciones) return json(res, 200, notifDesde(desde));
     await leerNotif();
     if (N.error && !N.base) return json(res, 503, { error: 'helper_failed', detail: N.error });
-    if (N.acceso && N.acceso !== 'Allowed') return json(res, 200, { supported: false, reason: TX.t('Windows no le da acceso a Dockit a las notificaciones: se habilita en Configuración › Privacidad y seguridad › Notificaciones.') });
-    json(res, 200, { supported: true, ultimo: N.seq, ahora: Date.now(), items: N.items.filter(function (x) { return x.id > desde; }) });
+    H.esperar(req, res, u.searchParams.get('espera') === '1', function () { leerNotif(); return notifDesde(desde); }, function (d) { return !d.supported || d.items.length || d.ultimo < desde; });
+  }
+  function notifDesde(desde) {
+    if (!config.get().notificaciones) return { supported: false, reason: TX.t('Las notificaciones están desactivadas en la PC.') };
+    if (N.acceso && N.acceso !== 'Allowed') return { supported: false, reason: TX.t('Windows no le da acceso a Dockit a las notificaciones: se habilita en Configuración › Privacidad y seguridad › Notificaciones.') };
+    return { supported: true, ultimo: N.seq, ahora: Date.now(), items: N.items.filter(function (x) { return x.id > desde; }) };
   }
   // El AUMID viaja sin comillas y con / en lugar de \ (los de programas comunes son rutas); el ayudante compara igual.
   function aumidPlano(a) { return String(a).replace(/\\/g, '/').replace(/"/g, ''); }

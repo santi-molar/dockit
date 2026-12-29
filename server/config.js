@@ -5,7 +5,7 @@
 // no estuviera, e inválida se avisa en el log y se ignora.
 // Se relee del disco si cambió (por si se editó a mano), mirándolo como mucho una vez por segundo. Esquema fijo y
 // validado: los campos que no cumplen se descartan y se avisa. Un archivo roto se guarda aparte antes de pisarlo.
-var fs = require('fs'), path = require('path'), crypto = require('crypto'), lugares = require('../web/nucleo/lugares'), teclas = require('./teclas');
+var fs = require('fs'), path = require('path'), crypto = require('crypto'), lugares = require('../web/nucleo/lugares'), cuadricula = require('../web/nucleo/cuadricula'), mate = require('../web/nucleo/mate'), teclas = require('./teclas');
 var file = null, firma = '', mirado = 0, guardado = vacio(), oyentes = [], version = 1, roto = false, avisados = {};
 var NUM = /^-?\d{1,3}(\.\d+)?$/, ID = /^[0-9a-f]{32}$/i, ID_DISCORD = /^\d{17,20}$/, CLAVE_DISCORD = /^[\w-]{16,128}$/, PAIS = /^[A-Z]{2}$/;
 
@@ -17,9 +17,11 @@ var IDIOMAS = ['auto', 'es', 'en'];   // auto: el de Windows (idioma.js)
 // atajoNota: las teclas que abren la nota rápida (teclas.js); null, sin atajo.
 // Cómo se ve Dockit en todos los dispositivos (/pc, Personalización). temas: los de web/styles/temas.css más el de fábrica.
 // lugares: los widgets de Inicio en la tablet (web/nucleo/lugares.js); null, la distribución de fábrica.
+// inicio: { tablet, celular }, los widgets y accesos en la cuadrícula de Inicio (web/nucleo/cuadricula.js); null: sale de lugares, directos y celular, los de antes.
 // celular: { p: [página 1, página 2], dir1, dir2 }, los widgets de Inicio en el celular y los accesos de cada uno (hasta 15).
 var TEMAS = ['dockit', 'lavanda', 'cielo', 'turquesa', 'menta', 'lima', 'durazno', 'rosa', 'grafito'], LETRAS = ['normal', 'grande'], AVISOS = ['txt', 'from', 'off'];
-// reloj: su estilo, o 'ninguno'. relojSus: el de la suspensión, que siempre tiene uno: el último elegido.
+// reloj: el estilo del de Inicio ('ninguno' es de antes de la cuadrícula: ahora es no poner el widget). relojClima: si lleva el clima. relojSus: el de la suspensión.
+// discordAbre: si Discord se abre en Inicio al tocar su acceso. discord: { tablet, celular }, de qué tamaño y dónde (web/nucleo/cuadricula.js, abre).
 var RELOJES = ['clasico', 'gordo', 'pildora', 'galleta'];   // web/nucleo/reloj.js
 var SUSPENSION = [0, 5, 10, 15, 30, 60];   // minutos sin tocar el dispositivo hasta que se suspende solo; 0, nunca
 // ocultar: las barras que no se ven en Inicio, en la tablet (web/components/barras.js).
@@ -29,8 +31,19 @@ var ID_PLAYLIST = /^[A-Za-z0-9]{16,40}$/, MAX_PLAYLISTS = 4;
 // directos: los accesos (ids) de los dos widgets de accesos directos, hasta 6 en cada uno; vacía, los primeros de la lista.
 var ID_ACCESO = /^[a-z0-9-]{1,32}$/, MAX_DIRECTOS = 6, MAX_CELULAR = 15;
 var POMODORO = { foco: [5, 90], corto: [1, 30], rondas: [1, 8] };
-function fabrica() { return { tema: 'dockit', reloj: 'clasico', relojSus: 'clasico', letra: 'normal', avisos: 'txt', suspension: 30, lugares: null, directos: { dir1: [], dir2: [] }, celular: lugares.celularOriginal(), ocultar: { lateral: false, musica: false }, pomodoro: { foco: 25, corto: 5, rondas: 4 }, playlists: [] }; }
-function vacio() { return { idioma: 'auto', interfaz: fabrica(), clima: null, spotify: { clientId: '', mercado: '' }, discord: null, mezclador: true, temperaturas: true, medios: true, notificaciones: true, actualizaciones: true, pantallas: true, atajoNota: ['alt', 'shift', 'n'] }; }
+// mate: el patio, el cuero, el cumpleaños ([mes, día] o null), si se viste en las otras fechas y si mira los avisos (web/nucleo/mate.js).
+function fabrica() { return { tema: 'dockit', reloj: 'clasico', relojClima: true, relojSus: 'clasico', discordAbre: true, discord: { tablet: { t: 2, l: null }, celular: { t: 2, l: null } }, letra: 'normal', avisos: 'txt', suspension: 30, inicio: { tablet: null, celular: null }, lugares: null, directos: { dir1: [], dir2: [] }, celular: lugares.celularOriginal(), ocultar: { lateral: false, musica: false }, pomodoro: { foco: 25, corto: 5, rondas: 4 }, mate: Object.assign({}, mate.FABRICA), playlists: [] }; }
+function vacio() { return { idioma: 'auto', interfaz: fabrica(), clima: null, spotify: { clientId: '', mercado: '' }, discord: null, mezclador: true, temperaturas: true, medios: true, notificaciones: true, actualizaciones: true, pantallas: true, atajoNota: ['alt', 'shift', 'n'], claude: { detalle: false, plan: false, permisos: false, avisos: false, seguir: false, espera: 30 } }; }
+// claude: lo que se prende en Conexiones (modules/claude). Suma a v lo que venga; false si algo no vale.
+function ponerClaude(v, p) {
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return false;
+  return Object.keys(v).every(function (k) {
+    if (!(k in p)) return true;
+    if (k === 'espera' ? [15, 30, 60].indexOf(p[k]) < 0 : typeof p[k] !== 'boolean') return false;
+    v[k] = p[k];
+    return true;
+  });
+}
 function avisarUnaVez(clave, msg) { if (avisados[clave] === msg) return; avisados[clave] = msg; console.warn(new Date().toLocaleTimeString() + ' Configuración: ' + msg); }
 function texto(v, max) { return typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : ''; }
 function coord(v, lim) { var n = typeof v === 'number' ? v : NUM.test(String(v)) ? parseFloat(v) : NaN; return isFinite(n) && Math.abs(n) <= lim ? Math.round(n * 1e4) / 1e4 : null; }
@@ -48,6 +61,9 @@ function lugaresValidos(e) {
     return { q: e.q.map(function (c) { var r = { a: c.a ? 1 : 0, m: [c.m[0] || null, c.m[1] || null] }; if (c.t) r.t = 1; return r; }), inv: inv };
   } catch (x) { return null; }
 }
+// La cuadrícula de la tablet, con lo justo, o null si no cierra.
+function justas(l) { return l.map(function (x) { return { id: x.id, f: x.f, c: x.c, z: x.z }; }); }   // sin lo que venga de más
+function cuadriculaValida(l) { l = cuadricula.alDia(l); return cuadricula.valida(l) ? justas(l) : null; }
 // Los que se guardaron cuando los accesos iban en íconos sueltos (acc1, acc2) y el celular tenía solo una segunda página para elegir.
 function deAntes(i) {
   var e = i && i.lugares;
@@ -57,8 +73,29 @@ function deAntes(i) {
     c.m[p.h] = !lugares.donde(e, 'dir1') ? 'dir1' : !lugares.donde(e, 'dir2') ? 'dir2' : null;
     if (!c.m[p.h]) c.a = 0; else if (id === 'acc2' && c.a && p.q === 1) c.t = 1;
   });
+  // Antes de la 0.6.0 el de la suspensión era siempre el de Inicio, y que Discord se abriera al usarlo dependía de darle un lugar.
+  if (i && typeof i === 'object' && !('relojSus' in i) && RELOJES.indexOf(i.reloj) >= 0) i.relojSus = i.reloj;
+  if (e && !('discordAbre' in i) && lugaresValidos(e) && !e.inv.discord && !lugares.donde(e, 'discord')) i.discordAbre = false;
+  if (i && typeof i === 'object') discordDeAntes(i, e);
   if (i && Array.isArray(i.celular)) { e = lugares.celularOriginal(); e.p[1] = i.celular; i.celular = e; }
   return i;
+}
+// Discord era un widget que podía quedar fijo en la tablet: sale de ahí, y se abre en el cuarto más cercano a donde estaba.
+function discordDeAntes(i, e) {
+  var l = i.inicio && i.inicio.tablet, x = Array.isArray(l) && l.filter(function (y) { return y && y.id === 'discord'; })[0], p = null, q;
+  if (x) { i.inicio.tablet = l.filter(function (y) { return y !== x; }); p = [x.f > 0 ? 2 : 0, x.c >= 2 ? 1 : 0]; }
+  else if (!l && e && lugaresValidos(e) && (q = lugares.donde(e, 'discord'))) p = [q.q % 2 * 2, q.q < 2 ? 0 : 1];
+  if (p && !('discord' in i)) { i.discord = { tablet: { t: 2, l: p } }; i.discordAbre = true; }
+}
+function discordLugar(d) {
+  var l = d && d.l;
+  if (!d || (d.t !== 1 && d.t !== 2) || (l !== null && !(Array.isArray(l) && l.length === 2 && Number.isInteger(l[0]) && l[0] >= 0 && l[0] < 4 && (l[1] === 0 || l[1] === 1)))) return null;
+  return { t: d.t, l: l && l.slice() };
+}
+// Uno o los dos: { tablet, celular }.
+function ponerDiscord(v, p) {
+  var k = p && typeof p === 'object' ? ['tablet', 'celular'].filter(function (x) { return x in p; }) : [];
+  return !!k.length && k.every(function (x) { var d = discordLugar(p[x]); if (d) v.discord[x] = d; return !!d; });
 }
 // Los accesos de cada widget de accesos directos: { dir1: [ids], dir2: [ids] }. Uno que se borró después no molesta: no se dibuja.
 function directosValidos(p, max) {
@@ -73,6 +110,23 @@ function pomodoroValido(p) {
 function playlistsValidas(l) {
   return Array.isArray(l) && l.length <= MAX_PLAYLISTS && l.every(function (x, i) { return typeof x === 'string' && ID_PLAYLIST.test(x) && l.indexOf(x) === i; }) ? l.slice() : null;
 }
+// Las cuadrículas de Inicio: { tablet, celular }, una o las dos. null: la que corresponda.
+function ponerInicio(v, p) {
+  var bien = true, hay = false;
+  [['tablet', cuadriculaValida], ['celular', celularNuevo]].forEach(function (x) {
+    var de = p && typeof p === 'object' && x[0] in p ? p[x[0]] : undefined, l = de && x[1](de);
+    if (de === undefined) return;
+    hay = true;
+    if (l || de === null) v.inicio[x[0]] = l; else bien = false;   // una mal armada no arrastra a la otra
+  });
+  return bien && hay;
+}
+function celularNuevo(c) {
+  function paginas(p) { return p && p.map(justas); }
+  function alDia(p) { return Array.isArray(p) ? p.map(cuadricula.alDia) : p; }
+  if (c && typeof c === 'object') c = { grande: c.grande, normal: alDia(c.normal), grandes: alDia(c.grandes) };
+  return cuadricula.celularValido(c) ? { grande: c.grande, normal: paginas(c.normal), grandes: paginas(c.grandes) } : null;
+}
 // Pone en v lo válido de p y devuelve los campos que no lo son.
 function ponerInterfaz(v, p) {
   var malos = [], l;
@@ -81,12 +135,15 @@ function ponerInterfaz(v, p) {
     if (!(x[0] in p)) return;
     if (x[1].indexOf(p[x[0]]) >= 0) v[x[0]] = p[x[0]]; else malos.push('interfaz.' + x[0]);
   });
-  if (v.reloj !== 'ninguno') v.relojSus = v.reloj;
+  ['relojClima', 'discordAbre'].forEach(function (k) { if (!(k in p)) return; if (typeof p[k] === 'boolean') v[k] = p[k]; else malos.push('interfaz.' + k); });
   if ('lugares' in p) { l = p.lugares === null ? null : lugaresValidos(p.lugares); if (l || p.lugares === null) v.lugares = l; else malos.push('interfaz.lugares'); }
+  if ('inicio' in p && !ponerInicio(v, p.inicio)) malos.push('interfaz.inicio');
+  if ('discord' in p && !ponerDiscord(v, p.discord)) malos.push('interfaz.discord');
   if ('directos' in p) { l = directosValidos(p.directos, MAX_DIRECTOS); if (l) v.directos = l; else malos.push('interfaz.directos'); }
   if ('celular' in p) { l = lugares.celularValido(p.celular) && directosValidos(p.celular, MAX_CELULAR); if (l) v.celular = { p: p.celular.p.map(function (x) { return x.slice(); }), dir1: l.dir1, dir2: l.dir2 }; else malos.push('interfaz.celular'); }
   if ('ocultar' in p) { l = p.ocultar; if (l && typeof l.lateral === 'boolean' && typeof l.musica === 'boolean') v.ocultar = { lateral: l.lateral, musica: l.musica }; else malos.push('interfaz.ocultar'); }
   if ('pomodoro' in p) { l = pomodoroValido(p.pomodoro); if (l) v.pomodoro = l; else malos.push('interfaz.pomodoro'); }
+  if ('mate' in p) { l = p.mate; if (mate.valido(l)) v.mate = { patio: l.patio, cuero: l.cuero, cumple: l.cumple && l.cumple.slice(), fechas: l.fechas, avisos: l.avisos }; else malos.push('interfaz.mate'); }
   if ('playlists' in p) { l = playlistsValidas(p.playlists); if (l) v.playlists = l; else malos.push('interfaz.playlists'); }
   return malos;
 }
@@ -109,6 +166,7 @@ function limpiar(o) {
   if (o.discord != null && !(v.discord = discordValido(o.discord))) malos.push('discord');
   if (o.idioma != null) { if (IDIOMAS.indexOf(o.idioma) >= 0) v.idioma = o.idioma; else malos.push('idioma'); }
   if ('atajoNota' in o) { if (o.atajoNota === null || teclas.global(o.atajoNota)) v.atajoNota = o.atajoNota && teclas.global(o.atajoNota); else malos.push('atajoNota'); }
+  if (o.claude != null && !ponerClaude(v.claude, o.claude)) malos.push('claude');
   if (o.interfaz != null) malos = malos.concat(ponerInterfaz(v.interfaz, deAntes(o.interfaz)));
   INTEGRACIONES.forEach(function (k) { if (k in o) { if (typeof o[k] === 'boolean') v[k] = o[k]; else malos.push(k); } });
   return { v: v, malos: malos };
@@ -173,7 +231,7 @@ function init(dir) { file = path.join(dir, 'config.json'); firma = ''; mirado = 
 // La clave de Discord no viene acá: /pc recibe esta copia entera. La pide solo su módulo, con discord().
 function get() {
   var g = leerDisco(), e = entorno(), fijos = [];
-  var c = { idioma: g.idioma, interfaz: JSON.parse(JSON.stringify(g.interfaz)), clima: g.clima && { lat: g.clima.lat, lon: g.clima.lon, ciudad: g.clima.ciudad }, spotify: { clientId: g.spotify.clientId, mercado: g.spotify.mercado }, discord: g.discord && { clientId: g.discord.clientId }, atajoNota: g.atajoNota && g.atajoNota.slice() };
+  var c = { idioma: g.idioma, interfaz: JSON.parse(JSON.stringify(g.interfaz)), clima: g.clima && { lat: g.clima.lat, lon: g.clima.lon, ciudad: g.clima.ciudad }, spotify: { clientId: g.spotify.clientId, mercado: g.spotify.mercado }, discord: g.discord && { clientId: g.discord.clientId }, atajoNota: g.atajoNota && g.atajoNota.slice(), claude: Object.assign({}, g.claude) };
   INTEGRACIONES.forEach(function (k) { c[k] = g[k]; });
   if ('idioma' in e) { c.idioma = e.idioma; fijos.push('idioma'); }
   if ('clima' in e) { c.clima = e.clima; fijos.push('clima'); }
@@ -199,7 +257,7 @@ function marcaInterfaz() {
   if (IU.de !== i) IU = { de: i, v: crypto.createHash('sha1').update(JSON.stringify(i)).digest('hex').slice(0, 10) };
   return IU.v;
 }
-// Parche parcial: { idioma, interfaz: { tema, reloj, letra, avisos, suspension, lugares, directos, celular, ocultar, pomodoro, playlists }, clima: {lat, lon, ciudad} | null, spotify: { clientId, mercado }, discord: { clientId, clientSecret } | null, mezclador, temperaturas, medios, notificaciones, actualizaciones, pantallas, atajoNota }.
+// Parche parcial: { idioma, interfaz: { tema, reloj, relojClima, relojSus, discordAbre, discord, letra, avisos, suspension, inicio, lugares, directos, celular, ocultar, pomodoro, playlists }, clima: {lat, lon, ciudad} | null, spotify: { clientId, mercado }, discord: { clientId, clientSecret } | null, mezclador, temperaturas, medios, notificaciones, actualizaciones, pantallas, atajoNota, claude }.
 // Devuelve { error } si algo no es válido (no se guarda nada), o la configuración nueva.
 function set(p) {
   var n, s, antes;
@@ -211,6 +269,7 @@ function set(p) {
     n.idioma = p.idioma;
   }
   if ('interfaz' in p && ponerInterfaz(n.interfaz, p.interfaz).length) return { error: 'bad_interface' };
+  if ('claude' in p && !ponerClaude(n.claude, p.claude)) return { error: 'bad_value' };
   if ('atajoNota' in p) {
     n.atajoNota = p.atajoNota && teclas.global(p.atajoNota);
     if (p.atajoNota !== null && !n.atajoNota) return { error: 'bad_shortcut' };

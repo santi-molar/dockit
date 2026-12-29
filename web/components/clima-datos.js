@@ -1,6 +1,6 @@
 // Clima de Inicio: de los datos de /api/weather a lo que se muestra (familia, texto, frase y barras).
 // Son funciones puras, sin DOM: las prueba test/test-clima.js. El dibujo está en screens/inicio/inicio.js.
-// d = { temp, codigo, dia, hora, city, horas: [{ h, t, c, d }] (las próximas 10), dias: [{ max, min, c }] (hoy y mañana) }.
+// d = { temp, codigo, dia, hora, city, horas: [{ h, t, c, d }] (las próximas 12), dias: [{ max, min, c }] (hoy y mañana) }.
 (function () {
   'use strict';
   var SK = typeof window !== 'undefined' ? window.SK : { t: function (s) { var a = arguments; return s.replace(/\{(\d)\}/g, function (x, n) { return String(a[+n + 1]); }); } };   // en las pruebas, español
@@ -22,7 +22,7 @@
 
   // La primera regla que se cumple, con las próximas 10 horas.
   function frase(d) {
-    var l = d.horas, ahora = llueve(d.codigo), i, dia, est, min = d.temp, max = d.temp, baja = null;
+    var l = d.horas.slice(0, 10), ahora = llueve(d.codigo), i, dia, est, min = d.temp, max = d.temp, baja = null;
     for (i = 0; i < l.length; i++) {
       if (llueve(l[i].c) !== ahora) {
         if (ahora) return SK.t(NIEVE[d.codigo] ? 'Para de nevar a {0}' : 'Para de llover a {0}', aLas(l[i].h));
@@ -45,16 +45,16 @@
     return SK.t('Sin cambios por ahora');
   }
 
-  // Seis barras: "Ahora" (los datos de ahora, los mismos de la tarjeta izquierda) y cinco más, cada 2 horas.
+  // Siete barras: "Ahora" y seis más, cada 2 horas. alto: de .47 a 1, la más alta.
   function barras(d) {
     var l = [{ hora: SK.t('Ahora'), t: d.temp, familia: wmo(d.codigo, d.dia).familia }], i, x, ts, min, max;
-    for (i = 1; i < d.horas.length && i < 10; i += 2) {
+    for (i = 1; i < d.horas.length && i < 12; i += 2) {
       x = d.horas[i];
       l.push({ hora: SK.t('{0} h', ('0' + x.h).slice(-2)), t: x.t, familia: wmo(x.c, x.d).familia });
     }
     ts = l.map(function (b) { return b.t; });
     min = Math.min.apply(null, ts); max = Math.max.apply(null, ts);
-    l.forEach(function (b) { b.alto = Math.round(56 + (b.t - min) / Math.max(max - min, 4) * 64); });
+    l.forEach(function (b) { b.alto = Math.round(56 + (b.t - min) / Math.max(max - min, 4) * 64) / 120; });
     return l;
   }
 
@@ -63,8 +63,8 @@
     var a;
     if (!d || !d.horas || !d.dias || d.dias.length < 2 || typeof d.codigo !== 'number') return null;
     a = wmo(d.codigo, d.dia);
-    return { temp: d.temp + '°', familia: a.familia, texto: a.texto, frase: frase(d),
-      detalle: (d.city ? d.city + ' · ' : '') + SK.t('Máx {0}° · Mín {1}°', d.dias[0].max, d.dias[0].min), barras: barras(d) };
+    return { temp: d.temp + '°', familia: a.familia, texto: a.texto, frase: frase(d), corto: a.texto + ' · ' + d.dias[0].max + '° / ' + d.dias[0].min + '°',
+      ciudad: d.city || '', extremos: SK.t('Máx {0}° · Mín {1}°', d.dias[0].max, d.dias[0].min), barras: barras(d) };
   }
 
   var D = { wmo: wmo, frase: frase, barras: barras, vista: vista };

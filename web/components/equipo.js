@@ -1,6 +1,6 @@
 // Ventana del engranaje: lo que solo se puede hacer desde el dispositivo (pantalla de inicio de Android, vincular por
-// WiFi, recargar la interfaz, abrir sus apps, suspenderlo) y la versión. Todo lo demás se configura en la app de la PC (/pc).
-// Sin el widget de la PC en Inicio, suma Modo juego y apagar (GUIA-ESTILO.md §13).
+// WiFi, recargar la interfaz, suspenderlo) y la versión. Todo lo demás se configura en la app de la PC (/pc).
+// Apagar la PC está siempre: el widget se mantiene presionado, y con teclado o lector de pantalla no se puede.
 (function () {
   'use strict';
   var SK = window.SK, V = null;   // V: { cuerpo, dlg } con la ventana abierta
@@ -12,15 +12,11 @@
   };
   function rearmar() { if (V) { armar(); V.dlg.centrar(); } }
   SK.on('pantalla-inicio', rearmar);   // Android avisa cómo quedó
-  SK.on('preferencias', function (k) { if (k === 'widgets') rearmar(); });   // el widget de la PC se puso o se sacó
 
   function armar() {
-    var c = V.cuerpo, conPc, version = SK.fila({ titulo: SK.t('Versión'), valor: '…' });
+    var c = V.cuerpo, version = SK.fila({ titulo: SK.t('Versión'), valor: '…' });
     c.textContent = '';
     c.appendChild(acciones());
-    conPc = SK.movil ? !SK.lugares.fijo('resumen') : !SK.lugares.hay('pc');
-    c.classList.toggle('equipo-largo', conPc);   // con las filas de la PC, todo más bajo: si no, tapa la barra de música
-    if (conPc) c.appendChild(grupoPc());
     c.appendChild(SK.grupo([
       SK.fila({ titulo: SK.t('Suspender ahora'), valor: SK.t('Muestra la hora en grande. Se sale con un toque'), accion: function () { SK.suspender(); } })
     ].concat(android(), [
@@ -29,6 +25,7 @@
         SK.toast(SK.t('Buscando la versión nueva…'));
         if (SK.actualizar) SK.actualizar(); else location.reload();
       } }),
+      SK.fila({ titulo: SK.t('Apagar la PC'), valor: SK.t('También se puede reiniciar'), flecha: true, accion: SK.pc.apagar }),
       version
     ])));
     c.appendChild(SK.texto('p', 'equipo-nota', SK.t('Las conexiones, los colores, los widgets y todo lo demás se configuran en Dockit, en la PC.')));
@@ -45,16 +42,11 @@
       }, function () {});
     });
   }
-  // Los botones de arriba. Las apps, solo en la app de Android.
+  // El botón de arriba.
   function acciones() {
-    var g = SK.el('div', 'equipo-acciones');
-    function boton(icono, texto, fn) {
-      var b = g.appendChild(SK.el('button', 'btn equipo-accion', SK.icono(icono, 28)));
-      b.appendChild(SK.texto('span', '', texto));
-      b.addEventListener('click', fn);
-    }
-    boton('mouse', SK.t('Control remoto'), function () { SK.ir('control'); });
-    if (SK.tablet.hay()) boton('apps', SK.nombreApps, function () { SK.tablet.apps(); });
+    var g = SK.el('div', 'equipo-acciones'), b = g.appendChild(SK.el('button', 'btn equipo-accion', SK.icono('mouse', 28)));
+    b.appendChild(SK.texto('span', '', SK.t('Control remoto')));
+    b.addEventListener('click', function () { SK.ir('control'); });
     return g;
   }
   // Solo en la app: pantalla de inicio de Android y vincular por WiFi.
@@ -68,17 +60,5 @@
       SK.fila({ titulo: SK.t('Conexión con la PC'), valor: SK.wifi ? SK.t('Por WiFi · tocá para vincular con otra PC') : app.vinculado() ? SK.t('Por cable USB · sin el cable, por WiFi') : SK.t('Por cable USB · tocá para vincular por WiFi'),
         flecha: true, accion: function () { app.vincular(); } })
     ];
-  }
-  function grupoPc() {
-    var fr = document.createDocumentFragment(), g, sw, f;
-    function ver() { var n = SK.pc.juego(); sw.poner(n.on); sw.el.disabled = !n.puede; f.valor(n.texto); }
-    sw = SK.interruptor({ etiqueta: SK.t('Modo juego'), activo: false, alCambiar: function (on) { sw.el.disabled = true; SK.pc.cambiarJuego(on, ver); } });
-    f = SK.fila({ titulo: SK.t('Modo juego'), valor: '', control: sw.el });
-    ver();
-    SK.pc.leer(ver);   // fuera de Inicio no se consulta: la última lectura puede ser vieja
-    g = SK.grupo([f, SK.fila({ titulo: SK.t('Apagar la PC'), valor: SK.t('También se puede reiniciar'), flecha: true, accion: SK.pc.apagar })]);
-    g.lastChild.classList.add('equipo-pc');
-    fr.appendChild(g);
-    return fr;
   }
 })();

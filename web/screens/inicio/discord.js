@@ -1,9 +1,8 @@
-// Widget de Discord en Inicio (frame 02): canal, micrófono, ensordecer, salir del canal y soundboard.
+// Panel de Discord en Inicio (frame 02): canal, micrófono, ensordecer, salir del canal y soundboard.
 // El estado SIEMPRE viene del servidor (Discord RPC), sin cambios optimistas; una sola consulta a la vez; los sonidos se piden una vez por canal; un sonido que Discord descarta se
 // quita sin avisar; activar el micrófono con el sonido apagado también lo restablece (como en Discord).
-// Es opcional: se configura en /pc. Se abre al tocar el acceso de Discord con Discord abierto (si no se
-// sacó de Inicio) y se cierra con su ✕ o al cerrar Discord.
-// En la tablet puede estar fijo (GUIA-ESTILO.md §13): se ve siempre, y con Discord cerrado ofrece abrirlo.
+// Es opcional: se configura en /pc. No es un widget: se abre al tocar el acceso de Discord con Discord abierto (salvo
+// que se apague en /pc) y se cierra con su ✕ o al cerrar Discord. En una sola fila (simple) van solo los botones.
 // Solo se consulta con Inicio a la vista: cada 1,2 s con el widget, cada 8 s sin él y cada minuto si no está configurado.
 (function () {
   'use strict';
@@ -19,8 +18,6 @@
     scope_error: SK.t('Discord no concedió los permisos de voz que hacen falta.'),
     auth_error: SK.t('Discord rechazó la autorización.'),
     error: SK.t('No se pudo comunicar con Discord.'),
-    sin_pc: SK.t('Sin conexión con la PC'),
-    discord_closed: SK.t('Cerrado en la PC'),
     not_configured: SK.t('Falta configurar Discord en la PC.')
   };
 
@@ -30,6 +27,7 @@
     b.addEventListener('click', fn);
     return b;
   }
+  function simple() { var a = SK.cuadricula.abre(SK.interfaz(), SK.movil, false, 0); return !!a && a.t === 1; }
   function crear() {
     var w = SK.el('div', 'tarjeta dc'), cab, tx;
     w.setAttribute('role', 'group');
@@ -37,14 +35,14 @@
     cab = w.appendChild(SK.el('div', 'dc-cab'));
     cab.appendChild(SK.el('span', 'dc-logo', '<img src="assets/logos/discord.svg" alt="">'));
     tx = cab.appendChild(SK.el('div', 'dc-textos'));
-    tx.appendChild(SK.texto('div', 'dc-titulo', 'Discord'));
+    D.tit = tx.appendChild(SK.el('div', 'dc-titulo recorte'));
     D.sub = tx.appendChild(SK.el('div', 'dc-sub recorte'));
     D.mic = cab.appendChild(boton('', SK.t('Silenciar micrófono'), function () { var s = D.st; if (s) enviar(s.deaf ? { mute: false, deaf: false } : { mute: !s.mute }); }));
     D.sordo = cab.appendChild(boton('', SK.t('Ensordecer'), function () { var s = D.st; if (s) enviar({ deaf: !s.deaf }); }));
     D.salir = cab.appendChild(boton('dc-salir', SK.t('Desconectarse del canal de voz'), salir));
     D.salir.innerHTML = COLGAR;
-    D.accion = cab.appendChild(SK.boton({ texto: SK.t('Autorizar'), tipo: 'tonal', chico: true, cierra: false, accion: function () { if (D.hay) autorizar(); else SK.accesoDiscord(true); } }));
-    D.cerrar = cab.appendChild(boton('dc-cerrar', SK.t('Cerrar el widget de Discord'), function () { D.pedido = 0; mostrar(); }));
+    D.accion = cab.appendChild(SK.boton({ texto: SK.t('Autorizar'), tipo: 'tonal', chico: true, cierra: false, accion: autorizar }));
+    D.cerrar = cab.appendChild(boton('dc-cerrar', SK.t('Cerrar Discord'), function () { SK.discord.cerrar(); }));
     D.cerrar.innerHTML = SK.icono('cerrar', 20);
     D.grilla = w.appendChild(SK.el('div', 'dc-sonidos'));
     D.grilla.setAttribute('role', 'list');
@@ -55,12 +53,13 @@
 
   // ---------- estado ----------
   function pintar() {
-    var d = D.hay ? D.st : D.fallos > 1 ? { state: 'sin_pc' } : !D.st ? { state: 'connecting' } : D.st.state === 'not_configured' ? D.st : { state: 'discord_closed' };   // fijo, con Discord cerrado
+    var d = D.st, una = simple();
     var listo = d && d.state === 'ready', ocupado, txt;
     if (!D.el) crear();
     ocupado = !!(D.ocupado || (d && d.busy));
+    D.tit.textContent = una && listo && d.channel ? d.channel.name : 'Discord';
     if (listo) {
-      D.sub.innerHTML = d.channel ? '<i class="dc-punto"></i>' + '<span class="recorte">' + SK.esc(SK.t('En llamada · {0}', d.channel.name)) + '</span>' : SK.esc(SK.t('Sin canal de voz'));
+      D.sub.innerHTML = d.channel ? '<i class="dc-punto"></i>' + '<span class="recorte">' + SK.esc(una ? SK.t('En llamada') : SK.t('En llamada · {0}', d.channel.name)) + '</span>' : SK.esc(SK.t('Sin canal de voz'));
       icono(D.mic, d.mute ? 'microfono-no' : 'microfono', d.mute, d.mute ? SK.t('Activar micrófono') : SK.t('Silenciar micrófono'), ocupado);
       icono(D.sordo, d.deaf ? 'auriculares-no' : 'auriculares', d.deaf, d.deaf ? SK.t('Activar el sonido') : SK.t('Ensordecer'), ocupado);
       D.salir.classList.toggle('oculto', !d.channel);
@@ -75,8 +74,8 @@
     D.mic.classList.toggle('oculto', !listo);
     D.sordo.classList.toggle('oculto', !listo);
     if (!listo) D.salir.classList.add('oculto');
-    D.accion.classList.toggle('oculto', !d || (d.state === 'discord_closed' ? !SK.accesoDiscord() : SK.wifi || ['needs_auth', 'auth_error', 'scope_error'].indexOf(d.state) < 0));
-    D.accion.textContent = d && d.state === 'needs_auth' ? SK.t('Autorizar') : d && d.state === 'discord_closed' ? SK.t('Abrir') : SK.t('Reintentar');
+    D.accion.classList.toggle('oculto', !d || SK.wifi || ['needs_auth', 'auth_error', 'scope_error'].indexOf(d.state) < 0);
+    D.accion.textContent = d && d.state === 'needs_auth' ? SK.t('Autorizar') : SK.t('Reintentar');
     D.el.classList.toggle('dc-espera', !listo);
   }
   function icono(b, ico, apagado, etiqueta, ocupado) {
@@ -101,13 +100,12 @@
     if (!D.hay && D.pedido && Date.now() - D.pedidoT > 15000) D.pedido = 0;
     mostrar();
   }
-  function quiere() { return SK.pref.widget('discord') && (D.pedido || SK.lugares.fijo('discord')); }
+  function quiere() { return !!D.pedido && SK.pref.discord(); }
   function mostrar() {
-    if (SK.lugares.fijo('discord') || (D.hay && quiere())) {
+    if (D.hay && quiere()) {
       pintar();
-      if (!D.hay) { D.sk = null; sinSonidos(''); }
-      SK.widgets.poner('discord', D.el, 'columna');
-      if (D.hay) sonidos();   // sin esperar la próxima respuesta, que puede tardar 12 s
+      SK.widgets.poner('discord', D.el);
+      sonidos();   // sin esperar la próxima respuesta, que puede tardar 12 s
     }
     else { SK.widgets.quitar('discord'); D.sk = null; }
   }
@@ -132,7 +130,7 @@
   }
   function sonidos() {
     var d = D.st, k;
-    if (!d || d.state !== 'ready') { D.sk = null; return sinSonidos(''); }
+    if (!d || d.state !== 'ready' || simple()) { D.sk = null; return sinSonidos(''); }
     if (!d.channel) { D.sk = null; return sinSonidos(d.channel_ready ? SK.t('Entrá a un canal de voz para ver los sonidos.') : ''); }
     k = d.channel.id || d.channel.guild + '|' + d.channel.name;
     if (D.sk === k && !(D.skErr && Date.now() - D.skErr > 15000)) return;   // con error, reintenta cada 15 s
@@ -209,7 +207,7 @@
     SK.lx('GET', '/api/discord' + (visible() && D.v ? '?v=' + D.v : ''), null, function (s, d) {
       D.cb = null;
       if (s === 200 && d) { D.fallos = 0; D.v = d.v; D.st = d; seguir(d); }
-      else if (++D.fallos > 1 && (D.hay || SK.lugares.fijo('discord'))) { D.hay = 0; mostrar(); }   // un fallo aislado no cambia nada
+      else if (++D.fallos > 1 && D.hay) { D.hay = 0; mostrar(); }   // un fallo aislado no cambia nada
       siguiente();
     });
   }
@@ -221,9 +219,9 @@
     if (D.hay) mostrar();
     consultar();
     return true;
-  } };
-  SK.on('pantalla', function (n) { if (n === 'inicio') { if (SK.lugares.fijo('discord')) mostrar(); clearTimeout(D.t); D.t = setTimeout(consultar, SK.ENTRADA + 50); } else { clearTimeout(D.t); D.t = 0; } });
+  }, cerrar: function () { D.pedido = 0; mostrar(); } };
+  SK.on('pantalla', function (n) { if (n === 'inicio') { clearTimeout(D.t); D.t = setTimeout(consultar, SK.ENTRADA + 50); } else { clearTimeout(D.t); D.t = 0; } });
   SK.on('suspension', function () { if (activo()) consultar(); else { clearTimeout(D.t); D.t = 0; } });
-  SK.on('preferencias', function (k) { if (k !== 'widgets') return; if (!SK.pref.widget('discord')) D.pedido = 0; mostrar(); });
+  SK.on('preferencias', function (k) { if (k !== 'widgets') return; if (!SK.pref.discord()) D.pedido = 0; mostrar(); });
   document.addEventListener('visibilitychange', function () { if (activo()) consultar(); else { clearTimeout(D.t); D.t = 0; } });
 })();

@@ -23,10 +23,6 @@
 .movil .lateral { left: 8px; top: 8px; height: auto; gap: 2px; }
 .movil .lateral .btn { width: 48px; height: 48px; border-radius: 16px; }
 .movil .lateral .pildora { border-radius: 16px; }
-.movil .reloj { left: 8px; top: auto; bottom: 84px; width: 56px; height: 60px; border-radius: 16px; }
-.movil .reloj-h, .movil .reloj-m { font-size: 24px; letter-spacing: 0; }
-.movil .reloj-f { display: none; }
-.movil .reloj.con-estilo { padding: 0; }
 
 .movil .barra-inf { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; height: 60px; gap: 8px; padding: 0 8px; border-radius: 30px; }
 .movil .barra-ctl { gap: 4px; }
@@ -40,14 +36,14 @@
 .movil .barra-inf .desl-h { width: 112px; height: 48px; }
 
 /* ---------- Barras ocultas de Inicio (components/barras.js) ---------- */
-/* Las páginas dejan 14 px para la rayita. Los puntos se corren a la derecha: en el medio está ella. */
-.movil .oculta-lateral .pantalla { left: 14px; }
-.movil .oculta-musica .pantalla { bottom: 14px; }
-.movil .oculta-musica .puntos { bottom: -9px; right: 24px; justify-content: flex-end; }
+/* La rayita va en los 8 px del borde. Los puntos se corren a la derecha: en el medio está ella. */
+.movil .oculta-lateral .pantalla { left: 8px; }
+.movil .oculta-musica .pantalla { bottom: 8px; }
+.movil .oculta-musica .puntos { right: 24px; justify-content: flex-end; }
 .movil .asoma.oculta-musica .puntos { display: none; }
-.movil .rayita { top: 76px; width: 28px; height: 140px; padding-left: 5px; }
+.movil .rayita { top: 76px; width: 28px; height: 140px; }
 .movil .rayita i { width: 4px; height: 48px; border-radius: 2px; }
-.movil .oculta-musica .rayita { left: 50%; top: auto; bottom: 0; width: 160px; height: 30px; margin-left: -80px; padding: 0 0 5px; }
+.movil .oculta-musica .rayita { left: 50%; top: auto; bottom: 0; width: 160px; height: 30px; margin-left: -80px; }
 .movil .oculta-musica .rayita i { width: 48px; height: 4px; }
 .movil .velo { left: calc(0px - var(--mi)); right: calc(0px - var(--md)); width: auto; height: 100%; }
 .movil .oculta-lateral .lateral { left: 8px; top: 146px; width: 64px; padding: 14px 8px; border-radius: 32px; }
@@ -67,8 +63,12 @@
 .movil .dialogo-acciones .btn { height: 48px; border-radius: 24px; }
 .movil .apps-tablet { max-height: none; overflow: visible; }
 .movil .toast { bottom: 84px; max-width: calc(100% - 88px); padding: 12px 18px; border-radius: 14px; font-size: 14px; }
-.movil .aviso { left: auto; right: 8px; top: 8px; width: 440px; max-width: calc(100% - 80px); gap: 12px; padding: 12px 16px; border-radius: 24px; }
-.movil .aviso .btn-chico { height: 44px; border-radius: 22px; }
+.movil .aviso { bottom: 76px; max-width: 440px; gap: 12px; padding: 8px 20px 8px 8px; border-radius: 24px; }
+.movil .aviso-nombre { font-size: 15px; line-height: 21px; }
+.movil .aviso-texto { font-size: 14px; line-height: 20px; }
+.movil .oculta-musica:not(.asoma) .aviso { bottom: 32px; }
+.movil .sin-barras .aviso { bottom: auto; }
+.movil #app.con-ventana .aviso { --sale: -12px; top: 8px; bottom: auto; }   /* abajo taparía los botones de la ventana */
 
 /* Sin la PC: el dibujo a la izquierda y el texto al lado; apilado no entra. */
 .movil .sin-pc { flex-direction: row; gap: 32px; box-shadow: 0 0 0 80px var(--bg); }   /* la franja de la cámara, como .sus */
@@ -82,63 +82,105 @@
 .movil .sin-pc-x { right: 8px; top: 8px; width: 48px; height: 48px; border-radius: 24px; }
 
 /* ---------- Inicio ---------- */
-/* Páginas de hasta 3 widgets en fila; el ancho de cada uno (flex) lo pone inicio.js. Los puntos van en los 8 px que las
-   separan de la barra. */
-.movil .inicio { touch-action: pan-y; }
-.movil .pag { position: absolute; left: -4px; top: 0; right: -4px; bottom: 0; display: flex; }
-.movil .pag .wg { position: relative; flex: 1 1 0; min-width: 0; margin: 0 4px; border-radius: 24px; }
-.movil .pag .pegado { margin-left: 0; }
+/* Dos páginas de 3 × 8 (nucleo/cuadricula.js), con puntas de 24. inicio.js ubica cada widget: en uno de 800 de ancho, 3 × 3 mide
+   265 × 276 (o 344 de alto, sin la música) y 2 × 2 (.chico), 174 × 181 (o 227). Los puntos van en los 8 px de abajo. */
+.movil .inicio { --r-tarjeta: 24px; touch-action: pan-y; }
 .movil .puntos { position: absolute; left: 0; right: 0; bottom: -6px; display: flex; justify-content: center; pointer-events: none; }
 .movil .puntos.oculto { display: none; }
 .movil .puntos i { width: 4px; height: 4px; margin: 0 2px; border-radius: 2px; background: var(--outline); }
 .movil .inicio:not(.dos) .puntos i:first-child, .movil .dos .puntos i:last-child { width: 14px; background: var(--primary); }
 
-.movil .directos { grid-template-rows: repeat(3, minmax(0, 1fr)); }
-.movil .directo img, .movil .directo svg { width: 54px; height: 54px; }
-.movil .directo .acceso-ico.propio img { border-radius: 15px; }
-.movil .acceso-inicial { font-size: 34px; }
+.movil .inicio > .directo { border-radius: 24px; }
+.movil .directo img, .movil .directo svg { width: var(--ico); height: var(--ico); }
+.movil .directo .acceso-ico.propio img { border-radius: calc(var(--ico) * .27); }
+.movil .acceso-inicial { font-size: calc(var(--ico) * .7); }
 
-/* Resumen: clima, CPU/GPU/RAM y Modo juego + apagar, en 280 px o lo que le toque. Las tarjetas vecinas se tocan y se ven como una. */
-.movil .clima { position: absolute; left: 0; right: 0; top: 0; height: 84px; border-radius: 24px; background: var(--clima); }
-.movil .clima-ico { position: absolute; right: 14px; top: 18px; width: 48px; height: 48px; }
-.movil .clima-temp { position: absolute; left: 14px; top: 20px; font-size: 44px; font-weight: 300; letter-spacing: -2px; line-height: 1; }
-.movil .clima-desc { position: absolute; left: 92px; right: 66px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; font-size: 15px; font-weight: 500; line-height: 1.15; }
-.movil .clima.sin-datos .clima-desc { left: 16px; right: 16px; }
-.movil .clima.sin-datos .clima-temp { display: none; }
-.movil .clima-desc span { margin: 3px 0 0; font-size: 12px; font-weight: 400; color: var(--clima-text); white-space: nowrap; }
+.movil .cl-ahora { height: calc((100% - 16px) / 3); padding: 0 16px; }
+.movil .una-fila .cl-ahora, .movil .wg-clima.medio .cl-ahora { height: 100%; }
+.movil .cl-forma { width: 56px; height: 56px; margin-right: 12px; }
+.movil .cl-forma svg { width: 100%; height: 100%; }
+.movil .cl-temp { margin-right: 14px; font-size: 48px; letter-spacing: -2px; line-height: 52px; }
+.movil .cl-texto, .movil .cl-detalle, .movil .cl-tres { display: none; }
+.movil .cl-corto { display: block; font-size: 13px; line-height: 18px; }
+.movil .cl-frase { font-size: 16px; line-height: 21px; }
+.movil .cl-barras { padding: 8px 14px 10px; }
+.movil .cl-hora { flex: 0 1 36px; width: auto; min-width: 0; margin: 0 2px; }
+.movil .cl-hora b { margin-bottom: 4px; font-size: 14px; line-height: 18px; }
+.movil .cl-hora > span { margin-top: 6px; font-size: 12px; line-height: 16px; }
+.movil .cl-barra { width: 100%; height: calc(var(--h) * 126px); min-height: 36px; padding-bottom: 8px; border-radius: 18px; }
+.movil .oculta-musica .cl-barra { height: calc(var(--h) * 171px); }
+.movil .cl-barra svg { width: 20px; height: 20px; }
+.movil .wg-clima.medio .cl-ahora { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 14px 16px; }
+.movil .medio .cl-temp { font-size: 52px; letter-spacing: -2px; line-height: 56px; }
+.movil .medio .cl-temp { position: relative; z-index: 1; margin: 0; }
+.movil .medio .cl-forma { right: 16px; top: 14px; width: min(56px, calc(100% - 110px)); height: 56px; margin: 0; }   /* angosto, deja lugar a la temperatura */
+.movil .medio .cl-textos { flex: none; width: 100%; }
+.movil .medio .cl-frase { margin-top: 0; font-size: 16px; line-height: 21px; }
+.movil .medio .cl-corto { font-size: 13px; line-height: 18px; }
+/* Los de 16:9 (640 de ancho). */
+.movil .angosto .cl-forma { width: 40px; height: 40px; margin-right: 8px; }
+.movil .angosto .cl-temp { margin-right: 10px; font-size: 42px; line-height: 46px; }
+.movil .angosto .cl-corto { font-size: 12px; }
+.movil .angosto .medio .cl-forma { width: min(40px, calc(100% - 98px)); margin: 0; }
+.movil .angosto .medio .cl-frase { font-size: 15px; line-height: 19px; }
+.movil .angosto .medio .cl-corto { white-space: normal; }
 
-.movil .metrica { position: absolute; top: 92px; bottom: 80px; width: 33.34%; height: auto; gap: 0; border-radius: 0; }
-.movil .metrica-cpu { left: 0; border-radius: 24px 0 0 24px; }
-.movil .metrica-gpu { left: 33.33%; }
-.movil .metrica-ram { right: 0; border-radius: 0 24px 24px 0; }
-.movil .metrica .anillo { margin: -26px; transform: scale(.56); }
-.movil .metrica .anillo-num { font-size: 28px; }
-.movil .metrica .anillo-num span { display: none; }
-.movil .metrica-nombre { margin-top: 5px; font-size: 12px; white-space: nowrap; }
+.movil .wg-pc { border-radius: 24px; }
+.movil .pcw-datos { left: 10%; width: 80%; }
+.movil .pcw-col > span { font-size: 13px; line-height: 14px; }
+.movil .pcw-col em { width: 7px; height: 35px; margin: 7px 0 0; gap: 5px; }
+.movil .pcw-col small { display: none; }
+.movil .pcw-borde { left: 1px; top: 1px; right: 1px; bottom: 1px; border-width: 4px; border-radius: 23px; }
+.movil .pcp { padding: 11px 20px 12px; }
+.movil .pcp-cab { height: 36px; font-size: 18px; }
+.movil .pcp-cerrar { width: 36px; height: 36px; margin-right: -6px; }
+.movil .pcp-fila > div { font-size: 17px; }
+.movil .pcp-fila small { font-size: 15px; }
+.movil .pcp-fila b { font-size: 25px; line-height: 30px; letter-spacing: 0; }
+.movil .pcp-fila svg { height: 13px; margin-top: 4px; }
+.movil .pcp-fila path { stroke-width: 6; }
 
-.movil .juego { position: absolute; left: 0; right: 67px; top: auto; bottom: 0; width: auto; height: 72px; gap: 8px; padding: 0 4px 0 16px; border-radius: 24px 0 0 24px; }
-.movil .estado { position: absolute; left: auto; right: 0; top: auto; bottom: 0; width: 68px; height: 72px; padding: 0; justify-content: center; border-radius: 0 24px 24px 0; }
-.movil .estado .estado-textos { display: none; }
-.movil .estado-titulo { font-size: 15px; }
-.movil .estado-sub { margin-top: 2px; font-size: 13px; }
+/* Con las 4 canciones (3 en 2 × 2) repartidas en el alto. */
+.movil .wg-spotify.medio { display: flex; flex-direction: column; padding: 14px 16px; }
+.movil .mu-tit { flex: none; font-size: 16px; line-height: 21px; }
+.movil .mu-lista { flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-height: 0; margin-top: 10px; }
+.movil .wg-spotify .mu-fila + .mu-fila { margin-top: 0; }
+.movil .mu-tapa { width: 42px; height: 42px; border-radius: 10px; }
+.movil .mu-n { font-size: 14px; font-weight: 600; line-height: 18px; }
+.movil .mu-a { font-size: 12px; line-height: 16px; }
+.movil .chico .mu-tit, .movil #app:not(.oculta-musica) .chico .mu-fila:nth-child(4) { display: none; }
+.movil .chico .mu-lista { margin-top: 0; }
+.movil .chico .mu-tapa { width: 38px; height: 38px; }
+.movil .chico .mu-tx { margin-left: 10px; }
 
-.movil .entre-tres .clima-ico, .movil .angosto .clima-desc span, .movil .angosto .metrica-nombre span, .movil .angosto .juego .estado-sub { display: none; }
-.movil .entre-tres .clima-desc { right: 8px; }
-.movil .angosto .juego { gap: 4px; padding-left: 12px; }
-.movil .angosto .juego .estado-titulo { font-size: 13px; }
+.movil .wg-mate { border-radius: 24px; }
+.movil .mate-gracias { left: 5px; top: 6px; padding: 1px 6px; font-size: 11px; line-height: 16px; }
+.movil .mate.grande .mate-gracias { left: 8px; top: 8px; padding: 2px 8px; border-radius: 9px 9px 2px 9px; font-size: 13px; line-height: 18px; }
+.movil .wg-pomodoro { padding: 14px 16px; }
+.movil .pom-fase { font-size: 16px; line-height: 21px; }
+.movil .pom-reloj { flex: 1; min-height: 0; width: 100%; height: auto; margin: 8px 0; }
+.movil .pom-reloj svg { transform: none; }   /* no es cuadrado: gira el dibujo y no la caja */
+.movil .pom-reloj circle { transform: rotate(-90deg); transform-origin: 72px 72px; }
+.movil .pom-tiempo { font-size: 34px; line-height: 38px; }
+.movil .pom-ronda { font-size: 13px; line-height: 17px; }
+.movil .pom-play { width: 64px; height: 48px; border-radius: 16px; }
+.movil .wg-pomodoro.chico { padding: 12px; }
+.movil .chico .pom-fase, .movil .chico .pom-ronda, .movil .chico .pom-botones .gris { display: none; }
+.movil .chico .pom-reloj { margin-top: 0; }
+.movil .chico .pom-tiempo { font-size: 25px; line-height: 30px; }
+.movil .oculta-musica .inicio:not(.angosto) .chico .pom-tiempo { font-size: 34px; }
+.movil .chico .pom-play { width: 72px; margin: 0; }
 
-.movil .wg-spotify.medio { padding: 18px 14px 0 18px; }
-.movil .wg-spotify .mu-tapa { width: 42px; height: 42px; }
-.movil .wg-spotify .mu-fila + .mu-fila { margin-top: 9px; }
-.movil .wg-pomodoro { padding: 16px 0; }
-.movil .wg-pomodoro .pom-reloj { width: 144px; height: 144px; }
-.movil .wg-pomodoro .pom-tiempo { font-size: 34px; line-height: 38px; }
-.movil .wg-pomodoro .pom-play { width: 60px; margin: 0 6px; }
-.movil .wg-claude.medio .clau-lado { padding: 18px 16px; }
-.movil .wg-claude .clau-fig { height: 126px; }
-.movil .wg-claude .clau-tit { font-size: 19px; line-height: 24px; }
 
-/* Widget de Discord: ocupa todo el contenido, para ver el soundboard completo. */
+.movil .chico .nts-nada { padding: 14px; font-size: 14px; line-height: 19px; }
+.movil .chico .pap-texto, .movil .chico .pap-lista { left: 14px; top: 14px; }
+.movil .chico .pap-foto { left: 10px; right: 10px; top: 10px; bottom: 54px; border-radius: 16px; }
+.movil .chico .pap-epigrafe { left: 14px; right: 58px; bottom: 16px; font-size: 14px; line-height: 18px; }
+.movil .chico .pap-dibujo { left: 10px; top: 10px; width: calc(100% - 20px); height: calc(100% - 56px); }
+.movil .chico .nts-cuenta { left: 14px; bottom: 14px; font-size: 13px; line-height: 18px; }
+.movil .chico .nts-pasar { width: 60px; height: 60px; }
+
+/* Discord: ocupa todo el contenido, para ver el soundboard completo, o una fila con solo los botones. */
 .movil .widget-columna { left: 0; top: 0; right: 0; bottom: 0; z-index: 2; width: auto; height: auto; }
 .movil .dc { gap: 8px; padding: 8px 0; border-radius: 24px; }
 .movil .dc-cab { gap: 8px; padding: 0 8px 0 12px; }
@@ -147,6 +189,15 @@
 .movil .dc-titulo { font-size: 15px; }
 .movil .dc-sub { margin-top: 1px; }
 .movil .dc-btn { width: 48px; height: 48px; border-radius: 24px; }
+.movil .dc.una-fila { padding: 0; }
+.movil .una-fila .dc-cab { gap: 6px; padding: 0 6px 0 14px; }
+.movil .una-fila .dc-logo { width: 40px; height: 40px; border-radius: 12px; }
+.movil .una-fila .dc-logo img { width: 26px; height: 26px; }
+.movil .una-fila .dc-titulo { font-size: 15px; line-height: 21px; }
+.movil .una-fila .dc-sub { font-size: 13px; line-height: 18px; }
+.movil .una-fila .dc-btn:not(.dc-cerrar) { width: 48px; height: 48px; border-radius: 24px; }
+.movil .una-fila .dc-btn:not(.dc-cerrar) svg { width: 24px; }
+.movil .una-fila .dc-cerrar { width: 40px; }
 .movil .dc-sonidos { flex: 1; min-height: 0; max-height: none; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); align-content: start; justify-content: stretch; gap: 5px 0; padding: 0 12px; }
 .movil .dc-sonido { gap: 2px; width: auto; line-height: 15px; }
 .movil .dc-sonido-ico { width: 44px; height: 44px; border-radius: 14px; }
@@ -248,21 +299,28 @@
 .movil .sp-equipo-n { font-size: 15px; }
 .movil .sp-equipo-s { font-size: 13px; }
 
-/* ---------- Letra: portada, tiempo y controles a la izquierda (columna de 300); título y letra a la derecha ---------- */
-.movil .lt-arriba { left: 8px; right: 12px; top: 8px; width: auto; gap: 4px; }
+/* ---------- Letra: portada, tiempo y controles a la izquierda (columna de 280); título y letra a la derecha ---------- */
+.movil .lt-arriba { left: 8px; right: 8px; top: 8px; width: auto; gap: 4px; }
 .movil .lt-redondo { width: 48px; height: 48px; border-radius: 24px; }
-.movil .lt-tapa { left: 62px; top: 16px; width: 208px; height: 208px; border-radius: 24px; }
+.movil .lt-redondo svg { width: 22px; height: 22px; }
+.movil .lt-tapa { left: 72px; top: 16px; width: 196px; height: 196px; border-radius: 24px; }
 .movil .lt-tapa-nada svg { width: 64px; height: 64px; }
-.movil .lt-controles { left: 26px; top: 280px; width: 280px; column-gap: 8px; }
-.movil .lt-ctl.lt-chico { width: 48px; }
-.movil .lt-play { width: 64px; height: 56px; border-radius: 18px; }
-.movil .lt-play svg { width: 28px; height: 28px; }
-.movil .lt-der { left: 344px; right: 16px; top: 60px; bottom: 16px; width: auto; }
-.movil .lt-cab { gap: 8px; align-items: center; }
-.movil .lt-titulo { display: block; flex: 1; font-size: 22px; line-height: 30px; white-space: nowrap; text-overflow: ellipsis; }
-.movil .lt-gusta { margin: -2px -4px -16px 0; }
-.movil .lt-artista { margin: 0 52px 0 0; font-size: 15px; }
-.movil .lt-ventana { margin-top: 14px; }
+.movil .lt-controles { left: 24px; top: 276px; width: 280px; column-gap: 6px; }
+.movil .lt-ctl { width: 48px; height: 48px; }
+.movil .lt-ctl svg { width: 24px; height: 24px; }
+.movil .lt-ctl.lt-chico svg { width: 20px; height: 20px; }
+.movil .lt-play { width: 64px; height: 52px; border-radius: 20px; }
+.movil .lt-play svg { width: 24px; height: 24px; }
+.movil .lt-der { left: 336px; right: 24px; top: 10px; bottom: 16px; width: auto; }
+.movil .lt-cab { margin-right: 152px; }   /* a la derecha están los botones de arriba */
+.movil .lt-titulo { font-size: 17px; line-height: 22px; }
+.movil .lt-artista { font-size: 14px; line-height: 20px; }
+.movil .lt-gusta { width: 48px; height: 48px; margin: -3px 0; }
+/* 16:9: al lado de los botones no entra el título, va debajo. */
+@media (max-width: 720px) { .movil .lt-der { top: 60px; } .movil .lt-cab { margin-right: 0; } }
+.movil .lt-gusta svg { width: 20px; height: 20px; }
+.movil .lt-ventana { margin-top: 24px; }
+@media (max-width: 720px) { .movil .lt-ventana { margin-top: 14px; } }
 .movil .lt-lineas { gap: 12px; }
 .movil .ln { font-size: 18px; }
 .movil .ln.l-0 { font-size: 23px; }
@@ -271,10 +329,9 @@
 .movil .lt-aviso { font-size: 18px; }
 .movil .lt-texto { font-size: 17px; }
 .movil .letra-grande .lt-texto { font-size: 21px; }
-.movil .lt-pie { --onda-fondo: var(--bg-letra); left: 16px; top: 228px; width: 300px; height: 44px; gap: 8px; padding: 0; border-radius: 0; background: transparent; }
-.movil .lt-pista { flex: 1; min-width: 0; height: 44px; }
+.movil .lt-pie { left: 24px; top: 220px; width: 280px; height: 48px; gap: 8px; }
 .movil .onda { flex: none; }
-.movil .lt-t { width: 34px; font-size: 12px; color: var(--text-3); }
+.movil .lt-t { width: 36px; font-size: 14px; }
 .movil .pestana { gap: 8px; padding: 12px 0; }
 .movil .pestana .desl-v { height: 180px; }
 
@@ -304,6 +361,8 @@
 .movil .sus-clima { margin-top: 10px; font-size: 16px; }
 .movil .sus-svg { height: calc(100% - 56px); }
 .movil .sus-cancion { bottom: 12px; max-width: calc(100% - 32px); height: 36px; font-size: 14px; }
+.movil .sus-mate { right: 40px; }
+.movil .con-mate > .sus-cancion { max-width: calc(100% - 280px); }
 
 /* ---------- Siempre horizontal: en vertical (solo pasa en el navegador) se pide girarlo. Menos el control remoto ---------- */
 .girar { display: none; }

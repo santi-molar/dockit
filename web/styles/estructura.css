@@ -1,10 +1,10 @@
 /* Estructura fija de pantalla (GUIA-ESTILO.md §3): barra lateral, área de contenido y barra inferior. */
 
-/* ---------- Área de contenido: 112–1258 × 21–675 ---------- */
-.pantalla { position: absolute; left: 112px; top: 21px; width: 1146px; height: 654px; }
+/* ---------- Área de contenido: 72–1272 × 8–700 ---------- */
+.pantalla { position: absolute; left: 72px; top: 8px; width: 1200px; height: 692px; }
 /* Letra y Suspensión ocupan toda la pantalla, sin barras. */
 .pantalla.completa { left: 0; top: 0; width: 1280px; height: 800px; }
-#app.sin-barras .lateral, #app.sin-barras .reloj, #app.sin-barras .barra-inf { display: none; }
+#app.sin-barras .lateral, #app.sin-barras .barra-inf { display: none; }
 
 /* ---------- Capas fijas (solo en la tablet) ----------
    La Tab 2 dibuja por software: rearmar una pantalla entera tarda unos 300 ms y con display: none había que hacerlo en
@@ -18,15 +18,15 @@ html:not(.movil) .pantalla { z-index: 1; background: var(--bg); contain: layout 
 html:not(.movil) .pantalla.oculto { display: block !important; z-index: -1; }
 html:not(.movil) .pantalla.letra { background: var(--bg-letra); }
 html:not(.movil) .pantalla.suspension { background: var(--bg-suspension); }
-html:not(.movil) .lateral, html:not(.movil) .reloj, html:not(.movil) .barra-inf { will-change: transform; }
+html:not(.movil) .lateral, html:not(.movil) .barra-inf { will-change: transform; }
 /* Letra y Suspensión tapan las barras sin sacarlas; la lateral va más arriba (z-index 55) y se esconde. */
 html:not(.movil) .pantalla.completa:not(.oculto) { z-index: 46; }
-html:not(.movil) #app.sin-barras .reloj, html:not(.movil) #app.sin-barras .barra-inf { display: flex; }
+html:not(.movil) #app.sin-barras .barra-inf { display: flex; }
 html:not(.movil) #app.sin-barras .lateral { display: flex; visibility: hidden; }
 
-/* ---------- Barra lateral: sin fondo, botones de 56 en x = 28 ---------- */
+/* ---------- Barra lateral: sin fondo, botones de 56 en x = 8 ---------- */
 /* Va por encima del oscurecido de los diálogos (frame 07): se puede cambiar de pantalla con el mezclador abierto. */
-.lateral { position: absolute; left: 28px; top: 21px; width: 56px; height: 654px; display: flex; flex-direction: column; align-items: center; gap: 12px; z-index: 55; }
+.lateral { position: absolute; left: 8px; top: 8px; width: 56px; height: 692px; display: flex; flex-direction: column; align-items: center; gap: 12px; z-index: 55; }
 .lateral .btn { width: 56px; height: 56px; border-radius: 18px; color: var(--text-3); }
 /* Solo los botones reciben toques: la franja vacía deja pasar el toque al oscurecido. */
 .lateral { pointer-events: none; }
@@ -36,17 +36,6 @@ html:not(.movil) #app.sin-barras .lateral { display: flex; visibility: hidden; }
 .lateral .btn { position: relative; }
 .lateral .pildora { border-radius: 18px; background: var(--primary); }
 .lateral.moviendo .btn.marcado { background: transparent; }
-
-/* Reloj vertical: tocarlo entra en suspensión. */
-.reloj { position: absolute; left: 16px; top: 540px; width: 80px; height: 130px; flex-direction: column; border-radius: 24px; line-height: 1; z-index: 30; }
-.reloj-h, .reloj-m { font-size: 38px; font-weight: 400; letter-spacing: -1px; }
-.reloj-h { color: var(--primary); }
-.reloj-m { margin-top: 2px; color: var(--text); }
-.reloj-svg { display: none; width: 100%; height: 100%; }
-.reloj-svg svg { display: block; overflow: visible; }
-.con-estilo > * { display: none; }
-.con-estilo > .reloj-svg { display: block; }
-.reloj-f { margin-top: 10px; font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--text-3); }
 
 /* «Se cortó la conexión con la PC» (components/sin-pc.js): tapa todo, menos los avisos breves. */
 .sin-pc { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 65; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg); }
@@ -66,7 +55,7 @@ html:not(.movil) #app.sin-barras .lateral { display: flex; visibility: hidden; }
 
 /* ---------- Barra inferior: los controles empiezan al principio (sin el orb del diseño original) ---------- */
 .barra-inf {
-  position: absolute; left: 22px; top: 695px; z-index: 40; width: 1236px; height: 84px; display: flex; align-items: center; justify-content: space-between;
+  position: absolute; left: 8px; top: 708px; z-index: 40; width: 1264px; height: 84px; display: flex; align-items: center; justify-content: space-between;
   padding: 0 18px 0 40px; border-radius: var(--r-barra); background: var(--surface);
 }
 .barra-ctl { display: flex; align-items: center; gap: 30px; }
@@ -87,18 +76,18 @@ html:not(.movil) #app.sin-barras .lateral { display: flex; visibility: hidden; }
 .mini-avance { width: 100%; height: 100%; border-radius: 2px; background: var(--text); transform: translateX(-100%); will-change: transform; }   /* capa fija: se mueve cada segundo (los saltos se animan desde barra-inferior.js) */
 
 /* ---------- Barras ocultas de Inicio (components/barras.js); sus medidas en el celular, en celular.css ---------- */
-.rayita { position: absolute; left: 0; top: 252px; z-index: 41; display: none; align-items: center; width: 32px; height: 200px; margin: 0; padding: 0 0 0 8px; border: 0; background: none; }
-.rayita i { display: block; width: 5px; height: 72px; border-radius: 3px; background: var(--text-3); }
-.oculta-musica .rayita { left: 540px; top: 760px; align-items: flex-end; justify-content: center; width: 200px; height: 40px; padding: 0 0 8px; }
-.oculta-musica .rayita i { width: 72px; height: 5px; }
+.rayita { position: absolute; left: 0; top: 252px; z-index: 41; display: none; align-items: center; width: 28px; height: 200px; margin: 0; padding: 0 0 0 2px; border: 0; background: none; }
+.rayita i { display: block; width: 4px; height: 72px; border-radius: 2px; background: var(--text-3); }
+.oculta-musica .rayita { left: 540px; top: 772px; align-items: flex-end; justify-content: center; width: 200px; height: 28px; padding: 0 0 2px; }
+.oculta-musica .rayita i { width: 72px; height: 4px; }
 .oculta-lateral:not(.asoma) .rayita, .oculta-musica:not(.asoma) .rayita { display: flex; }
 .velo { position: absolute; left: 0; top: 0; z-index: 39; display: none; width: 1280px; height: 800px; background: var(--bg); opacity: .6; will-change: opacity; }   /* con su capa mientras se ve: en la Tab 2, perderla al terminar la animación costaba hasta 90 ms */
 .asoma .velo { display: block; }
-.oculta-lateral .reloj, .oculta-lateral:not(.asoma) .lateral, .oculta-musica:not(.asoma) .barra-inf { visibility: hidden; }
+.oculta-lateral:not(.asoma) .lateral, .oculta-musica:not(.asoma) .barra-inf { visibility: hidden; }
 .oculta-lateral .b-inicio { display: none; }
 /* Sola: una columna sobre el fondo de la barra. Con la de música también oculta, los botones van al principio de esa. */
-.oculta-lateral .lateral { left: 14px; top: 352px; box-sizing: border-box; width: 84px; height: auto; padding: 20px 14px; border-radius: 42px; background: var(--surface); transform: translateY(-50%); pointer-events: auto; }
-.oculta-lateral.oculta-musica .lateral { left: 42px; top: 709px; flex-direction: row; width: auto; padding: 0; border-radius: 0; background: none; transform: none; }
+.oculta-lateral .lateral { left: 8px; top: 352px; box-sizing: border-box; width: 84px; height: auto; padding: 20px 14px; border-radius: 42px; background: var(--surface); transform: translateY(-50%); pointer-events: auto; }
+.oculta-lateral.oculta-musica .lateral { left: 28px; top: 722px; flex-direction: row; width: auto; padding: 0; border-radius: 0; background: none; transform: none; }
 .oculta-lateral.oculta-musica .barra-inf { padding-left: 20px; }
 .oculta-lateral.oculta-musica .barra-inf::before { content: ""; flex: none; box-sizing: border-box; width: calc(var(--botones, 2) * 68px + 13px); height: 40px; border-right: 1px solid var(--outline); }
 @keyframes sk-asoma-abajo { from { opacity: 0; transform: translateY(40px); } }
@@ -122,9 +111,9 @@ html:not(.movil) #app.sin-barras .lateral { display: flex; visibility: hidden; }
 /* Movimiento reducido: apaga todas las animaciones y transiciones de CSS. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  /* Excepción: el anillo de "mantener presionado 1 s" para apagar no es decoración, marca cuánto falta. */
-  .apagar.cargando .carga b { transition: transform .5s linear !important; }
-  .apagar.cargando .carga .izq b { transition-delay: .5s !important; }
+  /* Excepción: el borde de "mantener presionado 1 s" para apagar no es decoración, marca cuánto falta. */
+  .pcw.cargando .pcw-tapa i { transition: transform .43s linear !important; }
+  .pcw.cargando .pcw-tapa.izq i { transition-delay: .43s !important; }
 }
 
 /* ?debug=1: errores de JavaScript en pantalla (index.html) */

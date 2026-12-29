@@ -5,7 +5,7 @@ var fs = require('fs'), path = require('path');
 var file = null, firma = '', cur = vacio();
 var KEY = /^[^\u0000-\u001f"\\]{1,80}$/, GUID = /^[0-9a-fA-F-]{36}$/;
 
-function vacio() { return { favorites: [], powerPrev: null, juegoSpPrev: null }; }
+function vacio() { return { favorites: [], powerPrev: null }; }
 function firmaDisco() { try { var st = fs.statSync(file); return st.mtimeMs + ':' + st.size; } catch (e) { return 'none'; } }
 function leer() {
   if (!file) return cur;
@@ -20,10 +20,8 @@ function clean(o) {
   var f = [], i, p = o && typeof o.powerPrev === 'string' && GUID.test(o.powerPrev) ? o.powerPrev : null;
   if (o && Array.isArray(o.favorites)) for (i = 0; i < o.favorites.length && f.length < 24; i++)
     if (typeof o.favorites[i] === 'string' && KEY.test(o.favorites[i]) && f.indexOf(o.favorites[i]) < 0) f.push(o.favorites[i]);
-  return { favorites: f, powerPrev: p, juegoSpPrev: o ? vol(o.juegoSpPrev) : null };
+  return { favorites: f, powerPrev: p };
 }
-// Volumen 0-100 (entero) o null.
-function vol(v) { return typeof v === 'number' && isFinite(v) && v >= 0 && v <= 100 ? Math.round(v) : null; }
 function save() {
   var tmp = file + '.' + process.pid + '.tmp';
   try { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(tmp, JSON.stringify(cur), { mode: 0o600 }); fs.renameSync(tmp, file); firma = firmaDisco(); return true; }
@@ -35,19 +33,13 @@ function set(patch) {
   if (!patch || !Array.isArray(patch.favorites) || patch.favorites.length > 24) return null;
   for (var i = 0; i < patch.favorites.length; i++) if (typeof patch.favorites[i] !== 'string' || !KEY.test(patch.favorites[i])) return null;
   leer();
-  cur = clean({ favorites: patch.favorites, powerPrev: cur.powerPrev, juegoSpPrev: cur.juegoSpPrev });
+  cur = clean({ favorites: patch.favorites, powerPrev: cur.powerPrev });
   return save() ? cur : undefined;
 }
-// Plan de energía anterior al Modo juego, para restaurarlo al apagarlo (sobrevive a reiniciar el servidor).
+// Plan de energía anterior al Modo juego, que se sacó en la 0.6.0: solo para volver a él (modules/sistema).
 function setPower(guid) {
   leer();
   cur.powerPrev = typeof guid === 'string' && GUID.test(guid) ? guid : null;
   return save() ? cur.powerPrev : undefined;
 }
-// Volumen de Spotify antes del Modo juego (o null), para restaurarlo al apagarlo si nadie lo movió.
-function setJuegoSp(v) {
-  leer();
-  cur.juegoSpPrev = vol(v);
-  return save() ? cur.juegoSpPrev : undefined;
-}
-module.exports = { init: init, get: get, set: set, setPower: setPower, setJuegoSp: setJuegoSp };
+module.exports = { init: init, get: get, set: set, setPower: setPower };

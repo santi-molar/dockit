@@ -1,12 +1,10 @@
 'use strict';
-// Sistema: clima, estado de la PC (CPU/GPU/RAM), Modo juego, apagado/reinicio, accesos directos y ajustes.
+// Sistema: clima, estado de la PC (CPU/GPU/RAM), apagado/reinicio, accesos directos y ajustes.
 var TX = require('../../idioma');
 var fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
 var app = require('../../app'), H = require('../../http'), thermals = require('./thermals'), appsLib = require('./apps'), marcas = require('./marcas'), adb = require('./adb'), launcher = require('../../launcher'), abrirProtocolo = require('../spotify').abrirProtocolo, permisosWifi = require('../wifi/permisos');
 
-var PLAN_ALTO = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c', PLAN_EQUILIBRADO = '381b4222-f694-41f0-9685-ff5bb260df2e';
-var JUEGO_SP = 30; // volumen de Spotify con el Modo juego
-var PRIO_JUEGOS = "'League of Legends','VALORANT-Win64-Shipping'", PRIO_BAJAR = "'Spotify','chrome','msedge'";
+var PLAN_ALTO = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c';
 var APP_PROCS = { discord: 'Discord.exe', steam: 'steam.exe', spotify: 'Spotify.exe', valorant: 'VALORANT-Win64-Shipping.exe' };
 
 // ---------- Clima (Open-Meteo desde la PC) ----------
@@ -49,7 +47,7 @@ function buscarValorant() {
 }
 
 function crear(ctx) {
-  var json = H.json, log = ctx.log, ajustes = ctx.ajustes, spotify = ctx.spotify;
+  var json = H.json, log = ctx.log, ajustes = ctx.ajustes;
   // Ubicación del clima: se elige en la página de la PC (config.clima); sin ella, 503 weather_not_configured.
   // La caché va por coordenadas e idioma: al cambiar la ubicación o el idioma se pide de nuevo.
   var WX = { t: 0, body: null, donde: '' }, WX_TTL = 15 * 60 * 1000, WX_BASE = process.env.DOCKIT_WX_BASE || 'https://api.open-meteo.com';
@@ -79,11 +77,11 @@ function crear(ctx) {
       // Una respuesta incompleta cuenta como falla: queda el último dato bueno, en lugar de mostrar 0° o una hora de menos.
       var num = function (x) { return typeof x === 'number'; };
       if (![cur.temperature_2m, cur.weather_code, maxs[0], maxs[1], mins[0], mins[1], cods[0], cods[1]].every(num)) throw new Error('respuesta incompleta');
-      // Las próximas 10 horas, para las barras y la frase de Inicio (web/components/clima-datos.js).
-      for (i = idx + 1; i <= idx + 10 && i < times.length; i++) {
+      // Las próximas 12 horas, para las barras y la frase de Inicio (web/components/clima-datos.js).
+      for (i = idx + 1; i <= idx + 12 && i < times.length; i++) {
         if (num(temps[i]) && num(codes[i])) horas.push({ h: +times[i].slice(11, 13), t: Math.round(temps[i]), c: codes[i], d: days[i] ? 1 : 0 });
       }
-      if (horas.length < 10) throw new Error('respuesta incompleta');
+      if (horas.length < 12) throw new Error('respuesta incompleta');
       var body = {
         ok: true, city: c.ciudad, updated: Date.now(),
         temp: Math.round(cur.temperature_2m), max: Math.round(maxs[0]), min: Math.round(mins[0]),
@@ -99,77 +97,35 @@ function crear(ctx) {
     }
   }
 
-  // ---------- Plan de energía y Modo juego ----------
-  var PP = { guid: null, t: 0 };
+  // ---------- Plan de energía ----------
   function leerPlan() {
     return new Promise(function (ok) {
-      if (PP.guid && Date.now() - PP.t < 5000) return ok(PP.guid);
-      if (process.platform !== 'win32') return ok(null);
       cp.execFile('powercfg', ['/getactivescheme'], { windowsHide: true, timeout: 3000 }, function (e, so) {
         if (e) return ok(null);
         var m = /([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/.exec(String(so || ''));
-        PP.guid = m ? m[1].toLowerCase() : null; PP.t = Date.now(); ok(PP.guid);
+        ok(m ? m[1].toLowerCase() : null);
       });
     });
   }
   function ponerPlan(guid) {
     return new Promise(function (ok) {
-      cp.execFile('powercfg', ['/setactive', guid], { windowsHide: true, timeout: 4000 }, function (e) { PP.t = 0; ok(!e); });
+      cp.execFile('powercfg', ['/setactive', guid], { windowsHide: true, timeout: 4000 }, function (e) { ok(!e); });
     });
   }
-  // Prioridad de los procesos ya abiertos: juegos en Alta, Spotify y navegadores por debajo de lo normal.
-  function prioridades(on) {
-    return new Promise(function (ok) {
-      if (process.platform !== 'win32') return ok(false);
-      var P = function (names, cls) { return 'Get-Process -Name ' + names + ' -ErrorAction SilentlyContinue | ForEach-Object { try { $_.PriorityClass = \'' + cls + '\' } catch {} }'; };
-      var ps = on ? P(PRIO_JUEGOS, 'High') + '; ' + P(PRIO_BAJAR, 'BelowNormal') : P(PRIO_JUEGOS + ',' + PRIO_BAJAR, 'Normal');
-      cp.execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', ps], { windowsHide: true, timeout: 8000 }, function (e) { ok(!e); });
-    });
-  }
-  // Volumen de la app Spotify (Web API) al 30 % solo si suena en la PC; al salir se restaura si nadie lo movió.
-  async function spotifyEnPc() {
-    var r = await spotify.sp('GET', '/me/player', '');
-    if (r.status !== 200) return null;
-    var d = null;
-    try { d = JSON.parse(r.text || '{}').device; } catch (e) { d = null; }
-    return { d: d && d.type === 'Computer' && d.id ? d : null };
-  }
-  async function bajarSpotify() {
-    if (ajustes.get().juegoSpPrev !== null) ajustes.setJuegoSp(null);
-    try {
-      var p = await spotifyEnPc();
-      if (!p) return 'sin_reproductor';
-      var d = p.d;
-      if (!d || d.supports_volume === false || typeof d.volume_percent !== 'number') return 'otro_dispositivo';
-      if (!(d.volume_percent > JUEGO_SP)) return 'sin_cambio';
-      ajustes.setJuegoSp(d.volume_percent); // antes de bajarlo: si falla, al salir se ve que no está en 30
-      var w = await spotify.sp('PUT', '/me/player/volume', '?volume_percent=' + JUEGO_SP + '&device_id=' + encodeURIComponent(d.id));
-      return w.status >= 200 && w.status < 300 ? 'bajado' : 'error';
-    } catch (e) { return 'error'; }
-  }
-  async function restaurarSpotify() {
-    var prev = ajustes.get().juegoSpPrev;
-    if (prev === null) return 'sin_cambio';
-    ajustes.setJuegoSp(null);
-    try {
-      var p = await spotifyEnPc(), d = p ? p.d : null;
-      if (!d || typeof d.volume_percent !== 'number') return 'sin_reproductor';
-      if (Math.abs(d.volume_percent - JUEGO_SP) > 1) return 'respetado';
-      var w = await spotify.sp('PUT', '/me/player/volume', '?volume_percent=' + prev + '&device_id=' + encodeURIComponent(d.id));
-      return w.status >= 200 && w.status < 300 ? 'restaurado' : 'error';
-    } catch (e) { return 'error'; }
-  }
-  // Extras del Modo juego (mejor esfuerzo): en paralelo y con un tope de 10 s.
-  function extrasJuego(on) {
-    var todo = Promise.all([on ? bajarSpotify() : restaurarSpotify(), prioridades(on)]).then(function (x) { return { spotify: x[0], prioridad: x[1] }; }, function () { return { spotify: 'error', prioridad: false }; });
-    return Promise.race([todo, new Promise(function (ok) { setTimeout(function () { ok({ spotify: 'pendiente', prioridad: false }); }, 10000).unref(); })]);
+  // Hasta la 0.6.0 había un Modo juego que cambiaba el plan de energía. Si quedó puesto, vuelve el de antes.
+  async function salirDeModoJuego() {
+    var antes = ajustes.get().powerPrev;
+    if (!antes || process.platform !== 'win32') return;
+    var hoy = await leerPlan();
+    if (!hoy || (hoy === PLAN_ALTO && !(await ponerPlan(antes)))) return;   // se reintenta la próxima vez
+    ajustes.setPower(null);
   }
   async function estadoPc(res) {
     var total = os.totalmem(), free = os.freemem();
     var out = {
       ok: true, version: ctx.version, platform: process.platform, accesos: apps.version(), config: ctx.config.version(),
       ram: { total: total, used: total - free, percent: Math.round((total - free) / total * 100) },
-      cpu: null, gpu: null, power: { supported: process.platform === 'win32', on: false }
+      cpu: null, gpu: null
     };
     try {
       var t = await thermals.read();
@@ -177,31 +133,8 @@ function crear(ctx) {
         out.cpu = { load: t.cpu && t.cpu.load != null ? t.cpu.load : null, temp: t.cpu && t.cpu.temp != null ? t.cpu.temp : null };
         out.gpu = { load: t.gpu && t.gpu.load != null ? t.gpu.load : null, temp: t.gpu && t.gpu.edge != null ? t.gpu.edge : null };
       }
-    } catch (e) { /* sin servicio de sensores: quedan RAM y plan */ }
-    if (process.platform === 'win32') {
-      var g = await leerPlan();
-      out.power.supported = !!g;
-      out.power.on = g === PLAN_ALTO;
-    }
+    } catch (e) { /* sin servicio de sensores: queda la RAM */ }
     json(res, 200, out);
-  }
-  async function modoJuego(req, res) {
-    if (process.platform !== 'win32') return json(res, 503, { error: 'unsupported' });
-    var b = await H.leerJson(req, 1024);
-    if (!b) return json(res, 400, { error: 'bad_body' });
-    var on = !!b.on, cur = await leerPlan();
-    if (!cur) return json(res, 503, { error: 'powercfg_unavailable' });
-    if (on) {
-      if (cur === PLAN_ALTO) return json(res, 200, { ok: true, on: true });
-      ajustes.setPower(cur);
-      if (!(await ponerPlan(PLAN_ALTO))) return json(res, 503, { error: 'powercfg_failed' });
-      return json(res, 200, { ok: true, on: true, extras: await extrasJuego(true) });
-    }
-    var prev = ajustes.get().powerPrev || PLAN_EQUILIBRADO;
-    var planOk = await ponerPlan(prev), extras = await extrasJuego(false); // los extras se revierten aunque falle el plan
-    if (!planOk) return json(res, 503, { error: 'powercfg_failed' });
-    ajustes.setPower(null);
-    json(res, 200, { ok: true, on: false, extras: extras });
   }
 
   // ---------- Apagado / reinicio (acción fija validada) ----------
@@ -308,7 +241,6 @@ function crear(ctx) {
       'GET /api/weather': function (req, res) { return clima(res); },
       'GET /api/pc/stats': function (req, res) { return estadoPc(res); },
       'GET /api/thermals': temperaturas,
-      'POST /api/pc/powerplan': modoJuego,
       'POST /api/pc/power': energia,
       'GET /api/apps': function (req, res) { json(res, 200, { apps: apps.publicList(), v: apps.version() }); },
       'GET /api/apps/icon': iconoApp,
@@ -326,9 +258,7 @@ function crear(ctx) {
       'GET /api/meta': function (req, res) { json(res, 200, { version: ctx.version, platform: process.platform }); }
     },
     calentar: function () { clima({ writeHead: function () { }, end: function () { } }).catch(function () { /* sin red */ }); },
-    alIniciar: function () { apps.list(); }, // avisa en el log si apps.json tiene problemas
-    // Con el Modo juego activo no se precalienta nada, para no cargar la PC.
-    modoJuegoActivo: function () { return leerPlan().then(function (g) { return g === PLAN_ALTO; }); }
+    alIniciar: function () { apps.list(); salirDeModoJuego(); }   // apps.list avisa en el registro si apps.json tiene problemas
   };
 }
 

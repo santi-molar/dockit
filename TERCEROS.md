@@ -20,6 +20,7 @@ El instalador de Dockit incluye estos programas, bibliotecas e íconos. Los prog
 | Simple Icons 16.41.0 | Íconos de marcas para los accesos | CC0 1.0 (`licencias/Simple-Icons.txt`), salvo los de `licencias/Simple-Icons-marcas.txt` | https://github.com/simple-icons/simple-icons |
 | Tabler Icons 3.59.0 | Símbolos para los accesos | MIT (`licencias/Tabler-Icons.txt`) | https://github.com/tabler/tabler-icons |
 | Inter | Tipografía de la interfaz | SIL Open Font License (`web/assets/fuentes/OFL.txt`) | https://github.com/rsms/inter |
+| JetBrains Mono | Tipografía de los widgets de Claude | SIL Open Font License (`web/assets/fuentes/OFL-JetBrainsMono.txt`) | https://github.com/JetBrains/JetBrainsMono |
 | Outfit | Tipografía del logo | SIL Open Font License (`web/assets/fuentes/OFL-Outfit.txt`) | https://github.com/Outfitio/Outfit-Fonts |
 
 ## Marcas

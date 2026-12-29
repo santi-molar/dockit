@@ -6,23 +6,23 @@
 
 Turn an old tablet or phone into a dashboard for your Windows PC. Free and open source.
 
-![Dockit's Home on a tablet: shortcuts, weather, PC status and player](capturas/en/inicio.png)
+![Dockit's Home on a tablet: shortcuts, weather, notes, PC status, the mate, pomodoro and player](capturas/en/inicio.png)
 
 ## What it does
 
 - **Music:** controls whatever is playing on the PC, in any app, and shows lyrics in time with the song.
 - **Mixer:** a separate volume for each program.
-- **PC status:** CPU, GPU and RAM usage and, if you install that part, temperatures. It can also shut the PC down and turn on Game mode. Over a cable, the device’s screen turns off when you lock, sleep or shut down the PC, and turns back on when you return.
+- **PC status:** CPU, GPU and RAM usage and, if you install that part, temperatures. It can also shut the PC down. Over a cable, the device’s screen turns off when you lock, sleep or shut down the PC, and turns back on when you return.
 - **Shortcuts:** opens programs, websites and keyboard shortcuts on the PC.
 - **Remote control:** use the device as a mouse and keyboard for the PC, with shortcuts such as copy, paste or switch windows. While it’s in use, the PC shows a notice and you can stop it from there.
 - **Alerts:** shows Windows notifications.
-- **Widgets:** weather, pomodoro, notes with text, lists, photos and drawings (make them on the PC, or press Alt + Shift + N from any program, and tick off tasks on the device), Spotify and Claude Code (it tells you when a chat has finished or is waiting for you). You choose which ones to show and where, separately for the tablet and the phone: it can even be a full screen of shortcuts, and you can hide the bars and the clock.
+- **Widgets:** weather, pomodoro, notes with text, lists, photos and drawings (make them on the PC, or press Alt + Shift + N from any program, and tick off tasks on the device), Spotify, a mate gourd and Claude Code (how each chat is going and how many tokens you use; if you want, allow or deny what it asks for from the device). Home is a grid: on the PC you see the device’s screen and drag each widget and shortcut into place, in the size you want, separately for the tablet and the phone. You can also hide the bars.
 
 Everything is set up on the PC. The device only displays and controls, so an old one is enough.
 
 | | |
 |---|---|
-| ![Home with the Spotify, pomodoro, Claude and PC widgets](capturas/en/widgets.png) | ![Synced lyrics](capturas/en/letra.png) |
+| ![Home with the Spotify, Claude, notes, PC and weather widgets](capturas/en/widgets.png) | ![Synced lyrics](capturas/en/letra.png) |
 | ![Spotify screen with playlists](capturas/en/spotify.png) | ![Arranging Home from the PC](capturas/en/pc.png) |
 | ![Remote control: touchpad, mouse buttons, shortcuts and arrow keys](capturas/en/control.png) | |
 
@@ -63,7 +63,7 @@ It connects to the internet only for these:
 - **Spotify and Discord:** only if you connect them.
 - **Microsoft:** during installation, only if Windows is missing WebView2.
 
-The Claude Code widget reads the name, folder and status of open chats on your PC. While the widget is in place, paired devices can see that data.
+The Claude Code widget reads the name, folder and status of open chats on your PC. Everything else is off by default and is turned on in **Connections**: “Details and usage” also reads your conversations; “What’s left of your plan” asks Claude Code every 5 minutes, without sending messages; and permissions, alerts and “Ask it to continue” add Dockit to your Claude Code settings (`settings.json`). While the widget is in place, paired devices can see that data; to answer over WiFi, each one needs your permission.
 
 The notes you write are stored on your PC. Paired devices can read them and tick off tasks.
 

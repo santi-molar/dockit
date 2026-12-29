@@ -8,7 +8,7 @@ package app.dockit.launcher;
 //   - pantalla siempre encendida y sin barras del sistema;
 //   - elegir la conexión, vincular y esperar a la PC (assets/conexion.html);
 //   - ocupar también la franja de la cámara (notch) e informarle a la página cuánto mide;
-//   - window.DockitAndroid: brillo (suspensión), apps del equipo (reloj presionado), márgenes del notch, pantalla de
+//   - window.DockitAndroid: brillo (suspensión), apps del equipo (barra lateral), márgenes del notch, pantalla de
 //     inicio y vincular por WiFi (Ajustes), y control (el celular en vertical y la medida del teclado, en el control remoto).
 
 import android.app.Activity;

@@ -1,4 +1,4 @@
-// Pomodoro: widget medio de Inicio (GUIA-ESTILO.md §13, solo en la tablet). Los tiempos se eligen en la PC (/pc,
+// Pomodoro: widget medio de Inicio (GUIA-ESTILO.md §13). Los tiempos se eligen en la PC (/pc,
 // Personalización; config.interfaz.pomodoro). La cuenta es de cada dispositivo y se guarda con la hora a la que termina:
 // sigue bien al recargar, en otra pantalla o en suspensión.
 // La cuenta (arriba) son funciones puras, sin DOM, que prueba test/test-pomodoro.js.
@@ -132,8 +132,8 @@
   function avisar() {
     if (E.suspendido) SK.suspension.salir();
     SK.aviso({
-      app: 'Pomodoro', duracion: 12000, acciones: [{ texto: SK.t('Descartar'), tipo: 'texto' }],
-      titulo: P.fase === 'corto' ? SK.t('Terminó el enfoque') : SK.t('Terminó el descanso'),
+      app: 'Pomodoro', icono: 'temporizador', duracion: 12000,
+      nombre: P.fase === 'corto' ? SK.t('Terminó el enfoque') : SK.t('Terminó el descanso'),
       texto: !P.hasta ? SK.t('Completaste todas las rondas') : P.fase === 'corto' ? SK.t('Descanso de {0} min', minutos(P)) : SK.t('Enfoque de {0} min', minutos(P))
     });
   }

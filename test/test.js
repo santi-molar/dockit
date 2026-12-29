@@ -7,7 +7,7 @@ process.env.DOCKIT_MIXER_HELPER = path.join(__dirname, 'mocks', 'mock-mixer.js')
 var testSrv = require('./test-server'), PORT = 0; // puerto propio del servidor de prueba (nunca el 3000)
 // Once horas seguidas desde las 10, para el clima simulado.
 var HORAS = { time: [], temperature_2m: [], weather_code: [], is_day: [] };
-for (var hh = 10; hh <= 20; hh++) { HORAS.time.push('2026-01-01T' + hh + ':00'); HORAS.temperature_2m.push(11 + hh); HORAS.weather_code.push(2); HORAS.is_day.push(1); }
+for (var hh = 10; hh <= 23; hh++) { HORAS.time.push('2026-01-01T' + hh + ':00'); HORAS.temperature_2m.push(11 + hh); HORAS.weather_code.push(2); HORAS.is_day.push(1); }
 var tokenN = 0, valid = 'AT0', stats = { search: 0, token: 0, queue: 0, pl: 0, al: 0, player: 0, plq: '', verificador: '', clima: 0, climaQ: '' }, lastPlayBody = null, lastLib = null;
 
 function mockSpotify() {
@@ -93,6 +93,8 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     var r;
     console.log('Estáticos y seguridad');
     r = await call('GET', '/'); t('GET / sirve web/index.html', r.s === 200 && r.b.indexOf('<title>Dockit</title>') > 0);
+    var junto = (await call('GET', '/todo.js')).b, sueltos = fs.readFileSync(path.join(__dirname, '..', 'web', 'index.html'), 'utf8').split('<body>')[1].match(/src="[^"]+\.js"/g);
+    t('el código y los estilos van juntos, en el mismo orden', r.b.match(/<script src/g).length === 2 && r.b.match(/rel="stylesheet"/g).length === 1 && sueltos.length > 30 && junto === sueltos.map(function (x) { return fs.readFileSync(path.join(__dirname, '..', 'web', x.slice(5, -1)), 'utf8'); }).join('\n;\n') && (await call('GET', '/styles/todo.css')).b.indexOf('--primary') > 0);
     r = await call('GET', '/', { headers: { 'Accept-Encoding': 'gzip' } }); t('estáticos de texto con gzip', r.s === 200 && r.h['content-encoding'] === 'gzip' && /-gz"$/.test(r.h.etag));
     r = await call('GET', '/no-existe.js'); t('archivo inexistente → 404', r.s === 404);
     r = await call('GET', '/api/no-existe'); t('ruta de API inexistente → 404 JSON', r.s === 404 && r.j && r.j.error === 'not_found');
@@ -102,7 +104,7 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     r = await call('GET', '/api/auth/status', { headers: { Origin: 'http://evil.com' } }); t('rechaza Origin ajeno', r.s === 403);
     r = await call('POST', '/api/auth/logout', { cors: false }); t('POST sin cabecera X-Dockit rechazado', r.s === 403);
     r = await call('GET', '/sw.js');
-    t('/sw.js con versión por contenido y la lista de web/', r.s === 200 && /var VERSION = 'sk-[0-9a-f]{12}';/.test(r.b) && r.b.indexOf('"/index.html"') > 0 && r.b.indexOf('"/sw.js"') < 0 && r.h['service-worker-allowed'] === '/');
+    t('/sw.js con versión por contenido y la lista de web/', r.s === 200 && /var VERSION = 'sk-[0-9a-f]{12}';/.test(r.b) && r.b.indexOf('"/index.html"') > 0 && r.b.indexOf('"/todo.js"') > 0 && r.b.indexOf('/api.js') < 0 && r.b.indexOf('"/sw.js"') < 0 && r.h['service-worker-allowed'] === '/');
     t('el marco del control remoto no va en la caché (el WebView no lo dejaría abrir el canal)', r.b.indexOf('/canal.html') < 0 && (await call('GET', '/canal.html')).s === 200);
     t('carpeta de datos en %APPDATA%\\Dockit, puerto 3000 y nombre de producto.json', (function () {
       var e = {}, k; for (k in process.env) if (k.indexOf('DOCKIT_') !== 0) e[k] = process.env[k];
@@ -118,13 +120,17 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     r = await call('POST', '/api/config', J({ spotify: { clientId: 'no-es-un-id' } })); t('Client ID inválido → 400 y no se guarda', r.s === 400 && r.j.error === 'bad_client_id' && !fs.existsSync(path.join(tmp, 'config.json')));
     r = await call('POST', '/api/config', J({ clima: { lat: 200, lon: 0 } })); t('coordenadas fuera de rango → 400', r.s === 400 && r.j.error === 'bad_location');
     r = await call('GET', '/api/interfaz'); var iu = r.j;
-    t('personalización de fábrica', r.s === 200 && iu.tema === 'dockit' && iu.letra === 'normal' && iu.avisos === 'txt' && iu.lugares === null && r.h['x-interfaz'] === iu.v);
+    t('personalización de fábrica', r.s === 200 && iu.tema === 'dockit' && iu.letra === 'normal' && iu.avisos === 'txt' && iu.lugares === null && iu.inicio.tablet === null && r.h['x-interfaz'] === iu.v);
     r = await call('POST', '/api/config', J({ interfaz: { tema: 'fucsia' } })); t('tema que no existe → 400 y no cambia nada', r.s === 400 && r.j.error === 'bad_interface' && r.h['x-interfaz'] === iu.v);
     r = await call('POST', '/api/config', J({ interfaz: { reloj: 'cuadrado' } })); t('reloj que no existe → 400 y queda el clásico', r.s === 400 && r.h['x-interfaz'] === iu.v && iu.reloj === 'clasico');
     r = await call('POST', '/api/config', J({ interfaz: { reloj: 'galleta' } })); t('cambia el reloj', r.s === 200 && r.j.interfaz.reloj === 'galleta' && r.h['x-interfaz'] !== iu.v);
     await call('POST', '/api/config', J({ interfaz: { reloj: 'clasico' } }));
-    await call('POST', '/api/config', J({ interfaz: { reloj: 'gordo' } })); r = await call('POST', '/api/config', J({ interfaz: { reloj: 'ninguno' } }));
-    t('sin reloj: la suspensión conserva el último', r.s === 200 && r.j.interfaz.reloj === 'ninguno' && r.j.interfaz.relojSus === 'gordo');
+    r = await call('POST', '/api/config', J({ interfaz: { reloj: 'gordo' } })); t('el reloj de la suspensión se elige aparte del de Inicio', r.s === 200 && r.j.interfaz.reloj === 'gordo' && r.j.interfaz.relojSus === 'clasico');
+    r = await call('POST', '/api/config', J({ interfaz: { relojSus: 'pildora' } })); t('y no cambia el de Inicio', r.s === 200 && r.j.interfaz.reloj === 'gordo' && r.j.interfaz.relojSus === 'pildora');
+    await call('POST', '/api/config', J({ interfaz: { relojSus: 'clasico' } }));
+    r = await call('POST', '/api/config', J({ interfaz: { relojClima: false, discordAbre: false } })); t('reloj sin clima y Discord que no se abre: de fábrica, sí', iu.relojClima && iu.discordAbre && r.s === 200 && !r.j.interfaz.relojClima && !r.j.interfaz.discordAbre);
+    r = await call('POST', '/api/config', J({ interfaz: { relojClima: 1 } })); t('algo que no es sí o no → 400', r.s === 400);
+    await call('POST', '/api/config', J({ interfaz: { relojClima: true, discordAbre: true } }));
     r = await call('POST', '/api/config', J({ interfaz: { relojSus: 'ninguno' } })); t('la suspensión siempre tiene reloj → 400', r.s === 400);
     await call('POST', '/api/config', J({ interfaz: { reloj: 'clasico' } }));
     r = await call('POST', '/api/config', J({ interfaz: { suspension: 0 } })); t('suspensión: 30 minutos de fábrica, y se puede poner en nunca', iu.suspension === 30 && r.s === 200 && r.j.interfaz.suspension === 0);
@@ -133,11 +139,18 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     r = await call('POST', '/api/config', J({ interfaz: { ocultar: { lateral: true, musica: false } } })); t('barras: a la vista de fábrica, y se pueden ocultar', !iu.ocultar.lateral && !iu.ocultar.musica && r.s === 200 && r.j.interfaz.ocultar.lateral === true);
     r = await call('POST', '/api/config', J({ interfaz: { ocultar: { lateral: 1 } } })); t('barras que no son sí o no → 400', r.s === 400);
     await call('POST', '/api/config', J({ interfaz: { ocultar: { lateral: false, musica: false } } }));
-    var L = require('../web/pc-lugares'), O = L.sacarInvitado(L.original(), 'lol').e;
+    var L = require('../web/nucleo/lugares'), O = L.original();
+    delete O.inv.lol; O.q[3] = { a: 0, m: [null, null] };
     r = await call('POST', '/api/config', J({ interfaz: { lugares: L.original() } })); t('lugares con LoL, que todavía no está → 400', r.s === 400);
     r = await call('POST', '/api/config', J({ interfaz: { lugares: { q: 1, inv: { constructor: [0, 0] } } } })); t('lugares de otra forma → 400', r.s === 400);
-    r = await call('POST', '/api/config', J({ interfaz: { tema: 'menta', lugares: L.quitar(O, { q: 3, h: 0 }).e } }));
+    r = await call('POST', '/api/config', J({ interfaz: { tema: 'menta', lugares: O } }));
     t('guarda solo lo que se manda y cambia la marca que ven los dispositivos', r.s === 200 && r.j.interfaz.tema === 'menta' && r.j.interfaz.letra === 'normal' && r.j.interfaz.lugares.q[3].m[0] === null && r.h['x-interfaz'] !== iu.v);
+    r = await call('POST', '/api/config', J({ interfaz: { inicio: { tablet: [{ id: 'a:steam', f: 3, c: 7, z: 'u', de: 'más' }] } } })); t('la cuadrícula de Inicio se guarda con lo justo', r.s === 200 && JSON.stringify(r.j.interfaz.inicio) === '{"tablet":[{"id":"a:steam","f":3,"c":7,"z":"u"}],"celular":null}');
+    r = await call('POST', '/api/config', J({ interfaz: { inicio: { celular: { grande: true, normal: [[{ id: 'pc', f: 0, c: 0, z: 'g', de: 'más' }], []], grandes: null, otro: 1 } } } })); t('la del celular, aparte: no toca la de la tablet', r.s === 200 && r.j.interfaz.inicio.tablet.length === 1 && JSON.stringify(r.j.interfaz.inicio.celular) === '{"grande":true,"normal":[[{"id":"pc","f":0,"c":0,"z":"u"}],[]],"grandes":null}');
+    r = await Promise.all([{ grande: 1, normal: null, grandes: null }, { grande: false, normal: [[{ id: 'notas', f: 0, c: 0, z: 'a' }], []], grandes: null }, 'x', []].map(function (x) { return call('POST', '/api/config', J({ interfaz: { inicio: { celular: x } } })); })); t('la del celular mal armada → 400', r.every(function (x) { return x.s === 400; }));
+    r = await call('POST', '/api/config', J({ interfaz: { inicio: { tablet: [{ id: 'pc', f: 4, c: 7, z: 'm' }] } } })); t('una que no entra → 400', r.s === 400);
+    r = await call('POST', '/api/config', J({ interfaz: { inicio: {} } })); t('una vacía → 400', r.s === 400);
+    await call('POST', '/api/config', J({ interfaz: { inicio: { tablet: null, celular: null } } }));
     r = await call('POST', '/api/config', J({ interfaz: { pomodoro: { foco: 200, corto: 5, rondas: 4 } } })); t('pomodoro fuera de rango → 400', r.s === 400);
     r = await call('POST', '/api/config', J({ interfaz: { pomodoro: { foco: 50, corto: 10, rondas: 2, otro: 1 } } })); t('tiempos del pomodoro', r.s === 200 && JSON.stringify(r.j.interfaz.pomodoro) === '{"foco":50,"corto":10,"rondas":2}');
     await call('POST', '/api/config', J({ interfaz: { pomodoro: iu.pomodoro } }));
@@ -150,11 +163,24 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     // Lo que se guardó con los íconos sueltos y la lista vieja del celular pasa a lo de ahora.
     (function () {
       var d = fs.mkdtempSync(path.join(require('os').tmpdir(), 'dockit-antes-')), i;
-      fs.writeFileSync(path.join(d, 'config.json'), JSON.stringify({ interfaz: { celular: ['claude'], lugares: { q: [{ a: 0, m: ['acc1', 'pomodoro'] }, { a: 1, m: ['acc2', null] }, { a: 1, m: ['clima', null] }, { a: 1, m: ['pc', null] }], inv: {} } } }));
+      fs.writeFileSync(path.join(d, 'config.json'), JSON.stringify({ interfaz: { reloj: 'gordo', celular: ['claude'], lugares: { q: [{ a: 0, m: ['acc1', 'pomodoro'] }, { a: 1, m: ['acc2', null] }, { a: 1, m: ['clima', null] }, { a: 1, m: ['pc', null] }], inv: {} } } }));
       i = JSON.parse(require('child_process').execFileSync(process.execPath, ['-e', 'var C=require(process.argv[1]);C.init(process.argv[2]);console.log(JSON.stringify(C.interfaz()))', path.join(__dirname, '..', 'server', 'config.js'), d], { encoding: 'utf8' }).trim().split('\n').pop());
       t('una configuración de antes conserva los lugares', i.lugares && i.lugares.q[0].m.join() === 'dir1,pomodoro' && i.lugares.q[1].m[0] === 'dir2' && i.lugares.q[1].t === 1 && JSON.stringify(i.celular.p) === '[["dir1","resumen"],["claude"]]');
+      t('la suspensión sigue con el reloj que tenía, y Discord sin un lugar no se abre', i.relojSus === 'gordo' && i.relojClima === true && i.discordAbre === false);
+      fs.writeFileSync(path.join(d, 'config.json'), JSON.stringify({ interfaz: { tema: 'menta', inicio: { tablet: [{ id: 'pc', f: 0, c: 0, z: 'm' }], celular: { grande: false, normal: [[{ id: { toString: 1 }, f: 0, c: 0, z: 'm' }], []], grandes: null } } } }));
+      i = JSON.parse(require('child_process').execFileSync(process.execPath, ['-e', 'var C=require(process.argv[1]);C.init(process.argv[2]);console.log(JSON.stringify(C.interfaz()))', path.join(__dirname, '..', 'server', 'config.js'), d], { encoding: 'utf8' }).trim().split('\n').pop());
+      t('una cuadrícula del celular dañada no borra la de la tablet ni lo demás', i.tema === 'menta' && i.inicio.tablet.length === 1 && i.inicio.celular === null && i.relojSus === 'clasico' && i.discordAbre === true);
+      // Discord era un widget fijo: sale, y su lugar es donde se abre.
+      function leer(x) { fs.writeFileSync(path.join(d, 'config.json'), JSON.stringify({ interfaz: x })); return JSON.parse(require('child_process').execFileSync(process.execPath, ['-e', 'var C=require(process.argv[1]);C.init(process.argv[2]);console.log(JSON.stringify(C.interfaz()))', path.join(__dirname, '..', 'server', 'config.js'), d], { encoding: 'utf8' }).trim().split('\n').pop()); }
+      i = leer({ discordAbre: false, inicio: { tablet: [{ id: 'pc', f: 0, c: 0, z: 'm' }, { id: 'discord', f: 1, c: 3, z: 'a' }] } });
+      t('Discord sale de la cuadrícula y se abre en el cuarto más cercano', i.inicio.tablet.length === 1 && i.inicio.tablet[0].id === 'pc' && JSON.stringify(i.discord) === '{"tablet":{"t":2,"l":[2,1]},"celular":{"t":2,"l":null}}' && i.discordAbre === true);
+      i = leer({ lugares: { q: [{ a: 1, m: ['clima', null] }, { a: 1, m: ['discord', null] }, { a: 1, m: ['dir1', null] }, { a: 1, m: ['pc', null] }], inv: {} } });
+      t('también si venía de los cuatro lugares', JSON.stringify(i.discord.tablet) === '{"t":2,"l":[2,0]}' && i.discordAbre === true);
       fs.rmSync(d, { recursive: true, force: true });
     })();
+    r = await call('POST', '/api/config', J({ interfaz: { discord: { tablet: { t: 1, l: [3, 1] } } } })); t('Discord: tamaño y lugar, cada dispositivo por su lado', r.s === 200 && JSON.stringify(r.j.interfaz.discord) === '{"tablet":{"t":1,"l":[3,1]},"celular":{"t":2,"l":null}}');
+    r = await Promise.all([null, {}, { tablet: { t: 3, l: null } }, { tablet: { t: 1 } }, { celular: { t: 1, l: [4, 0] } }, { celular: { t: 1, l: [0, 2] } }, { celular: { t: 1, l: '00' } }].map(function (x) { return call('POST', '/api/config', J({ interfaz: { discord: x } })); })); t('Discord: lo que no cierra → 400', r.every(function (x) { return x.s === 400; }));
+    await call('POST', '/api/config', J({ interfaz: { discord: { tablet: { t: 2, l: null } } } }));
     t('los temas son los de temas.css', require('../server/config').TEMAS.slice().sort().join() === (fs.readFileSync(path.join(__dirname, '..', 'web', 'styles', 'temas.css'), 'utf8').match(/^\[data-tema="\w+"\]/gm) || []).map(function (x) { return x.slice(12, -2); }).sort().join());
     fs.unlinkSync(path.join(tmp, 'config.json')); await sleep(1100);
     r = await call('POST', '/api/config', J({ mezclador: 'no' })); t('valor que no es sí/no → 400', r.s === 400);
@@ -320,6 +346,8 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     r = await call('POST', '/api/medios/accion', J({ a: 'next' })); t('apagados: los comandos no llegan al ayudante', r.s === 409);
     await call('POST', '/api/config', J({ notificaciones: true, medios: true }));
     await sleep(1100); r = await call('GET', '/api/notificaciones?desde=0'); t('al volver a prenderlas, lo que ya estaba no se avisa de nuevo', r.j.supported === true && r.j.items.length === 0);
+    var habia0 = med().notif || [], cuando = Date.now(), sigue = call('GET', '/api/notificaciones?espera=1&desde=' + r.j.ultimo); await sleep(700); ponerMed({ notif: habia0.concat({ nid: 'espera', app: 'Prueba', titulo: 'Llegó', texto: '', t: Date.now() }) });
+    r = await sigue; t('con espera contesta cuando llega una', Date.now() - cuando > 600 && r.j.items.length === 1 && r.j.items[0].titulo === 'Llegó'); ponerMed({ notif: habia0 });
     console.log('Imágenes y letras');
     r = await call('GET', '/api/img?u=' + encodeURIComponent('https://evil.com/a.png')); t('proxy de imágenes rechaza hosts ajenos', r.s === 403);
     r = await call('GET', '/api/img?u=' + encodeURIComponent('http://i.scdn.co/a.png')); t('proxy de imágenes exige https', r.s === 403);
@@ -335,23 +363,19 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     r = await call('POST', '/api/settings', { body: JSON.stringify({ favorites: ['spotify', 'discord', 'spotify'] }) }); t('guarda favoritos (sin duplicados)', r.s === 200 && r.j.favorites.join() === 'spotify,discord');
     t('ajustes guardados en la carpeta de datos', fs.existsSync(path.join(tmp, 'settings.json')));
     r = await call('GET', '/api/settings'); t('los favoritos persisten', r.j.favorites.length === 2);
-    fs.writeFileSync(path.join(tmp, 'settings.json'), JSON.stringify({ favorites: ['spotify', 'discord'], powerPrev: '381b4222-f694-41f0-9685-ff5bb260df2e', juegoSpPrev: 70 }));
-    r = await call('GET', '/api/settings'); t('settings.json editado por fuera: se relee', r.j.powerPrev === '381b4222-f694-41f0-9685-ff5bb260df2e' && r.j.juegoSpPrev === 70);
+    fs.writeFileSync(path.join(tmp, 'settings.json'), JSON.stringify({ favorites: ['spotify', 'discord'], powerPrev: '381b4222-f694-41f0-9685-ff5bb260df2e' }));
+    r = await call('GET', '/api/settings'); t('settings.json editado por fuera: se relee', r.j.powerPrev === '381b4222-f694-41f0-9685-ff5bb260df2e');
     r = await call('POST', '/api/settings', { body: JSON.stringify({ favorites: ['discord'] }) });
-    t('guardar favoritas no pisa el Modo juego guardado', r.j.powerPrev === '381b4222-f694-41f0-9685-ff5bb260df2e' && r.j.juegoSpPrev === 70 && r.j.favorites.join() === 'discord');
+    t('guardar favoritas no pisa el plan de energía guardado', r.j.powerPrev === '381b4222-f694-41f0-9685-ff5bb260df2e' && r.j.favorites.join() === 'discord');
     r = await call('POST', '/api/settings', { body: JSON.stringify({ favorites: 'x' }) }); t('ajustes inválidos (no lista) → 400', r.s === 400);
     r = await call('POST', '/api/settings', { body: JSON.stringify({ favorites: ['a"b'] }) }); t('ajustes con comillas → 400', r.s === 400);
     r = await call('POST', '/api/settings', { body: JSON.stringify({ favorites: new Array(30).join('x,').split(',') }) }); t('demasiados favoritos → 400', r.s === 400);
     r = await call('POST', '/api/settings', { body: '{"favorites":[]}', cors: false }); t('ajustes sin X-Dockit → 403', r.s === 403);
-    // Modo juego (server/ajustes.js en el mismo proceso, carpeta aparte): volumen previo de Spotify.
+    // El plan de energía de antes del Modo juego, que se sacó en la 0.6.0 (server/ajustes.js en el mismo proceso, carpeta aparte).
     var stg = require('../server/ajustes'), stDir = path.join(tmp, 'ajustes-juego');
-    stg.init(stDir); t('juegoSpPrev arranca en null', stg.get().juegoSpPrev === null);
-    t('guarda juegoSpPrev', stg.setJuegoSp(80) === 80 && JSON.parse(fs.readFileSync(path.join(stDir, 'settings.json'), 'utf8')).juegoSpPrev === 80);
-    stg.setPower('381b4222-f694-41f0-9685-ff5bb260df2e'); stg.set({ favorites: ['spotify'] });
-    t('guardar favoritos preserva powerPrev y juegoSpPrev', stg.get().juegoSpPrev === 80 && stg.get().powerPrev === '381b4222-f694-41f0-9685-ff5bb260df2e' && stg.get().favorites.join() === 'spotify');
-    stg.init(stDir); t('juegoSpPrev sobrevive a reiniciar', stg.get().juegoSpPrev === 80);
-    t('juegoSpPrev inválido → null', stg.setJuegoSp('80') === null && stg.setJuegoSp(150) === null && stg.setJuegoSp(-1) === null);
-    stg.setJuegoSp(55); t('limpia juegoSpPrev', stg.setJuegoSp(null) === null && stg.get().juegoSpPrev === null);
+    stg.init(stDir); stg.setPower('381b4222-f694-41f0-9685-ff5bb260df2e'); stg.set({ favorites: ['spotify'] }); stg.init(stDir);
+    t('guardar favoritos preserva powerPrev, también al reiniciar', stg.get().powerPrev === '381b4222-f694-41f0-9685-ff5bb260df2e' && stg.get().favorites.join() === 'spotify');
+    t('y se limpia', stg.setPower(null) === null && stg.get().powerPrev === null);
     console.log('Mezclador de volumen (ayudante simulado, sin Windows)');
     r = await call('GET', '/api/mixer'); t('lista: general + 4 sesiones con advertencias', r.s === 200 && r.j.supported === true && r.j.master.volume === 40 && r.j.sessions.length === 4 && r.j.warnings.length === 1 && r.j.id === undefined);
     t('lista: sesión sin nombre legible lleva nota', r.j.sessions[3].note && r.j.sessions[3].key === 'pid:99');

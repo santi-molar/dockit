@@ -17,6 +17,7 @@
   "Explorador": "Explorer",
   "Descargas": "Downloads",
   "Suspender": "Sleep",
+  "Control remoto": "Remote control",
   "No se pudo apretar el atajo en la PC": "Couldn’t press the keys on the PC",
   "No se encontró {0} en la PC": "{0} wasn’t found on the PC",
   "No se encontró Valorant en la PC": "Valorant wasn’t found on the PC",
@@ -167,5 +168,13 @@
   "No se pudo consultar a Spotify. Dockit vuelve a probar solo.": "Couldn’t reach Spotify. Dockit will try again on its own.",
   "Elegí una tecla y al menos dos entre Ctrl, Alt, Shift y Win.": "Choose a key and at least two of Ctrl, Alt, Shift and Win.",
   "Windows u otro programa ya usa esas teclas. Probá con otras.": "Windows or another program already uses those keys. Try others.",
-  "No se pudo guardar el atajo.": "Couldn’t save the shortcut."
+  "No se pudo guardar el atajo.": "Couldn’t save the shortcut.",
+  "Ese chat ya no está abierto": "That chat is no longer open",
+  "Ya se respondió o no está más": "Already answered or no longer there",
+  "No se pudo cambiar la configuración de Claude Code (settings.json). Fijate que el archivo esté bien y probá de nuevo.": "Couldn’t change your Claude Code settings (settings.json). Check that the file is valid and try again.",
+  "Lo rechacé desde el dispositivo. Buscá otra forma o preguntame.": "I denied this from my device. Find another way or ask me.",
+  "Seguí con lo que falta": "Continue with what’s left",
+  "Corré las pruebas": "Run the tests",
+  "Hacé el commit": "Make the commit",
+  "Este dispositivo no tiene permiso para responderle a Claude. Se habilita en la PC, en Dispositivos.": "This device isn’t allowed to answer Claude. Turn it on from the PC, in Devices."
 }

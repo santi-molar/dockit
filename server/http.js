@@ -1,10 +1,10 @@
 'use strict';
 // Utilidades HTTP comunes a todos los módulos (sin dependencias).
-var idioma = require('./idioma'), config = require('./config'), notas = require('./modules/notas/almacen');
+var idioma = require('./idioma'), config = require('./config'), notas = require('./modules/notas/almacen'), claude = require('./modules/claude/ganchos');
 
-// X-Idioma, X-Interfaz y X-Notas: así todos los dispositivos se enteran si cambió el idioma, la personalización o una nota, en cualquier
+// X-Idioma, X-Interfaz, X-Notas y X-Claude: así todos los dispositivos se enteran si cambió el idioma, la personalización o una nota, o si Claude pide algo, en cualquier
 // pantalla (web/nucleo/api.js).
-function json(res, s, o) { res.writeHead(s, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Idioma': idioma.actual(), 'X-Interfaz': config.marcaInterfaz(), 'X-Notas': notas.marca() }); res.end(JSON.stringify(o)); }
+function json(res, s, o) { res.writeHead(s, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Idioma': idioma.actual(), 'X-Interfaz': config.marcaInterfaz(), 'X-Notas': notas.marca(), 'X-Claude': claude.marca() }); res.end(JSON.stringify(o)); }
 
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
@@ -32,17 +32,17 @@ function leerJson(req, max) {
   return leerCuerpo(req, max).then(function (b) { try { return JSON.parse(b || '{}'); } catch (e) { return null; } }, function () { return null; });
 }
 
-// Responde leer() en cuanto listo(datos) da verdadero, o lo último leído al vencer el plazo. Sin retener, responde ya.
+// Responde leer() en cuanto listo(datos) da verdadero o Claude pide algo, o lo último leído al vencer el plazo. Sin retener, responde ya.
 // El plazo queda por debajo de los 15 s que espera la página (web/nucleo/api.js).
 var PLAZO_MS = 12000, CADA_MS = 400;
 function esperar(req, res, retener, leer, listo) {
-  var fin = Date.now() + PLAZO_MS, t = 0, cortado = false;
+  var fin = Date.now() + PLAZO_MS, t = 0, cortado = false, antes = claude.marca();
   res.on('close', function () { cortado = true; clearTimeout(t); });   // la tablet se fue: no se sigue leyendo
   (function mirar() {
     var d;
     if (cortado) return;
     try { d = leer(); } catch (e) { return json(res, 500, { error: 'interno', detail: e.message }); }
-    if (!retener || listo(d) || Date.now() >= fin) return json(res, 200, d);
+    if (!retener || listo(d) || claude.marca() !== antes || Date.now() >= fin) return json(res, 200, d);
     t = setTimeout(mirar, CADA_MS);
   })();
 }

@@ -667,8 +667,8 @@ class Ventana : Form {
     base.OnPaint(e);
     var g = e.Graphics;
     int alto = Px(BARRA), lado = Px(18);
-    // Con la ventana ancha, el logo grande de la página ya está al lado (pc.css: más de 1100).
-    if (aviso.Visible || ClientSize.Width <= Px(1100)) {
+    // Con la ventana ancha, el logo grande de la página ya está al lado (pc.css: desde 1250).
+    if (aviso.Visible || ClientSize.Width < Px(1250)) {
       g.InterpolationMode = InterpolationMode.HighQualityBicubic;
       using (var i = new Icon(Icon, lado, lado)) g.DrawIcon(i, new Rectangle(Px(16), (alto - lado) / 2, lado, lado));
       using (var f = new Font("Segoe UI Semibold", 12.7f * DeviceDpi / 96, GraphicsUnit.Pixel)) TextRenderer.DrawText(g, Text, f, new Rectangle(Px(42), 0, Px(200), alto), activa ? Estilo.TEXTO : Estilo.TEXTO3, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.SingleLine);

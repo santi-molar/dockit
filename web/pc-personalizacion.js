@@ -1,151 +1,295 @@
-// Personalización en la página de la PC (/pc): tema de color, estilo del reloj, suspensión, tamaño de la letra, barras ocultas, widgets de Inicio, tiempos del pomodoro y playlists del widget de Spotify. Es una sola para
-// todos los dispositivos (server/config.js, interfaz), que la toman solos (nucleo/preferencias.js).
+// Personalización en la página de la PC (/pc). Dos partes: Inicio, qué hay en cada dispositivo y dónde (pc-organizar.js), y Aspecto: tema de
+// color, tamaño de la letra y suspensión. Es una sola para todos los dispositivos (server/config.js, interfaz), que la toman solos
+// (nucleo/preferencias.js). Cada cambio se ve enseguida y se guarda después: si no se pudo, vuelve a lo guardado.
 (function () {
   'use strict';
-  var SK = window.SK;
+  var SK = window.SK, raiz = SK.$('personalizacion');
   // Los de styles/temas.css, con sus nombres. Dockit (los verdes del logo) es el de tokens.css.
   var TEMAS = [
     ['dockit', 'Dockit'], ['lavanda', SK.t('Lavanda')], ['cielo', SK.t('Cielo')], ['turquesa', SK.t('Turquesa')], ['menta', SK.t('Menta')],
     ['lima', SK.t('Lima')], ['durazno', SK.t('Durazno')], ['rosa', SK.t('Rosa')], ['grafito', SK.t('Grafito')]
   ];
-
-  var PL = null, plNota = '';   // las playlists de la cuenta: se piden una vez
+  // C: la configuración guardada; I: la interfaz como se ve, con los cambios que todavía se están guardando (cola).
+  var C = null, I = null, cola = [], enviando = false, guardar = null, solapa = 'inicio', el = {};
+  var PL = null, plNota = '', plPidiendo = false;   // las playlists de la cuenta: se piden una vez
 
   // Al conectar o desconectar la cuenta (pc-config.js) se vuelven a pedir.
   SK.olvidarPlaylists = function () { PL = null; plNota = ''; };
 
-  // Dos bloques: a la izquierda, cómo se ve; a la derecha, qué hay en Inicio y los ajustes de sus widgets. opciones(b, clave, lista, elegido, fn): chips de una sola elección; llave(b, id, nombre, on, bloqueado, fn): un interruptor.
-  SK.suspenderAMano = function (C) { return C.interfaz.reloj === 'ninguno' ? SK.t('A mano, con «Suspender ahora» en el engranaje.') : SK.t('A mano, tocando el reloj o con «Suspender ahora» en el engranaje.'); };
+  // La llama pc-config.js cada vez que lee o guarda la configuración. fn(cambio, listo, fin): la guarda.
+  SK.personalizacion = function (config, fn) {
+    var antes = JSON.stringify([I, C && [C.discord, C.clima, C.claude]]);
+    C = config; guardar = fn;
+    if (!cola.length && !enviando) I = JSON.parse(JSON.stringify(C.interfaz));
+    if (!el.inicio) crear();
+    if (antes !== JSON.stringify([I, [C.discord, C.clima, C.claude]])) pintar();
+  };
 
-  SK.personalizacion = function (C, izq, der, opciones, guardar, llave) {
-    var g, sus, B = C.interfaz.ocultar;
-    function poner(k, v) { var o = {}; o[k] = v; guardar({ interfaz: o }); }
-    // Un título con lo suyo a la derecha.
-    function fila(b, titulo) { var f = b.appendChild(SK.el('div', 'cfg-cab')); f.appendChild(SK.texto('h3', '', titulo)); return f; }
+  function cambiar(x) {
+    Object.keys(x).forEach(function (k) {
+      if (k !== 'inicio') { I[k] = x[k]; return; }
+      Object.keys(x.inicio).forEach(function (d) { I.inicio[d] = x.inicio[d]; });
+    });
+    cola.push(x);
+    pintar();
+    mandar();
+  }
+  // De a uno y en orden.
+  function mandar() {
+    var bien = false;
+    if (enviando || !cola.length) return;
+    enviando = true;
+    guardar({ interfaz: cola[0] }, null, function (s) {
+      enviando = false; bien = s === 200;
+      if (bien) cola.shift(); else cola = [];
+      if (cola.length) return mandar();
+      if (!bien) { I = JSON.parse(JSON.stringify(C.interfaz)); SK.organizador.olvidar(); pintar(); }
+    });
+  }
 
-    fila(izq, SK.t('Tema de color')).classList.add('alta');
+  function crear() {
+    var g = raiz.appendChild(SK.el('div', 'segmentos ps-solapas'));
+    g.setAttribute('role', 'group'); g.setAttribute('aria-label', SK.t('Qué se personaliza'));
+    el.solapas = [['inicio', SK.t('Inicio')], ['aspecto', SK.t('Aspecto')]].map(function (x) {
+      var b = g.appendChild(SK.texto('button', '', x[1]));
+      b.type = 'button'; b._k = x[0];
+      b.addEventListener('click', function () { solapa = x[0]; pintar(); document.querySelector('main').scrollTop = 0; });
+      return b;
+    });
+    el.inicio = raiz.appendChild(SK.el('div', 'ps-inicio'));
+    el.aspecto = raiz.appendChild(SK.el('div', 'ps-aspecto'));
+    SK.organizador.crear(el.inicio, { interfaz: function () { return I; }, config: function () { return C; }, cambiar: cambiar, opciones: opciones, discord: discord, cumple: function () { return cal.abierto && cal.ver && !!I.mate.cumple; } });
+  }
+  function pintar() {
+    el.solapas.forEach(function (b) { b.setAttribute('aria-pressed', b._k === solapa ? 'true' : 'false'); });
+    el.inicio.hidden = solapa !== 'inicio'; el.aspecto.hidden = solapa !== 'aspecto';
+    if (solapa === 'inicio') SK.organizador.pintar(); else aspecto();
+  }
+
+  // ---------- Piezas ----------
+  function boton(caja, clase, texto, k, si, fn) {
+    var b = caja.appendChild(SK.texto('button', clase, texto));
+    b.type = 'button';
+    b.setAttribute('data-clave', k);
+    if (si !== null) b.setAttribute('aria-pressed', si ? 'true' : 'false');
+    b.addEventListener('click', fn);
+    return b;
+  }
+  function chips(caja, nombre, k, lista, elegido, fn) {
+    var g = caja.appendChild(SK.el('div', 'chips'));
+    g.setAttribute('role', 'group'); g.setAttribute('aria-label', nombre);
+    lista.forEach(function (x) { boton(g, 'chip', x[1], k + '-' + x[0], x[0] === elegido, function () { if (x[0] !== elegido) fn(x[0]); }); });
+    return g;
+  }
+  // Un texto y lo suyo a la derecha. chico: la aclaración de abajo.
+  function fila(caja, texto, chico) {
+    var f = caja.appendChild(SK.el('div', 'ps-fila')), t = f.appendChild(SK.el('div'));
+    t.appendChild(SK.texto(chico ? 'b' : 'span', '', texto));
+    if (chico) t.appendChild(SK.texto('small', '', chico));
+    return f;
+  }
+  function llave(caja, texto, chico, k, si, fn) {
+    var b = boton(fila(caja, texto, chico), 'interruptor', '', k, null, fn);
+    b.appendChild(SK.el('i'));
+    b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', si ? 'true' : 'false'); b.setAttribute('aria-label', texto);
+  }
+  function relojes(caja, clase, elegido, k, fn) {
+    var g = caja.appendChild(SK.el('div', 'ps-relojes ' + clase));
+    g.setAttribute('role', 'group'); g.setAttribute('aria-label', SK.t('Estilo del reloj'));
+    SK.relojPC.ESTILOS.forEach(function (e) {
+      var b = boton(g, '', '', k + '-' + e[0], e[0] === elegido, function () { if (e[0] !== elegido) fn(e[0]); });
+      b.innerHTML = SK.relojPC.tarjeta(e[0]);
+      b.title = e[1];
+      if (clase) b.appendChild(SK.texto('span', '', e[1])); else b.setAttribute('aria-label', e[1]);
+    });
+  }
+
+  // ---------- Lo de cada widget, en el panel de Inicio ----------
+  function opciones(p, id, a, d) {
+    if (id === 'reloj') {
+      p.appendChild(SK.texto('h3', '', SK.t('Estilo')));
+      relojes(p, '', I.reloj === 'ninguno' ? I.relojSus : I.reloj, 'reloj', function (v) { cambiar({ reloj: v }); });
+      llave(p, SK.t('Mostrar el clima'), '', 'reloj-clima', I.relojClima, function () { cambiar({ relojClima: !I.relojClima }); });
+    }
+    if (id === 'pomodoro') pomodoro(p);
+    if (id === 'mate') mate(p); else cal.abierto = false;
+    if (id === 'spotify' && !d.movil) playlists(p);
+    if (id === 'clima') ir(p, SK.t('Cambiar la ciudad'), 'general');
+    if (id === 'notas') ir(p, SK.t('Ir a Notas'), 'notas');
+    if (!a) return;
+    if (!d.movil && C.discord) llave(p, SK.t('Favorito'), SK.t('Queda a la vista cuando se abre Discord. Hasta 4.'), 'favorito', a.favorito, function () { SK.organizador.fijar(); SK.pc.favorito(a.id); });
+    ir(p, SK.t('Editar en Accesos'), 'accesos', a.id);
+  }
+  function ir(p, texto, seccion, acceso) { boton(p, 'boton ps-ir', texto, 'ir', null, function () { if (acceso) SK.pc.elegir(acceso); location.replace('#' + seccion); }); }
+  // Discord al usarlo. d: { dev, t (filas), automatico, lugares: [{ f, c, nombre, puesto }], filas (del mapa), aviso: { mal, texto } }, de pc-organizar.js.
+  function discord(p, d) {
+    var g, f;
+    function poner(t, l) { var x = {}; x[d.dev] = { t: t, l: l }; cambiar({ discord: x }); }
+    var l = I.discord[d.dev].l;
+    llave(p, SK.t('Abrirlo en Inicio'), '', 'discord-abre', I.discordAbre, function () { cambiar({ discordAbre: !I.discordAbre }); });
+    if (I.discordAbre) {
+      p.appendChild(SK.texto('h3', '', SK.t('Tamaño')));
+      g = p.appendChild(SK.el('div', 'ps-tamanos'));
+      [[2, d.dev === 'celular' ? SK.t('Pantalla entera') : SK.t('2 × 4 · Completo')], [1, SK.t('1 × 4 · Simple')]].forEach(function (x) {
+        var b = boton(g, '', '', 'dc-t' + x[0], d.t === x[0], function () { if (d.t !== x[0]) poner(x[0], l); }), i = b.appendChild(SK.el('i'));
+        i.style.width = '52px'; i.style.height = x[0] * 13 + 'px';
+        b.appendChild(SK.texto('span', '', x[1]));
+      });
+      if (d.lugares.length) {
+        f = fila(p, SK.t('Dónde se abre'));
+        f.classList.add('ps-donde');
+        boton(f, 'chip', SK.t('Automático'), 'dc-auto', d.automatico, function () { var x = d.lugares.filter(function (y) { return y.puesto; })[0] || d.lugares[0]; poner(d.t, d.automatico ? [x.f, x.c] : null); });
+        g = p.appendChild(SK.el('div', 'ps-mapa'));
+        g.style.height = d.dev === 'tablet' ? '170px' : '130px';
+        g.setAttribute('role', 'group'); g.setAttribute('aria-label', SK.t('Dónde se abre'));
+        d.lugares.forEach(function (x) {
+          var b = boton(g, '', '', 'dc-' + x.f + x.c, x.puesto, function () { poner(d.t, [x.f, x.c]); });
+          b.title = x.nombre; b.setAttribute('aria-label', x.nombre);
+          if (x.puesto && d.automatico) b.setAttribute('aria-pressed', 'mixed');
+        });
+      }
+      p.appendChild(SK.texto('p', 'nota' + (d.aviso.mal ? ' aviso-t' : ''), d.aviso.texto));
+    }
+    ir(p, SK.t('Ir a Conexiones'), 'conexiones');
+  }
+  // Patio, cuero, cumpleaños y lo demás. El calendario ocupa el lugar de las opciones, y la vista muestra el mate vestido.
+  var MESES = SK.t('enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre').split(' '), cal = { abierto: false, mes: 0, ver: false };
+  function mate(p) {
+    var g, b, c = I.mate.cumple;
+    function pon(x) { var n = {}; Object.keys(I.mate).forEach(function (k) { n[k] = I.mate[k]; }); Object.keys(x).forEach(function (k) { n[k] = x[k]; }); cambiar({ mate: n }); }
+    if (cal.abierto) return calendario(p, pon);
+    p.appendChild(SK.texto('h3', '', SK.t('Patio')));
+    g = p.appendChild(SK.el('div', 'ps-mate'));
+    g.setAttribute('role', 'group'); g.setAttribute('aria-label', SK.t('Patio'));
+    [['galeria', SK.t('Galería')], ['aljibe', 'Aljibe'], ['fogon', SK.t('Fogón')]].forEach(function (x) {
+      b = boton(g, 'ps-patio', '', 'patio-' + x[0], I.mate.patio === x[0], function () { pon({ patio: x[0] }); });
+      b.appendChild(SK.miniMate({ patio: x[0], cuero: I.mate.cuero }, 143, 167, 76 / 143));
+      b.appendChild(SK.texto('span', '', x[1]));
+    });
+    p.appendChild(SK.texto('h3', '', SK.t('Cuero')));
+    g = p.appendChild(SK.el('div', 'ps-mate'));
+    g.setAttribute('role', 'group'); g.setAttribute('aria-label', SK.t('Cuero'));
+    [['bordo', SK.t('Bordó')], ['suela', SK.t('Suela')], ['negro', SK.t('Negro')], ['verde', SK.t('Verde')]].forEach(function (x) {
+      b = boton(g, 'ps-cuero', '', 'cuero-' + x[0], I.mate.cuero === x[0], function () { pon({ cuero: x[0] }); });
+      b.appendChild(SK.el('i')).style.background = SK.MATE.cueros[x[0]].split(' ')[0];
+      b.appendChild(SK.texto('span', '', x[1]));
+    });
+    b = boton(p, 'ps-uso ps-cumple', '', 'cumple', null, function () { cal.abierto = true; cal.ver = !!c; cal.mes = c ? c[0] - 1 : new Date().getMonth(); pintar(); });
+    b.appendChild(SK.texto('span', '', SK.t('Tu cumpleaños')));
+    b.appendChild(SK.texto('span', '', c ? SK.t('{0} de {1}', c[1], MESES[c[0] - 1]) : SK.t('Elegir')));
+    b.insertAdjacentHTML('beforeend', SK.icono('flecha-derecha', 18));
+    llave(p, SK.t('Vestirlo en las otras fechas'), '', 'mate-fechas', I.mate.fechas, function () { pon({ fechas: !I.mate.fechas }); });
+    llave(p, SK.t('Que chusmee los avisos'), '', 'mate-avisos', I.mate.avisos, function () { pon({ avisos: !I.mate.avisos }); });
+  }
+  function calendario(p, pon) {
+    var c = I.mate.cumple, g, i, n;
+    function flecha(icono, texto, k, d) { var b = boton(g, '', '', k, null, function () { cal.mes = (cal.mes + d) % 12; pintar(); }); b.innerHTML = SK.icono(icono, 20); b.setAttribute('aria-label', texto); }
+    p.appendChild(SK.texto('h3', '', SK.t('Tu cumpleaños')));
+    g = p.appendChild(SK.el('div', 'ps-mes'));
+    flecha('flecha-izquierda', SK.t('Mes anterior'), 'mes-antes', 11);
+    g.appendChild(SK.texto('b', '', MESES[cal.mes].charAt(0).toUpperCase() + MESES[cal.mes].slice(1)));
+    flecha('flecha-derecha', SK.t('Mes siguiente'), 'mes-sigue', 1);
+    g = p.appendChild(SK.el('div', 'ps-dias'));
+    function dia(d) {
+      var b = boton(g, '', String(d), 'dia-' + d, !!c && c[0] === cal.mes + 1 && c[1] === d, function () { cal.ver = true; pon({ cumple: [cal.mes + 1, d] }); });
+      b.setAttribute('aria-label', SK.t('{0} de {1}', d, MESES[cal.mes]));
+    }
+    n = new Date(2024, cal.mes + 1, 0).getDate();   // con 29 de febrero
+    for (i = 1; i <= n; i++) dia(i);
+    n = c && SK.t('{0} de {1}', c[1], MESES[c[0] - 1]);
+    p.appendChild(SK.texto('p', 'nota ps-frase', !c ? SK.t('Elegí el día. El año no hace falta.') : c[0] === 2 && c[1] === 29 ? SK.t('Lo festeja el {0}, o el 28 si no hay 29.', n) : SK.t('Lo festeja el {0} en la tablet y el celular.', n))).setAttribute('role', 'status');
+    g = p.appendChild(SK.el('div', 'ps-botones'));
+    if (c) {
+      boton(g, 'boton', cal.ver ? SK.t('Volver al patio') : SK.t('Ver cómo queda'), 'cal-ver', null, function () { cal.ver = !cal.ver; pintar(); });
+      boton(g, 'boton', SK.t('Borrar'), 'cal-borrar', null, function () { cal.ver = false; pon({ cumple: null }); });
+    }
+    boton(g, 'boton', SK.t('Listo'), 'cumple', null, function () { cal.abierto = false; pintar(); });
+  }
+  // Tres combinaciones y, abajo, cada tiempo.
+  function pomodoro(p) {
+    var P = I.pomodoro;
+    p.appendChild(SK.texto('h3', '', SK.t('Tiempos')));
+    chips(p, SK.t('Tiempos'), 'pom', [['25-5', '25 / 5'], ['50-10', '50 / 10'], ['15-3', '15 / 3']], P.foco + '-' + P.corto, function (v) { v = v.split('-'); cambiar({ pomodoro: { foco: +v[0], corto: +v[1], rondas: P.rondas } }); });
+    [['foco', SK.t('Enfoque'), 5, 90, 5], ['corto', SK.t('Descanso'), 1, 30, 1], ['rondas', SK.t('Rondas'), 1, 8, 1]].forEach(function (x) {
+      var n = fila(p, x[1]).appendChild(SK.el('div', 'ps-numero')), v = P[x[0]], dice = x[1] + ', ' + v;
+      function paso(signo, texto, hasta) {
+        var b = boton(n, '', signo, 'pom-' + x[0] + signo, null, function () {
+          var o = { foco: P.foco, corto: P.corto, rondas: P.rondas };
+          if (hasta === v) return;
+          o[x[0]] = hasta;
+          cambiar({ pomodoro: o });
+        });
+        b.setAttribute('aria-label', texto);
+        b.setAttribute('aria-disabled', hasta === v ? 'true' : 'false');   // sin disabled: conserva el foco
+      }
+      // El enfoque va de a 5 minutos, en múltiplos de 5.
+      paso('−', SK.t('Menos: {0}', dice), Math.max(x[2], Math.ceil(v / x[4]) * x[4] - x[4]));
+      n.appendChild(SK.texto('b', '', x[0] === 'rondas' ? v : v + ' min'));
+      paso('+', SK.t('Más: {0}', dice), Math.min(x[3], Math.floor(v / x[4]) * x[4] + x[4]));
+    });
+  }
+  // Hasta 4, en el orden en que se eligen.
+  function playlists(p) {
+    var g, elegidas = I.playlists;
+    p.appendChild(SK.texto('h3', '', 'Playlists'));
+    p.appendChild(SK.texto('p', 'nota', SK.t('Hasta 4. Se ven en el tamaño ancho; sin elegir ninguna, aparecen las primeras de tu cuenta.')));
+    if (!PL) { p.appendChild(SK.texto('p', 'nota', plNota || SK.t('Cargando…'))); if (!plNota) pedir(); return; }
+    // Las que se borraron de la cuenta no ocupan lugar: se van al elegir otra.
+    elegidas = elegidas.filter(function (id) { return PL.some(function (x) { return x.id === id; }); });
+    g = p.appendChild(SK.el('div', 'chips ps-playlists'));
+    g.setAttribute('role', 'group'); g.setAttribute('aria-label', SK.t('Playlists del widget de Spotify'));
+    PL.forEach(function (x) {
+      var si = elegidas.indexOf(x.id) >= 0;
+      boton(g, 'chip', x.name, 'pl-' + x.id, si, function () {
+        if (!si && elegidas.length >= 4) return SK.organizador.avisar(SK.t('Ya hay 4 playlists: quitá una primero.'));
+        cambiar({ playlists: si ? elegidas.filter(function (id) { return id !== x.id; }) : elegidas.concat([x.id]) });
+      });
+    });
+    if (!PL.length) g.appendChild(SK.texto('p', 'nota', SK.t('No tenés playlists.')));
+  }
+  function pedir() {
+    var l = [];
+    if (plPidiendo) return;
+    plPidiendo = true;
+    function listo() { plPidiendo = false; pintar(); }
+    (function pagina(u, n) {
+      SK.req('GET', u, null, function (s, d) {
+        if (s !== 200) { plNota = s === 401 ? SK.t('Conectá Spotify para elegirlas.') : SK.msg(s); if (s !== 401) setTimeout(function () { plNota = ''; }, 5000); return listo(); }   // después, se vuelve a intentar
+        l = l.concat(((d && d.items) || []).filter(function (p) { return p && p.id && p.name; }));
+        if (d.next && n < 20) return pagina(d.next.replace(/^https:\/\/api\.spotify\.com\/v1/, ''), n + 1);
+        PL = l; listo();
+      });
+    })('/me/playlists?limit=50', 1);
+  }
+
+  // ---------- Aspecto ----------
+  function aspecto() {
+    var foco = el.aspecto.contains(document.activeElement) && document.activeElement.getAttribute('data-clave'), arriba = el.aspecto.scrollTop, izq, der, g, v;
+    el.aspecto.textContent = '';
+    izq = el.aspecto.appendChild(SK.el('div')); der = el.aspecto.appendChild(SK.el('div'));
+
+    izq.appendChild(SK.texto('h3', '', SK.t('Tema de color')));
     g = izq.appendChild(SK.el('div', 'temas'));
-    g.setAttribute('role', 'group');
-    g.setAttribute('aria-label', SK.t('Tema de color'));
+    g.setAttribute('role', 'group'); g.setAttribute('aria-label', SK.t('Tema de color'));
     // Cada tarjeta lleva data-tema: se ve con sus propios colores.
     TEMAS.forEach(function (t) {
-      var x = g.appendChild(SK.el('button', 'tema', '<span class="tema-muestra"><i></i><i></i><i></i></span><span class="tema-pie"></span>')), si = C.interfaz.tema === t[0];
-      x.type = 'button';
+      var si = I.tema === t[0], x = boton(g, 'tema', '', 'tema-' + t[0], si, function () { if (!si) cambiar({ tema: t[0] }); });
+      x.innerHTML = '<span class="tema-muestra"><i></i><i></i><i></i></span><span class="tema-pie"></span>';
       x.setAttribute('data-tema', t[0]);
-      x.setAttribute('data-clave', 'tema-' + t[0]);
-      x.setAttribute('aria-pressed', si ? 'true' : 'false');
       x.lastChild.appendChild(SK.texto('span', '', t[1]));
       if (si) x.lastChild.appendChild(SK.el('span', '', SK.icono('tilde', 18)));
-      x.addEventListener('click', function () { if (!si) poner('tema', t[0]); });
     });
+    chips(fila(izq, SK.t('Letra de las canciones'), SK.t('El tamaño en la pantalla de Letra.')), SK.t('Letra de las canciones'), 'letra', [['normal', 'Normal'], ['grande', SK.t('Grande')]], I.letra, function (x) { cambiar({ letra: x }); });
 
-    sus = fila(izq, SK.t('Reloj')).appendChild(SK.el('button', 'boton'));
-    sus.type = 'button';
-    sus.setAttribute('data-clave', 'ver-suspension');
-    function rotulo() { sus.textContent = SK.organizador.viendoSuspension() ? SK.t('Volver a Inicio') : SK.t('Ver en suspensión'); }
-    rotulo();
-    sus.addEventListener('click', function () { SK.organizador.suspension(!SK.organizador.viendoSuspension()); rotulo(); });
-    SK.relojPC.tarjetas(izq, C.interfaz.reloj, function (v) { poner('reloj', v); });
-    if (C.interfaz.reloj === 'ninguno') izq.appendChild(SK.texto('p', 'nota', SK.t('En suspensión se ve el último que elegiste. Las apps de Android se abren desde el engranaje y, si Dockit es la pantalla de inicio, también desde la barra lateral.')));
-
-    g = izq.appendChild(SK.el('div'));
-    fila(g, SK.t('Suspensión'));
-    g.appendChild(SK.texto('p', 'nota', (C.interfaz.suspension ? SK.t('Cuánto espera sin uso el dispositivo para mostrar la hora en grande.') : SK.t('No se suspende solo.')) + ' ' + SK.suspenderAMano(C)));
-    opciones(g, 'suspension', [[5, '5 min'], [10, '10 min'], [15, '15 min'], [30, '30 min'], [60, SK.t('1 hora')], [0, SK.t('Nunca')]], C.interfaz.suspension, function (v) { poner('suspension', v); });
-
-    opciones(fila(izq, SK.t('Tamaño de la letra de las canciones')), 'letra', [['normal', 'Normal'], ['grande', SK.t('Grande')]], C.interfaz.letra, function (v) { poner('letra', v); });
-
-    g = izq.appendChild(SK.el('div'));
-    fila(g, SK.t('Barras de Inicio'));
-    g.appendChild(SK.texto('p', 'nota', SK.t('En la tablet y en el celular. Al tocar la rayita del borde, aparece un rato lo que está oculto.')));
-    [['lateral', SK.t('Ocultar la barra lateral')], ['musica', SK.t('Ocultar los controles de música')]].forEach(function (x) {
-      var f = g.appendChild(SK.el('div', 'cfg-cab cfg-barra'));
-      f.appendChild(SK.texto('span', '', x[1]));
-      llave(f, 'barra-' + x[0], x[1], B[x[0]], false, function () { var o = { lateral: B.lateral, musica: B.musica }; o[x[0]] = !o[x[0]]; poner('ocultar', o); });
-    });
-    // El reloj de la barra lateral se va con ella: queda el grande, que solo entra en la tablet, debajo de 3 accesos en fila.
-    if (B.lateral && C.interfaz.reloj !== 'ninguno')
-      g.appendChild(SK.texto('p', 'nota aviso-t', SK.lugares.relojGrande(C.interfaz.lugares || SK.lugares.original()) ? SK.t('Sin la barra lateral, el reloj no se ve en Inicio del celular.') :
-        SK.t('Sin la barra lateral, el reloj no se ve en Inicio: en el celular no entra y en la tablet necesita 3 accesos en fila, abajo a la izquierda.')));
-
-    der.appendChild(SK.organizador(C, guardar, der.appendChild(SK.el('div', 'cfg-cab alta'))));
-    if ((C.interfaz.lugares && SK.lugares.donde(C.interfaz.lugares, 'pomodoro')) || SK.lugares.pagina(C.interfaz.celular, 'pomodoro') >= 0) pomodoro(der);
-    if (C.interfaz.lugares && SK.lugares.donde(C.interfaz.lugares, 'spotify')) playlists(der);
-
-    // Solo con el widget de Spotify puesto en la tablet: hasta 4, en el orden en que se eligen.
-    function playlists(b) {
-      var caja, elegidas = C.interfaz.playlists;
-      b.appendChild(SK.texto('h3', '', SK.t('Playlists del widget de Spotify')));
-      b.appendChild(SK.texto('p', 'nota', SK.t('Elegí hasta 4. Se ven con el widget ancho; sin elegir ninguna, aparecen las primeras de tu cuenta.')));
-      caja = b.appendChild(SK.el('div', 'chips cfg-playlists'));
-      caja.setAttribute('role', 'group');
-      caja.setAttribute('aria-label', SK.t('Playlists del widget de Spotify'));
-      function pintar(foco) {
-        caja.textContent = '';
-        if (!PL) return caja.appendChild(SK.texto('p', 'nota', plNota || SK.t('Cargando…')));
-        // Las que se borraron de la cuenta no ocupan lugar: se van al elegir otra.
-        elegidas = elegidas.filter(function (id) { return PL.some(function (p) { return p.id === id; }); });
-        PL.forEach(function (p) {
-          var x = caja.appendChild(SK.texto('button', 'chip', p.name)), i = elegidas.indexOf(p.id);
-          x.type = 'button';
-          x.setAttribute('data-clave', 'pl-' + p.id);
-          x.setAttribute('aria-pressed', i >= 0 ? 'true' : 'false');
-          x.disabled = i < 0 && elegidas.length >= 4;
-          if (foco === p.id) x.focus();
-          x.addEventListener('click', function () { elegidas = i >= 0 ? elegidas.filter(function (id) { return id !== p.id; }) : elegidas.concat([p.id]); pintar(p.id); poner('playlists', elegidas); });
-        });
-        if (!PL.length) caja.appendChild(SK.texto('p', 'nota', SK.t('No tenés playlists.')));
-      }
-      pintar();
-      if (!PL) pedir(function () { if (caja.isConnected) pintar(); });
-    }
-    function pedir(listo) {
-      var l = [];
-      (function pagina(u, n) {
-        SK.req('GET', u, null, function (s, d) {
-          if (s !== 200) { plNota = s === 401 ? SK.t('Conectá Spotify para elegirlas.') : SK.msg(s); return listo(); }
-          l = l.concat(((d && d.items) || []).filter(function (p) { return p && p.id && p.name; }));
-          if (d.next && n < 20) return pagina(d.next.replace(/^https:\/\/api\.spotify\.com\/v1/, ''), n + 1);
-          PL = l; listo();
-        });
-      })('/me/playlists?limit=50', 1);
-    }
-    // Solo con el widget puesto. Tres combinaciones y, abajo, cada tiempo a mano.
-    function pomodoro(b) {
-      var P = C.interfaz.pomodoro, x = P.foco + '-' + P.corto;
-      var g;
-      opciones(fila(b, 'Pomodoro'), 'pom', [['25-5', '25 / 5'], ['50-10', '50 / 10'], ['15-3', '15 / 3']], x, function (v) { v = v.split('-'); poner('pomodoro', { foco: +v[0], corto: +v[1], rondas: P.rondas }); });
-      g = b.appendChild(SK.el('div', 'cfg-numeros'));
-      [['foco', SK.t('Enfoque (minutos)'), 5, 90], ['corto', SK.t('Descanso (minutos)'), 1, 30], ['rondas', SK.t('Rondas'), 1, 8]].forEach(function (f) {
-        var l = g.appendChild(SK.el('div')), caja, i;
-        l.appendChild(SK.texto('span', '', f[1]));
-        caja = l.appendChild(SK.el('div', 'numero'));
-        paso('−', SK.t('Menos: {0}', f[1]), -1);
-        i = caja.appendChild(SK.el('input', 'campo'));
-        i.setAttribute('aria-label', f[1]);
-        i.type = 'number'; i.min = f[2]; i.max = f[3]; i.value = P[f[0]];
-        i.setAttribute('data-clave', 'pom-' + f[0]);
-        paso('+', SK.t('Más: {0}', f[1]), 1);
-        function paso(signo, texto, cuanto) {
-          var x = caja.appendChild(SK.texto('button', '', signo));
-          x.type = 'button';
-          x.setAttribute('aria-disabled', P[f[0]] === (cuanto < 0 ? f[2] : f[3]) ? 'true' : 'false');   // sin disabled: conserva el foco
-          x.setAttribute('aria-label', texto);
-          x.setAttribute('data-clave', 'pom-' + f[0] + cuanto);
-          // Parte de lo que se ve, aunque todavía no se haya guardado. Con el mouse, el campo no pierde el foco: guardaría dos veces.
-          x.addEventListener('mousedown', function (e) { e.preventDefault(); });
-          x.addEventListener('click', function () { i.value = (Math.round(+i.value) || P[f[0]]) + cuanto; cambiar(); });
-        }
-        // Lo que se sale del rango queda en el límite; vacío, como estaba.
-        i.addEventListener('change', cambiar);
-        function cambiar() {
-          var n = { foco: P.foco, corto: P.corto, rondas: P.rondas }, v = Math.round(+i.value);
-          if (!i.value || !v) { i.value = P[f[0]]; return; }
-          n[f[0]] = SK.limitar(v, f[2], f[3]);
-          i.value = n[f[0]];
-          if (n[f[0]] !== P[f[0]]) poner('pomodoro', n);
-        }
-      });
-    }
-  };
+    der.appendChild(SK.texto('h3', '', SK.t('Suspensión')));
+    v = der.appendChild(SK.el('div', 'ps-suspension', SK.relojPC.suspension(I.relojSus, !!C.clima)));
+    if (I.tema !== 'dockit') v.setAttribute('data-tema', I.tema);
+    SK.relojes.ajustar(v);
+    relojes(der, 'grandes', I.relojSus, 'sus', function (x) { cambiar({ relojSus: x }); });
+    fila(der, SK.t('Suspender sin uso'), SK.t('También a mano, tocando el reloj o desde el engranaje.'));
+    chips(der, SK.t('Suspender sin uso'), 'suspension', [[5, '5 min'], [10, '10 min'], [15, '15 min'], [30, '30 min'], [60, SK.t('1 hora')], [0, SK.t('Nunca')]], I.suspension, function (x) { cambiar({ suspension: x }); });
+    el.aspecto.scrollTop = arriba;
+    v = foco && el.aspecto.querySelector('[data-clave="' + foco + '"]');
+    if (v) v.focus({ preventScroll: true });
+  }
 })();

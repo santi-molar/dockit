@@ -36,7 +36,7 @@ function enInicio() { return cp.spawnSync('reg.exe', ['query', CLAVE + '\\Run', 
     });
     await new Promise(function (si) { gh.listen(0, '127.0.0.1', si); });
     for (k in process.env) if (k.indexOf('DOCKIT_') !== 0 && k.indexOf('SPOTIFY_') !== 0) env[k] = process.env[k];
-    Object.assign(env, { DOCKIT_PORT: String(puerto), DOCKIT_DATA_DIR: datos, DOCKIT_LANG: 'es', DOCKIT_WARM: '0', DOCKIT_ADB: '0', DOCKIT_THERMALS: 'off', DOCKIT_MEDIA: 'off', DOCKIT_NOTIFICATIONS: 'off', DOCKIT_RUN_BASE: CLAVE,
+    Object.assign(env, { DOCKIT_PORT: String(puerto), DOCKIT_DATA_DIR: datos, DOCKIT_CLAUDE_DIR: path.join(dir, 'claude'), DOCKIT_LANG: 'es', DOCKIT_WARM: '0', DOCKIT_ADB: '0', DOCKIT_THERMALS: 'off', DOCKIT_MEDIA: 'off', DOCKIT_NOTIFICATIONS: 'off', DOCKIT_RUN_BASE: CLAVE,
       DOCKIT_GITHUB_BASE: 'http://127.0.0.1:' + gh.address().port, DOCKIT_GITHUB_ESPERA: '1000' });
 
     r = await correr(path.join(dir, P.nombre + '-Setup-' + VIEJA + '.exe'), sil.concat('/TASKS=inicio', '/DIR=' + inst), env);
@@ -105,7 +105,12 @@ function enInicio() { return cp.spawnSync('reg.exe', ['query', CLAVE + '\\Run', 
     await fase('aldia', 20000);
 
     await api('POST', '/inicio', { activo: true });
+    // Con los permisos de Claude Code prendidos: lo que agregó Dockit se va con él y lo ajeno queda.
+    fs.mkdirSync(env.DOCKIT_CLAUDE_DIR, { recursive: true }); fs.writeFileSync(path.join(env.DOCKIT_CLAUDE_DIR, 'settings.json'), '{"theme":"dark"}');
+    r = await (await fetch(base + '/api/claude/opciones', { method: 'POST', headers: { 'X-Dockit': '1' }, body: '{"permisos":true}' })).json();
+    j = fs.readFileSync(path.join(env.DOCKIT_CLAUDE_DIR, 'settings.json'), 'utf8');
     r = await correr(path.join(inst, 'unins000.exe'), sil, env);
+    t('al desinstalar, sale de la configuración de Claude Code', /PermissionRequest/.test(j) && await hasta(function () { return fs.readFileSync(path.join(env.DOCKIT_CLAUDE_DIR, 'settings.json'), 'utf8') === '{\n  "theme": "dark"\n}\n'; }, 10000), j);
     t('se desinstala: cierra Dockit y no deja archivos', await hasta(async function () { return !fs.existsSync(exe) && !(await api('GET', '')); }, 20000) && await hasta(function () { return !fs.existsSync(inst); }, 5000), fs.existsSync(inst) ? fs.readdirSync(inst).join() : '');
     t('quita el inicio con Windows y conserva los datos', !enInicio() && fs.existsSync(path.join(datos, 'dockit.log')));
   } catch (e) { t('sin errores', false, e.stack); }

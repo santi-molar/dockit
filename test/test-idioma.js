@@ -8,7 +8,7 @@ function leer(f) { return fs.readFileSync(path.join(RAIZ, f), 'utf8'); }
 function archivos(dir, re) {
   return fs.readdirSync(path.join(RAIZ, dir)).reduce(function (a, n) {
     var f = dir + '/' + n;
-    return a.concat(fs.statSync(path.join(RAIZ, f)).isDirectory() ? archivos(f, re) : re.test(n) ? [f] : []);
+    return a.concat(fs.statSync(path.join(RAIZ, f)).isDirectory() ? archivos(f, re) : re.test(n) && f !== 'web/assets/mate.js' ? [f] : []);   // los dibujos del mate no son texto
   }, []);
 }
 function tiene(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
@@ -135,7 +135,7 @@ async function conServidor() {
     r = await call('GET', '/callback?state=x'); t('en inglés: la página del inicio de sesión de Spotify', /<html lang="en">/.test(r.txt) && /Invalid request/.test(r.txt));
     await call('POST', '/api/config', { idioma: 'es' });
     r = await call('GET', '/api/mixer'); t('volver a español no necesita reiniciar', r.j.reason === 'El mezclador está desactivado en la PC.');
-    r = await call('GET', '/sw.js'); t('el dispositivo guarda en.js y no el de la página de la PC', r.txt.indexOf('/idiomas/en.js') > 0 && r.txt.indexOf('pc-en.js') < 0);
+    r = await call('GET', '/sw.js'); t('el dispositivo guarda en.js y no el de la página de la PC', r.txt.indexOf('"/antes.js"') > 0 && r.txt.indexOf('pc-en.js') < 0 && (await call('GET', '/antes.js')).txt.indexOf('SK.IDIOMAS') > 0);
     s.kill();
     fs.writeFileSync(path.join(tmp, 'config.json'), '{"idioma":"klingon"}');
     await abrir({ DOCKIT_LANG: '' }); r = await call('GET', '/api/config'); t('config.json con un idioma inválido: automático', r.j.idioma === 'auto');
@@ -193,8 +193,25 @@ function recarga() {
   t('recarga: sin almacenamiento no entra en bucle', pagina({ sinDisco: true }).n === 0);
 }
 
+// Lo que una parte de la web le pide a otra (SK.pc.leer()) tiene que seguir en el archivo que define SK.pc: ninguna otra prueba abre la vista previa de /pc.
+// La página de la PC queda afuera: su SK es otro.
+function llamadas() {
+  var fuentes = archivos('web', /\.(js|html)$/).filter(function (f) { return f.indexOf('web/idiomas/') < 0 && (f === 'web/pc-muestra.js' || !/^web\/pc/.test(f)); }).map(function (f) { return { f: f, s: leer(f) }; }), faltan = [], n = 0;
+  fuentes.forEach(function (x) {
+    x.s.replace(/\bSK\.(\w+)\.(\w+)\(/g, function (todo, a, b) {
+      var define = fuentes.filter(function (y) { return new RegExp('\\bSK\\.' + a + '\\s*=[^=]').test(y.s); });
+      n++;
+      if (tiene(Array.prototype, b) || typeof [][b] === 'function' || typeof ''[b] === 'function' || typeof todo[b] === 'function') return;
+      if (new RegExp('\\b(SK\\.' + a + '|' + a.toUpperCase() + ')\\.' + b + '\\s*=[^=]').test(fuentes.map(function (y) { return y.s; }).join('\n'))) return;
+      if (!define.some(function (y) { return new RegExp('(^|[^.\\w])' + b + '\\b(?!\\()|function ' + b + '\\(|\\w\\.' + b + '\\s*=[^=]').test(y.s); })) faltan.push(x.f + ': SK.' + a + '.' + b);
+    });
+  });
+  t('la web no llama a nada que ya no exista', n > 100 && !faltan.length, n + ' llamadas; ' + faltan.join(' | '));
+}
+
 (async function () {
   console.log('Idiomas');
+  llamadas();
   web(); servidor(); apk(); modulos(); recarga();
   await conServidor();
   console.log('\n' + ok + ' OK, ' + mal + ' fallas');

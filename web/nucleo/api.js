@@ -39,6 +39,7 @@
       SK.idiomaPC(x.getResponseHeader('X-Idioma'));   // se cambió en la PC
       if (SK.interfazPC) SK.interfazPC(x.getResponseHeader('X-Interfaz'));   // la página de la PC no lo carga
       if (SK.notasPC) SK.notasPC(x.getResponseHeader('X-Notas'));
+      if (SK.claudePC) SK.claudePC(x.getResponseHeader('X-Claude'));
       if (cb) cb(x.status, d);
     };
     x.onerror = x.ontimeout = function () { SK.emit('red', false); if (cb) cb(0, null); };

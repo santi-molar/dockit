@@ -43,7 +43,7 @@
   SK.idiomaPC = function (v) {
     if (!valido(v) || (v === SK.idioma && leer() === v) || ocupada()) return;
     if (leer() !== v) {
-      try { localStorage.setItem(CLAVE, v); localStorage.removeItem('sk.clima'); } catch (e) { return; }   // el clima guardado trae textos
+      try { localStorage.setItem(CLAVE, v); if (v !== SK.idioma) localStorage.removeItem('sk.clima'); } catch (e) { return; }   // el clima guardado trae textos
     }
     if (v !== SK.idioma && leer() === v) location.reload();
   };

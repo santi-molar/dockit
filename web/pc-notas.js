@@ -618,8 +618,8 @@
     if (!aLaVista()) { clearTimeout(reloj); if (O.sel) { soltar(); dibujar(); } enviarTodo(); return; }
     medir();
     SK.lx('GET', '/api/interfaz', null, function (s, d) {
-      var L = SK.lugares;
-      if (s === 200 && d) el.falta.hidden = !!L.donde(d.lugares || L.original(), 'notas') || L.pagina(d.celular, 'notas') >= 0;
+      var Q = SK.cuadricula;
+      if (s === 200 && d) el.falta.hidden = !!Q.donde(Q.de(d), 'notas') || !!Q.dondeCelular(d, 'notas');
     });
     SK.lx('GET', '/api/notas/atajo', null, function (s, d) { if (s === 200 && d) verAtajo(d); });
     leer();

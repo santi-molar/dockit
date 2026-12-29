@@ -6,23 +6,23 @@
 
 Convertí una tablet o un celular viejo en un tablero de tu PC con Windows. Gratis y de código abierto.
 
-![Inicio de Dockit en una tablet: accesos, clima, estado de la PC y reproductor](capturas/es/inicio.png)
+![Inicio de Dockit en una tablet: accesos, clima, notas, estado de la PC, el mate, pomodoro y reproductor](capturas/es/inicio.png)
 
 ## Qué hace
 
 - **Música:** maneja lo que suene en la PC, en cualquier app, y muestra la letra al ritmo de la canción.
 - **Mezclador:** el volumen de cada programa por separado.
-- **Estado de la PC:** uso de la CPU, la GPU y la RAM y, si instalás esa parte, las temperaturas. También la apaga y activa el Modo juego. Por cable, la pantalla del dispositivo se apaga cuando bloqueás, suspendés o apagás la PC, y se prende cuando volvés.
+- **Estado de la PC:** uso de la CPU, la GPU y la RAM y, si instalás esa parte, las temperaturas. También la apaga. Por cable, la pantalla del dispositivo se apaga cuando bloqueás, suspendés o apagás la PC, y se prende cuando volvés.
 - **Accesos:** abre programas, sitios y atajos de teclado de la PC.
 - **Control remoto:** usa el dispositivo como mouse y teclado de la PC, con atajos como copiar, pegar o cambiar de ventana. Mientras se usa, la PC lo avisa y lo podés cortar desde ahí.
 - **Avisos:** muestra las notificaciones de Windows.
-- **Widgets:** clima, pomodoro, notas con texto, listas, fotos y dibujos (las hacés en la PC, también con Alt + Shift + N desde cualquier programa, y tildás las tareas desde el dispositivo), Spotify y Claude Code (te avisa cuando un chat terminó o te está esperando). Elegís cuáles van y dónde, por separado para la tablet y para el celular: puede ser una pantalla entera de accesos, y también se pueden ocultar las barras y el reloj.
+- **Widgets:** clima, pomodoro, notas con texto, listas, fotos y dibujos (las hacés en la PC, también con Alt + Shift + N desde cualquier programa, y tildás las tareas desde el dispositivo), Spotify, un mate y Claude Code (cómo va cada chat y cuántos tokens usás; si querés, permitís o rechazás desde el dispositivo lo que te pide). Inicio es una cuadrícula: en la PC ves la pantalla del dispositivo y arrastrás cada widget y cada acceso a su lugar, con el tamaño que quieras, por separado para la tablet y para el celular. También podés ocultar las barras.
 
 Todo se configura en la PC. El dispositivo solo muestra y controla, así que alcanza con uno viejo.
 
 | | |
 |---|---|
-| ![Inicio con los widgets de Spotify, pomodoro, Claude y PC](capturas/es/widgets.png) | ![Letra sincronizada](capturas/es/letra.png) |
+| ![Inicio con los widgets de Spotify, Claude, notas, PC y clima](capturas/es/widgets.png) | ![Letra sincronizada](capturas/es/letra.png) |
 | ![Pantalla de Spotify con playlists](capturas/es/spotify.png) | ![Organizar Inicio desde la PC](capturas/es/pc.png) |
 | ![Control remoto: touchpad, botones del mouse, atajos y flechas](capturas/es/control.png) | |
 
@@ -63,7 +63,7 @@ Se conecta a internet solo para esto:
 - **Spotify y Discord:** solo si los conectás.
 - **Microsoft:** durante la instalación, solo si a Windows le falta WebView2.
 
-El widget de Claude Code lee en tu PC el nombre, la carpeta y el estado de los chats abiertos. Mientras está puesto, los dispositivos vinculados pueden ver esos datos.
+El widget de Claude Code lee en tu PC el nombre, la carpeta y el estado de los chats abiertos. Lo demás viene apagado y se prende en **Conexiones**: «Detalle y uso» lee también las conversaciones; «Lo que te queda del plan» se lo pregunta a Claude Code cada 5 minutos, sin mandar mensajes; y los permisos, los avisos y «Pedirle que siga» agregan a Dockit en la configuración de Claude Code (`settings.json`). Mientras el widget está puesto, los dispositivos vinculados pueden ver esos datos; para responder por WiFi, cada uno necesita tu permiso.
 
 Las notas que escribís se guardan en tu PC. Los dispositivos vinculados pueden leerlas y tildar tareas.
 

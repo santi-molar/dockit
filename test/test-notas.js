@@ -35,7 +35,7 @@ async function servidor() {
     await abrir();
     r = await call('POST', '/api/notas/rapida', { id: 'q1', c: 'verde', t: '  - Pan\r\n-\r\n-Yerba ' });
     i = JSON.parse(fs.readFileSync(arch, 'utf8')).notas[0];
-    t('nota rápida: con guiones es una lista', r.s === 200 && r.j.ok && r.j.tablet === false && i.k === 'lista' && i.c === 'verde' && i.items.map(function (m) { return m.t; }).join() === 'Pan,Yerba', JSON.stringify(i));
+    t('nota rápida: con guiones es una lista', r.s === 200 && r.j.ok && r.j.tablet === true && i.k === 'lista' && i.c === 'verde' && i.items.map(function (m) { return m.t; }).join() === 'Pan,Yerba', JSON.stringify(i));
     await call('POST', '/api/notas/rapida', { id: 'q2', c: 'rosa', t: 'Regalo\n- para Ana' });
     r = await call('POST', '/api/notas/rapida', { id: 'q2', c: 'rosa', t: 'Regalo\npara Ana' }); i = JSON.parse(fs.readFileSync(arch, 'utf8')).notas;
     t('nota rápida: reintentar no la repite, y busca un lugar libre', r.s === 200 && i.length === 2 && i[1].k === 'texto' && i[1].t === 'Regalo\npara Ana' && i[1].x >= 178, JSON.stringify(i));

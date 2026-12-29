@@ -1,4 +1,5 @@
-// Suspensión (frame 20): fondo negro, hora gigante, fecha, clima y canción actual. Sin animaciones.
+// Suspensión (frame 20): fondo negro, hora gigante, fecha, clima y canción actual. Sin animaciones, salvo
+// el mate, si está en Inicio: duerme abajo a la derecha (screens/inicio/mate.js).
 // Entra tocando el reloj o después de un rato sin tocar la pantalla (cada toque reinicia la cuenta), que se elige en la PC; sale tocando la
 // pantalla, y ese toque no llega a lo que queda debajo. Mientras dura, solo se consulta Spotify de vez en cuando
 // (reproductor.js). Vuelve a la pantalla en la que estaba, Letra incluida, y si se recarga la página estando
@@ -23,6 +24,7 @@
     el.dib = c.appendChild(SK.el('div', 'sus-svg'));   // el reloj, si no es el Clásico (nucleo/reloj.js)
     el.dib.setAttribute('role', 'img');
     el.cancion = c.appendChild(SK.el('div', 'sus-cancion'));
+    el.mate = c.appendChild(SK.el('div', 'sus-mate'));
     // Tocar sale. En pantallas táctiles se frena el clic que vendría después, para que no toque lo de abajo.
     c.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
     c.addEventListener('touchend', function (e) { e.preventDefault(); S.toque = Date.now(); salir(); });
@@ -63,8 +65,8 @@
 
   SK.pantalla('suspension', {
     titulo: SK.t('Suspensión'), completa: true, lateral: '', clase: 'suspension', crear: crear,
-    mostrar: function () { E.suspendido = true; recordar(true); pintar(); SK.emit('suspension', true); },
-    ocultar: function () { E.suspendido = false; recordar(false); SK.emit('suspension', false); reiniciar(); }
+    mostrar: function () { E.suspendido = true; recordar(true); pintar(); SK.wgMate.dormir(el.mate); SK.emit('suspension', true); },
+    ocultar: function () { E.suspendido = false; recordar(false); SK.wgMate.dormir(null); SK.emit('suspension', false); reiniciar(); }
   });
 
   function recordar(on) { try { if (on) localStorage.setItem('sk.suspendido', '1'); else localStorage.removeItem('sk.suspendido'); } catch (e) { /* sin almacenamiento */ } }

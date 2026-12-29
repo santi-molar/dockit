@@ -1,6 +1,7 @@
 // Lo que solo existe dentro de Dockit Launcher (la APK, Etapa 15; GUIA-ESTILO.md §11), por window.DockitAndroid:
 //   - brillo bajo durante la suspensión;
-//   - apps de la tablet: un diálogo para abrirlas, que sale manteniendo presionado el reloj, del engranaje o, sin reloj, de la barra lateral.
+//   - apps de la tablet: un diálogo para abrirlas, que sale de la barra lateral o manteniendo presionado el reloj. Solo con Dockit como
+//     pantalla de inicio: si no, para eso está la de siempre.
 // En el navegador (sin la APK) no hace nada.
 (function () {
   'use strict';
@@ -11,7 +12,7 @@
 
   SK.nombreApps = SK.movil ? SK.t('Apps del celular') : SK.t('Apps de la tablet');
   SK.tablet = {
-    hay: function () { var p = puente(); return !!(p && p.apps && p.abrir); },
+    hay: function () { var p = puente(); return !!(p && p.apps && p.abrir && p.esInicio && p.esInicio()); },
     apps: abrirApps
   };
 

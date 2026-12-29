@@ -178,7 +178,7 @@ async function main() {
     t('lee la personalización, que se cambia en la PC', (await wifi(tok, 'GET', '/api/interfaz')).s === 200);
     t('la API de Spotify pasa al proxy', (await wifi(tok, 'GET', '/api/s/me')).s === 401);
     l = [['POST', '/api/apps/save'], ['POST', '/api/apps/examinar'], ['POST', '/api/apps/icono'], ['GET', '/api/apps/detalle'], ['GET', '/api/apps/installed'], ['POST', '/api/settings'], ['POST', '/api/config'], ['POST', '/api/auth/logout'], ['GET', '/api/mfy/login'], ['GET', '/api/mfy/estado'], ['POST', '/api/mfy/logout'],
-      ['GET', '/login'], ['GET', '/callback'], ['GET', '/pc'], ['GET', '/pc.html'], ['GET', '/pc.js'], ['GET', '/PC.html'], ['GET', '//x//pc.html'], ['GET', '/pc-wifi.js'], ['GET', '/pc-inicio.js'], ['GET', '/pc-lugares.js'],
+      ['GET', '/login'], ['GET', '/callback'], ['GET', '/pc'], ['GET', '/pc.html'], ['GET', '/pc.js'], ['GET', '/PC.html'], ['GET', '//x//pc.html'], ['GET', '/pc-wifi.js'], ['GET', '/pc-organizar.js'], ['GET', '/pc-muestra.html'],
       ['GET', '/api/wifi'], ['POST', '/api/wifi'], ['POST', '/api/wifi/codigo'], ['POST', '/api/wifi/dispositivo'], ['GET', '/api/cualquiera'], ['HEAD', '/api/notificaciones']];
     for (i = 0, f = []; i < l.length; i++) if ((r = await wifi(tok, l[i][0], l[i][1])).s !== 403) f.push(l[i].join(' ') + ' ' + r.s);
     t('no puede cambiar accesos ni cuentas, ni ver la página de la PC' + (f.length ? ': ' + f.join(', ') : ''), !f.length);
@@ -190,6 +190,9 @@ async function main() {
     await pc('POST', '/api/wifi/dispositivo', { id: id, notificaciones: false, energia: true });
     t('con el permiso de apagar: llega a la ruta (acción inválida, 400), y notificaciones ya no', (await wifi(tok, 'POST', '/api/pc/power', { action: 'nada' })).s === 400 && (await wifi(tok, 'GET', '/api/notificaciones')).s === 403);
 
+    r = await wifi(tok, 'POST', '/api/claude/responder');
+    t('responderle a Claude: no, con un motivo claro; sus opciones, nunca', r.s === 403 && /Claude/.test(r.b) && (await wifi(tok, 'POST', '/api/claude/opciones')).s === 403 && (await wifi(tok, 'POST', '/api/claude/gancho')).s === 403);
+    await pc('POST', '/api/wifi/dispositivo', { id: id, claude: true }); t('con el permiso, llega a la ruta', (await wifi(tok, 'POST', '/api/claude/responder')).s !== 403 && (await wifi(tok, 'POST', '/api/claude/opciones')).s === 403); await pc('POST', '/api/wifi/dispositivo', { id: id, claude: false });
     r = await wifi(tok, 'GET', '/api/control');
     t('controlar la PC: no, con un motivo claro', r.s === 403 && /controlar la PC/.test(r.b) && (await canal(tok)).s === 403);
     await pc('POST', '/api/wifi/dispositivo', { id: id, control: true });

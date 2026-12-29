@@ -6,7 +6,7 @@
   var MAX = 16, FAVORITOS = 4, MODS = ['ctrl', 'alt', 'shift', 'win'];
   var COLORES = ['#5863d4', '#2d62a8', '#2f6f73', '#3d6b3a', '#9a6b12', '#a8432a', '#a03060', '#6c3fa0', '#3f4a5c', '#2a2a2e'];
   var ACCIONES = [['captura', SK.t('Captura'), 'captura'], ['bloquear', SK.t('Bloquear PC'), 'candado'], ['escritorio', SK.t('Escritorio'), 'escritorio'], ['tareas', SK.t('Tareas'), 'tareas'],
-    ['explorador', SK.t('Explorador'), 'carpeta'], ['descargas', SK.t('Descargas'), 'descargas'], ['suspender', SK.t('Suspender'), 'luna']];
+    ['explorador', SK.t('Explorador'), 'carpeta'], ['descargas', SK.t('Descargas'), 'descargas'], ['suspender', SK.t('Suspender'), 'luna'], ['control', SK.t('Control remoto'), 'mouse']];
   var TIPOS = { builtin: SK.t('Programa'), exe: SK.t('Programa'), steam: SK.t('Juego de Steam'), appx: SK.t('App de Microsoft Store'), url: SK.t('Página web'), accion: SK.t('Acción de Windows'), teclas: SK.t('Atajo de teclado') };
   // Grilla de 4 columnas con 16 lugares; la quinta fila aparece solo si quedaron guardados más, para poder manejarlos.
   var LUGARES = 20;
@@ -56,7 +56,7 @@
           estado(SK.t(tablet ? 'Tablet conectada' : 'Tablet inactiva o sin conexión') + ' · ' + SK.t('cambios guardados'), tablet ? 'bien' : '');
           f = JSON.stringify(d.apps);
           if (f !== firma && apretado) pendiente = true;
-          else if (f !== firma) { firma = f; version = d.v; L = ordenar(d.apps); if (!actual()) elegido = L.length ? L[0].id : null; pintar(); }
+          else if (f !== firma) { firma = f; version = d.v; L = ordenar(d.apps); if (!actual()) elegido = L.length ? L[0].id : null; pintar(); SK.emit('accesos'); }
         }
       }
       if (listo) listo();
@@ -131,7 +131,7 @@
         b.setAttribute('aria-label', SK.t('Agregar acceso'));
       } else g.appendChild(SK.el('span', 'libre'));
     }
-    $('pie').textContent = SK.t('Arrastrá para cambiar el orden, o usá Alt y las flechas. Los favoritos van siempre primero. Cuáles se ven en cada widget se elige en Personalización.') + ' ' +
+    $('pie').textContent = SK.t('Arrastrá para cambiar el orden, o usá Alt y las flechas. Los favoritos van siempre primero. Cuáles se ven en Inicio se elige en Personalización.') + ' ' +
       (L.length > MAX ? SK.t('Hay {0} guardados, más de los {1} que se pueden agregar.', L.length, MAX) : SK.t('{0} de {1}.', L.length, MAX));
     pintarEditor();
   }
@@ -291,6 +291,7 @@
     guardarOrden();
   }
   function probar(a) {
+    if (a.accion === 'control') return avisar(SK.t('Se abre en el dispositivo, al tocarlo'));
     function ya() {
       SK.lx('POST', '/api/apps/launch', { app: a.id, frente: true }, function (s, d) {
         avisar(s === 200 ? (a.type === 'teclas' ? SK.t('Se apretó {0}', SK.atajo(a.teclas)) : a.type === 'accion' ? SK.t('{0} · listo', a.name) : SK.t('Abriendo {0}', a.name)) : motivo(s, d, SK.t('No se pudo abrir {0}', a.name)));
@@ -298,11 +299,13 @@
     }
     if (a.accion === 'suspender') confirmar(SK.t('¿Suspender la PC?'), SK.t('La PC se suspende ahora mismo.'), SK.t('Suspender'), ya); else ya();
   }
-  function confirmar(titulo, texto, accion, fn, inofensiva, no) {
+  // extra: un nodo que va debajo del texto.
+  function confirmar(titulo, texto, accion, fn, inofensiva, no, extra) {
     var d = $('confirmar'), f;
     d.textContent = '';
     d.appendChild(SK.texto('h2', '', titulo)).id = 'co-titulo';
     d.appendChild(SK.texto('p', '', texto));
+    if (extra) d.appendChild(extra);
     f = d.appendChild(SK.el('div', 'fila'));
     f.appendChild(boton('boton', no || SK.t('Cancelar'), function () { d.close(); }));
     f.appendChild(boton(inofensiva ? 'boton principal' : 'boton peligro', accion, function () { d.close(); fn(); }));
@@ -444,7 +447,10 @@
       setTimeout(function () { apretado = false; if (pendiente) { pendiente = false; leer(); } });   // después del clic
     }, true);
   });
-  SK.pc = { avisar: avisar, confirmar: confirmar, pedir: pedir, grabador: grabador };   // los usan las otras secciones
+  // Lo usan las otras secciones. accesos(): la lista, o null si todavía no se leyó; favorito(id): la estrella; elegir(id): el que se edita.
+  SK.pc = { avisar: avisar, confirmar: confirmar, pedir: pedir, grabador: grabador, accesos: function () { return version === null ? null : L; },
+    favorito: function (id) { L.forEach(function (a) { if (a.id === id) favorito(a); }); SK.emit('accesos'); },
+    elegir: function (id) { elegido = id; pintar(); } };
   leer();
   setInterval(function () { if (!document.hidden) leer(); }, 5000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) leer(); });

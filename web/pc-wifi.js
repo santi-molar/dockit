@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var SK = window.SK, $ = SK.$, E = null, firma = '', tCodigo = 0, pedido = 0;
-  var PERMISOS = [['notificaciones', SK.t('Leer las notificaciones')], ['energia', SK.t('Apagar la PC')], ['control', SK.t('Controlar la PC')]];
+  var PERMISOS = [['notificaciones', SK.t('Leer las notificaciones')], ['energia', SK.t('Apagar la PC')], ['control', SK.t('Controlar la PC')], ['claude', SK.t('Responderle a Claude')]];
 
   function boton(clase, texto, fn) { var b = SK.texto('button', clase, texto); b.type = 'button'; if (fn) b.addEventListener('click', fn); return b; }
   function motivo(s, d, otro) { return d && d.reason ? d.reason : s === 0 ? SK.t('Dockit no responde: fijate que esté abierto en la PC') : otro; }
@@ -23,7 +23,7 @@
   function leer() { pedir('GET', '/api/wifi'); }
 
   function pintar() {
-    var p = $('wifi'), f = JSON.stringify([E.activo, E.error, E.direcciones, !!E.app, E.dispositivos.map(function (d) { return [d.id, d.nombre, d.conectado, d.notificaciones, d.energia, d.control, d.vieja, d.conectado ? 0 : cuando(d.visto)]; })]), c, foco;
+    var p = $('wifi'), f = JSON.stringify([E.activo, E.error, E.direcciones, !!E.app, E.dispositivos.map(function (d) { return [d.id, d.nombre, d.conectado, d.notificaciones, d.energia, d.control, d.claude, d.vieja, d.conectado ? 0 : cuando(d.visto)]; })]), c, foco;
     if (f === firma) return;
     firma = f;
     foco = document.activeElement && p.contains(document.activeElement) ? document.activeElement.getAttribute('data-clave') : null;

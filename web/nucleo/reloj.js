@@ -1,6 +1,6 @@
-// Los estilos del reloj que se eligen en la PC (/pc, Personalización): Gordo, Píldora y Galleta, en SVG. El Clásico es el de siempre
-// (components/barra-lateral.js y screens/suspension) y no pasa por acá. Tres formas: H, el grande de Inicio (618 × 132);
-// V, el de la barra lateral (80 × 130); S, el de la suspensión (1280 × 800). Los colores salen del tema. La página de la PC usa los mismos.
+// Los estilos del reloj que se eligen en la PC (/pc, Personalización), en SVG: Clásico, Gordo, Píldora y Galleta. Tres formas: widget, el de
+// Inicio en la tablet; celular, el de Inicio en el celular; S, el de la suspensión (1280 × 800), donde el Clásico no pasa por acá
+// (screens/suspension). Los colores salen del tema. La página de la PC usa los mismos.
 (function () {
   'use strict';
   var SK = window.SK, N = 0;
@@ -64,40 +64,105 @@
     return gordas(cx, y1, tam, f, [[d.h, a, b]], 'middle') + gordas(cx, y2, tam, f, [[d.m, b, a]], 'middle');
   }
 
-  var H = {
-    gordo: function (d) {
-      return gordas(2, 121, 158, 'var(--bg)', [[d.h, 'var(--primary)', 'var(--reloj-2)'], [':', 'var(--text-3)'], [d.m, 'var(--text)', 'var(--text-2)']], '', 434) +
-        texto(580, d.clima ? 56 : 82, 26, 600, 'var(--primary)', d.dia + ' ' + d.n, 'end', 126) +
-        (d.clima ? texto(580, 99, 26, 500, 'var(--text-3)', grados(d.clima), 'end') + icono(d.clima, 493, 74, 32) : '');
+  // Los del widget de Inicio de la tablet (screens/inicio/reloj.js). a: 1 × 4, con 165 de alto y w de ancho; m: 2 × 2, 258 × 300; v: 2 × 1,
+  // 123 × 300. El clima, si hay, va con la fecha: la hora no cambia de tamaño ni de lugar.
+  function claro(x, y, tam, sep, color, t) { return '<text x="' + x + '" y="' + y + '" font-size="' + tam + '" font-weight="' + (tam > 110 || tam === 84 ? 400 : 500) + '" letter-spacing="' + sep + '" text-anchor="middle" fill="' + color + '">' + t + '</text>'; }
+  function gordos(x, y1, y2, tam, d) {
+    return gordas(x, y1, tam, 'var(--bg)', [[d.h, 'var(--primary)', 'var(--reloj-2)']], 'middle') + gordas(x, y2, tam, 'var(--bg)', [[d.m, 'var(--text)', 'var(--text-2)']], 'middle');
+  }
+  // Día, fecha y clima a la derecha, en 1 × 4.
+  function alLado(x, d, color, gris) {
+    return (d.clima ? texto(x, 66, 24, 600, color, d.dia, 'end') + texto(x, 91, 16, 400, gris, d.fecha, 'end') + texto(x, 125, 20, 500, gris, grados(d.clima), 'end') + icono(d.clima, x - 68, 107, 24) :
+      texto(x, 80, 26, 600, color, d.dia, 'end') + texto(x, 107, 16, 400, gris, d.fecha, 'end'));
+  }
+  // Día y clima abajo, en 2 × 2.
+  function abajo(i, f, y, d, color, gris) {
+    return d.clima ? texto(i, y, 18, 600, color, d.dia + ' ' + d.n, '', f - i - 72) + icono(d.clima, f - 62, y - 19, 24) + texto(f, y, 19, 500, gris, grados(d.clima), 'end') : texto(129, y, 18, 600, color, d.dia + ' ' + d.n, 'middle');
+  }
+  // Lo mismo en 2 × 1. con y sin: las alturas de cada renglón.
+  function angosto(d, con, sin, color, gris) {
+    return d.clima ? texto(61.5, con, 17, 600, color, d.dia.slice(0, 3) + ' ' + d.n, 'middle') + icono(d.clima, 29, con + 20, 24) + texto(60, con + 39, 19, 500, gris, grados(d.clima)) :
+      texto(61.5, sin, 17, 600, color, d.dia, 'middle', 100) + texto(61.5, sin + 40, 38, 600, gris, d.n, 'middle');
+  }
+  var P = 'var(--primary)', T = 'var(--text)', T3 = 'var(--text-3)', PC = 'var(--primary-container)', OPC = 'var(--on-primary-container)', OP = 'var(--on-primary)';
+  var A = {
+    clasico: {
+      a: function (d, w) { return finas(12, 141, 132, -4.4, 9.8, d, T3, T).replace('font-weight="500"', 'font-weight="400"') + alLado(w - 18, d, P, T3); },
+      m: function (d) { return claro(129, 127, 136, -4.1, P, d.h) + claro(129, 241, 136, -4.1, T, d.m) + abajo(22, 236, 286, d, P, T3); },
+      v: function (d) { return claro(61.5, 88, 84, -2.5, P, d.h) + claro(61.5, 162, 84, -2.5, T, d.m) + angosto(d, 238, 232, P, T3); }
     },
-    pildora: function (d) {
-      var c = 'var(--on-primary-container)';
-      return pildora(0, 0, 618, 132, 'var(--primary-container)') + finas(46, 103, 104, -4, 8, d, 'var(--reloj-2)', 'var(--text)') + texto(570, 62, 26, 600, c, d.dia, 'end') + texto(570, 92, 18, 400, c, d.fecha, 'end');
+    gordo: {
+      a: function (d, w) { return gordas(16, 139, 126, 'var(--bg)', [[d.h, P, 'var(--reloj-2)'], [':', T3], [d.m, T, 'var(--text-2)']]) + alLado(w - 18, d, P, T3); },
+      m: function (d) { return gordos(129, 136, 248, 148, d) + abajo(24, 234, 292, d, P, T3); },
+      v: function (d) { return gordos(61.5, 94, 164, 92, d) + angosto(d, 238, 232, P, T3); }
     },
-    galleta: function (d) {
-      var c = 'var(--on-primary-container)', izq, corta = d.clima && (d.clima.desc || '').length < 13;
-      if (!d.clima) izq = texto(40, 75, 24, 600, c, d.dia, '', 200);   // sin clima, el día de un lado y la fecha del otro
-      else izq = icono(d.clima, 31, 49, 34) + (corta ? texto(78, 75, 27, 600, c, grados(d.clima)) + texto(136, 73, 17, 400, c, d.clima.desc || '', '', 104) :
-        texto(78, 63, 27, 600, c, grados(d.clima)) + texto(78, 88, 17, 400, c, d.clima.desc, '', 160));
-      return conGalleta(309, 66, 66, c, [[0, 22, 272, 88], [346, 22, 272, 88]], 'var(--primary-container)', 'var(--reloj-lente)') + cifrasGalleta(309, 64, 114, 62, d) + izq +
-        (d.clima ? texto(392, 61, 24, 600, c, d.dia) + texto(392, 87, 17, 400, c, d.fecha, '', 196) : texto(392, 73, 20, 500, c, d.fecha, '', 196));
+    pildora: {
+      a: function (d, w) { return pildora(0, 0, w, 165, PC) + finas(44, 119, 106, -4, 8, d, 'var(--reloj-2)', T) + alLado(w - 50, d, OPC, OPC); },
+      m: function (d) {
+        var dia = d.dia.slice(0, 3), c = d.clima;
+        return pildora(0, 0, 258, 144, PC) + pildora(0, 156, 258, 144, P) + claro(96, 109, 104, -3.1, P, d.h) + claro(96, 265, 104, -3.1, OP, d.m) +
+          (c ? icono(c, 181, 42, 30) + texto(196, 102, 22, 600, OPC, grados(c), 'middle') + texto(196, 220, 20, 600, OP, dia, 'middle') + texto(196, 254, 32, 600, OP, d.n, 'middle') :
+            texto(200, 82, 24, 600, OPC, dia, 'middle') + texto(200, 242, 38, 600, OP, d.n, 'middle'));
+      },
+      v: function (d) { return pildora(0, 0, 123, 300, PC) + claro(61.5, 96, 66, -2, P, d.h) + claro(61.5, 160, 66, -2, T, d.m) + angosto(d, 212, 216, OPC, OPC); }
+    },
+    galleta: {
+      a: function (d, w) {
+        var m = w / 2, lado = m - 38, c = d.clima;
+        return conGalleta(m, 82.5, 82.5, OPC, [[0, 28, lado, 109], [w - lado, 28, lado, 109]], PC, 'var(--reloj-lente)') + cifrasGalleta(m, 80, 143, 78, d) +
+          (c ? icono(c, 30, 61, 38) + texto(80, 78, 28, 600, OPC, grados(c)) + texto(80, 104, 15, 400, OPC, c.desc || '', '', m - 168) + texto(m + 100, 78, 26, 600, OPC, d.dia) + texto(m + 100, 104, 16, 400, OPC, d.fecha, '', m - 116) :
+            texto(m / 2 - 37, 92, 28, 600, OPC, d.dia, 'middle', m - 130) + texto(m + 100, 89, 17, 500, OPC, d.fecha, '', m - 116));
+      },
+      m: function (d) { return conGalleta(129, 118, 118, OPC, [[14, 204, 230, 96]], PC, 'var(--reloj-lente)') + cifrasGalleta(129, 114, 204, 112, d) + abajo(44, 216, 276, d, OPC, OPC); },
+      v: function (d) {
+        var c = d.clima;
+        return conGalleta(61.5, 61.5, 61.5, OPC, [[7, 76, 109, 224]], PC, 'var(--reloj-lente)') + cifrasGalleta(61.5, 59, 107, 58, d) +
+          (c ? texto(61.5, 168, 17, 600, OPC, d.dia, 'middle', 90) + texto(61.5, 208, 38, 600, OPC, d.n, 'middle') + icono(c, 29, 236, 24) + texto(60, 255, 19, 500, OPC, grados(c)) :
+            texto(61.5, 186, 19, 600, OPC, d.dia, 'middle', 90) + texto(61.5, 240, 52, 600, OPC, d.n, 'middle'));
+      }
     }
   };
-  // En el celular va sin la fecha y más chico: se recorta el dibujo.
-  var V = {
-    gordo: function (d, chico) {
-      return gordas(40, 47.8, 38, 'var(--bg)', [[d.h, 'var(--primary)', 'var(--reloj-2)']], 'middle') + gordas(40, 87.8, 38, 'var(--bg)', [[d.m, 'var(--text)', 'var(--text-2)']], 'middle') + (chico ? '' : dia(d, 'var(--text-3)'));
+  var CAJA = { m: '258 300', v: '123 300' };
+
+  // Los del celular, con sus propias proporciones para que el día y la fecha se lean: a, 1 × 4, con 87 de alto y w de ancho; m, 2 × 2,
+  // 174 × 182. En uno angosto, el día va corto y sin la fecha.
+  function corto(d) { return d.dia.slice(0, 3) + ' ' + d.n; }
+  function alLadoC(x, w, d, color, gris) {
+    var c = d.clima, chico = w < 345;
+    return texto(x, chico ? (c ? 38 : 50) : c ? 29 : 40, 16, 600, color, chico ? corto(d) : d.dia, 'end') + (chico ? '' : texto(x, c ? 48 : 60, 13, 400, gris, d.fecha, 'end', w - 244)) +
+      (c ? icono(c, x - 52, chico ? 48 : 56, 18) + texto(x, chico ? 63 : 71, 15, 400, gris, grados(c), 'end') : '');
+  }
+  function abajoC(d, color, gris) {
+    return d.clima ? texto(80, 172, 14, 600, color, corto(d), 'end') + icono(d.clima, 88, 158, 18) + texto(111, 172, 14, 400, gris, grados(d.clima)) : texto(87, 172, 14, 600, color, corto(d), 'middle');
+  }
+  var ANGOSTO = { gordo: 300, clasico: 288, pildora: 262, galleta: 262 };   // con menos ancho que este, se achica entero
+  var B = {
+    clasico: {
+      a: function (d, w) { return finas(4, 69, 72, -2.4, 5.4, d, T3, T).replace('font-weight="500"', 'font-weight="400"') + alLadoC(w - 12, w, d, P, T3); },
+      m: function (d) { return claro(87, 68, 84, -2.5, P, d.h) + claro(87, 142, 84, -2.5, T, d.m) + abajoC(d, P, T3); }
     },
-    pildora: function (d, chico) {
-      function n(y, t, c) { return '<text x="40" y="' + y + '" font-size="38" font-weight="500" letter-spacing="-1" text-anchor="middle" fill="' + c + '">' + t + '</text>'; }
-      return pildora(6, 0, 68, chico ? 108 : 130, 'var(--primary-container)') + n(47.8, d.h, 'var(--primary)') + n(87.8, d.m, 'var(--text)') + (chico ? '' : dia(d, 'var(--on-primary-container)'));
+    gordo: {
+      a: function (d, w) { return gordas(6, 70, 76, 'var(--bg)', [[d.h, P, 'var(--reloj-2)'], [':', T3], [d.m, T, 'var(--text-2)']]) + alLadoC(w - 12, w, d, P, T3); },
+      m: function (d) { return gordos(87, 72, 142, 88, d) + abajoC(d, P, T3); }
     },
-    galleta: function (d, chico) {
-      return conGalleta(40, 50, 40, 'var(--on-primary-container)', chico ? [] : [[6, 76, 68, 50]], 'var(--primary-container)', 'var(--reloj-lente)') + cifrasGalleta(40, 47.2, 77, 34, d) + (chico ? '' : dia(d, 'var(--on-primary-container)'));
+    pildora: {
+      a: function (d, w) { return pildora(0, 0, w, 87, PC) + finas(26, 62, 54, -2, 4, d, 'var(--reloj-2)', T) + alLadoC(w - 28, w, d, OPC, OPC); },
+      m: function (d) {
+        var dia = d.dia.slice(0, 3), c = d.clima;
+        return pildora(0, 0, 174, 87, PC) + pildora(0, 95, 174, 87, P) + claro(66, 66, 62, -1.8, P, d.h) + claro(66, 161, 62, -1.8, OP, d.m) +
+          (c ? icono(c, 122, 20, 24) + texto(134, 66, 15, 600, OPC, grados(c), 'middle') : '') + texto(132, 132, 14, 600, OP, dia, 'middle') + texto(132, 156, 22, 600, OP, d.n, 'middle');
+      }
+    },
+    galleta: {
+      a: function (d, w) {
+        var m = w / 2, lado = m - 20, c = d.clima, chico = w < 320;
+        return conGalleta(m, 43.5, 43.5, OPC, [[0, 14, lado, 59], [w - lado, 14, lado, 59]], PC, 'var(--reloj-lente)') + cifrasGalleta(m, 42, 75, 41, d) +
+          (c ? icono(c, 16, 31, 24) + texto(46, 50, 17, 600, OPC, grados(c)) : texto((m - 43) / 2, 50, 16, 600, OPC, chico ? d.dia.slice(0, 3) : d.dia, 'middle', m - 70)) +
+          (chico ? texto(m + 52, 49, 16, 600, OPC, c ? corto(d) : d.n) : c ? texto(m + 54, 41, 16, 600, OPC, d.dia, '', m - 70) + texto(m + 54, 59, 13, 400, OPC, d.fecha, '', m - 70) : texto(m + 54, 48, 14, 500, OPC, d.fecha, '', m - 70));
+      },
+      m: function (d) { return conGalleta(87, 76, 76, OPC, [[8, 132, 158, 50]], PC, 'var(--reloj-lente)') + cifrasGalleta(87, 73.5, 131, 72, d) + abajoC(d, OPC, OPC); }
     }
   };
-  var RECORTE = { gordo: '6 12 68 84', pildora: '0 0 80 108', galleta: '0 10 80 80' };
-  function dia(d, color) { return '<text x="40" y="113.4" font-size="12" font-weight="600" letter-spacing="1" text-anchor="middle" fill="' + color + '">' + d.corto + '</text>'; }
 
   function climaS(d, y) {
     var c = d.clima;
@@ -143,8 +208,8 @@
   }
   SK.relojes = {
     datos: datos, clima: clima, ajustar: ajustar, svg: svg, texto: texto, tramo: tramo, gordas: gordas, finas: finas, pildora: pildora, conGalleta: conGalleta, cifrasGalleta: cifrasGalleta, climaS: climaS,
-    H: function (k, d) { return svg('0 0 618 132', '100%', '100%', H[k](d)); },
-    V: function (k, d, chico) { return svg(chico ? RECORTE[k] : '0 0 80 130', '100%', '100%', V[k](d, chico)); },
+    widget: function (k, z, d, w) { return svg('0 0 ' + (CAJA[z] || w + ' 165'), '100%', '100%', A[k][z](d, w)); },
+    celular: function (k, z, d, w) { w = Math.max(w, ANGOSTO[k]); return svg('0 0 ' + (z === 'm' ? '174 182' : w + ' 87'), '100%', '100%', B[k][z](d, w)); },
     S: function (k, d, chico) { return svg(chico ? RECORTE_S[k] : '0 0 1280 800', '100%', '100%', S[k](d, chico)); }
   };
 })();

@@ -1,11 +1,11 @@
-// Notas: widget de Inicio (uno de los de Inicio). Ancho, el tablero con todas, como en la PC; medio (y en el celular), una por vez: la
+// Notas: widget de Inicio (uno de los de Inicio). Ancho, el tablero con todas, como en la PC; medio (y siempre en el celular), una por vez: la
 // punta doblada pasa a la que sigue. Se escriben en la PC (/pc, Notas); acá solo se tildan las tareas.
 // No pregunta: cada respuesta de la PC trae la marca de lo que hay (X-Notas, nucleo/api.js) y, si es otra, se piden.
 (function () {
   'use strict';
   var SK = window.SK, N = SK.notas, el = {}, D = null, marca = '', pidiendo = 0, reintento = 0, tildes = [], pintado = '', actual = '', hojas = {}, quietas = {};   // quietas: las tareas recién tildadas acá, que no se corren de lugar.
   // hojas: las del tablero ya dibujadas, { id: { de, h } }
-  var PUNTA = 64, FILA = 40;   // versión media: la punta doblada y el alto mínimo de una tarea
+  var PUNTA = 64, FILA = SK.movil ? 44 : 40;   // versión media: la punta doblada y el alto mínimo de una tarea
 
   function guardada() { try { var d = JSON.parse(localStorage.getItem('sk.notas')); return d && d.notas ? d : null; } catch (e) { return null; } }
   function activo() { return SK.lugares.fijo('notas') && SK.widgets.visible() && !el.raiz.classList.contains('tapado'); }
@@ -84,7 +84,7 @@
     Object.keys(antes).forEach(function (id) { if (!hojas[id]) t.removeChild(antes[id].h); });
   }
   function una(l, w, h) {
-    var i = 0, k, n, c, sig, p = PUNTA, r = SK.movil ? 24 : 32, x = w - p, y = h - p, e, b;
+    var i = 0, k, n, c, sig, chico = el.raiz.classList.contains('chico'), m = chico ? 14 : 22, p = chico ? 48 : PUNTA, r = SK.movil ? 24 : 28, x = w - p, y = h - p, e, b;
     for (k = 0; k < l.length; k++) if (l[k].id === actual) i = k;
     n = l[i]; actual = n.id; c = N.COLORES[n.c];
     sig = l.length > 1 ? l[(i + 1) % l.length] : null;
@@ -93,7 +93,7 @@
       '<path d="M' + r + ' 0H' + (w - r) + 'a' + r + ' ' + r + ' 0 0 1 ' + r + ' ' + r + 'V' + y + 'L' + x + ' ' + h + 'H' + r + 'a' + r + ' ' + r + ' 0 0 1 -' + r + ' -' + r + 'V' + r + 'a' + r + ' ' + r + ' 0 0 1 ' + r + ' -' + r + 'z" fill="' + c[0] + '"/>' +
       '<path d="M' + w + ' ' + y + 'H' + (x + 14) + 'a14 14 0 0 0 -14 14V' + h + 'z" fill="' + c[1] + '"/>' : '<rect width="' + w + '" height="' + h + '" rx="' + r + '" fill="' + c[0] + '"/>') + '</svg>'));
     e.style.color = c[2];
-    e.appendChild(N.cuerpo(n, { w: w - 44, h: h - 22 - (sig ? 68 : 22), max: 28, fila: FILA, quietas: quietas }, function (m) { tildar(n.id, m.id); }));
+    e.appendChild(N.cuerpo(n, { w: w - 2 * m, h: h - m - (sig ? p + 4 : m), max: chico ? 17 : 28, fila: FILA, quietas: quietas }, function (m) { tildar(n.id, m.id); }));
     if (!sig) return;
     if (n.k !== 'imagen' || !n.t) e.appendChild(SK.texto('div', 'nts-cuenta', i + 1 + ' / ' + l.length));
     b = e.appendChild(SK.el('button', 'btn nts-pasar'));

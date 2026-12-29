@@ -1,4 +1,4 @@
-// Spotify: widget de Inicio (GUIA-ESTILO.md §13). En el celular, siempre medio. Medio: las 4 canciones que siguen, para mirar. Ancho:
+// Spotify: widget de Inicio (GUIA-ESTILO.md §13). En el celular, siempre medio (y en 2 × 2, 3 canciones). Medio: las 4 que siguen, para mirar. Ancho:
 // Cola (al tocar una, se salta hasta ella) y Playlists (las 4 elegidas en la PC, config.interfaz.playlists; sin elegir,
 // las primeras). Se lee con el widget a la vista: al cambiar de canción, al agregar algo a la cola y cada 30 s.
 (function () {

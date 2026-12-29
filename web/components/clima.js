@@ -1,6 +1,6 @@
-// Íconos del clima en colores sólidos: Suspensión (frame 20) e Inicio en el celular.
+// Íconos del clima en colores sólidos: Suspensión (frame 20) y el reloj.
 // El sol (galletita de 10 ondas) y la luna son los del frame 01. Nube, lluvia, tormenta y niebla no tienen
-// frame: formas propias con la paleta del frame. SK.formaClima son las de las tarjetas de Inicio en la tablet (frames 21 y 22).
+// frame: formas propias con la paleta del frame. SK.formaClima son las del clima de Inicio (frames 21 y 22).
 // SK.iconoClima(cond, tam) → SVG. cond: clear, clear-night, partly, partly-night, cloud, rain, snow, storm, fog.
 (function () {
   'use strict';

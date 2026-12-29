@@ -66,6 +66,7 @@ exports.crear = function (ctx) {
     if (actual) actual.ws.cerrar(OTRO);
     actual = { ws: ws, id: w ? w.d.id : null };
     app.decir({ control: /[?&]equipo=celular\b/.test(req.url) ? 'celular' : 'tablet' });
+    ctx.log('Control remoto: se abrió desde', w ? w.d.nombre : 'un dispositivo por cable');
     ws.alRecibir = function (m) { recibir(ws, m); };
     ws.alCerrar = function () {
       if (!actual || actual.ws !== ws) return;

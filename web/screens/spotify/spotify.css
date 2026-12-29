@@ -1,7 +1,7 @@
-/* Spotify (frames 13–17). Coordenadas relativas al área de contenido (112, 21). */
+/* Spotify (frames 13–17). Coordenadas relativas al área de contenido (72, 8). */
 
 /* Barra de arriba: Volver, búsqueda, Cola y Dispositivos */
-.sp-barra { position: absolute; left: 0; top: 0; width: 1146px; height: 56px; display: flex; gap: 12px; }
+.sp-barra { position: absolute; left: 0; top: 0; width: 1200px; height: 56px; display: flex; gap: 12px; }
 .sp-redondo { width: 56px; height: 56px; border-radius: 28px; background: var(--surface-2); color: var(--text-ico); }
 .sp-redondo[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
 .sp-redondo.sp-r3 { background: var(--surface-3); }
@@ -19,8 +19,8 @@
 .sp-buscar input::-webkit-search-cancel-button { display: none; }
 .sp-borrar { width: 40px; height: 40px; margin-right: -10px; border-radius: 20px; background: var(--track); color: var(--text-ico); }
 
-.sp-vistas { position: absolute; left: 0; top: 0; width: 1146px; height: 654px; pointer-events: none; }
-.sp-vista { position: absolute; left: 0; top: 68px; width: 1146px; height: 586px; pointer-events: auto; }
+.sp-vistas { position: absolute; left: 0; top: 0; width: 1200px; height: 692px; pointer-events: none; }
+.sp-vista { position: absolute; left: 0; top: 68px; width: 1200px; height: 624px; pointer-events: auto; }
 .sp-nota { margin: 14px; font-size: 15px; line-height: 1.4; color: var(--text-3); }
 .sp-nota-btn { margin: 4px 14px 14px; }
 
@@ -51,8 +51,8 @@
 .sp-mas { display: flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 48px; margin: 0 -8px; color: var(--text-3); }
 
 /* Tarjetas laterales (detalle y cola) */
-.sp-izq { position: absolute; left: 0; top: 0; width: 376px; height: 586px; box-sizing: border-box; padding: 22px; display: flex; flex-direction: column; }
-.sp-der { position: absolute; left: 388px; top: 0; width: 758px; height: 586px; box-sizing: border-box; display: flex; flex-direction: column; }
+.sp-izq { position: absolute; left: 0; top: 0; width: 376px; height: 624px; box-sizing: border-box; padding: 22px; display: flex; flex-direction: column; }
+.sp-der { position: absolute; left: 388px; top: 0; width: 812px; height: 624px; box-sizing: border-box; display: flex; flex-direction: column; }
 .sp-fab { width: 68px; height: 60px; border-radius: var(--r-fab); background: var(--primary); color: var(--on-primary); }
 .sp-k { font-size: 15px; color: var(--text-3); }
 
@@ -60,13 +60,13 @@
 .sp-h { position: absolute; left: 6px; margin: 0; font-size: 24px; font-weight: 400; line-height: normal; }
 .sp-h-rec { top: 7px; }
 .sp-recs {
-  position: absolute; left: 0; top: 49px; width: 1146px; height: 246px; display: flex; gap: 12px;
+  position: absolute; left: 0; top: 49px; width: 1200px; height: 246px; display: flex; gap: 12px;
   overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none;
 }
 .sp-recs::-webkit-scrollbar, .sp-listas::-webkit-scrollbar { display: none; }
 .sp-h-pl { top: 321px; }
 .sp-listas {
-  position: absolute; left: 0; top: 363px; width: 1146px; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr);
+  position: absolute; left: 0; top: 363px; width: 1200px; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr);
   grid-auto-rows: 84px; align-content: start; gap: 12px; overflow-y: auto; -webkit-overflow-scrolling: touch;
 }
 /* Sin Made For You (o si no hay nada para mostrar), Tus playlists va arriba. */
@@ -94,14 +94,14 @@
 /* ---------- Búsqueda (frame 14) ---------- */
 .sp-chips { position: absolute; left: 0; top: 0; }
 .sp-b-vacio { position: absolute; left: 0; top: 60px; margin: 0 6px; }
-.sp-mejor { position: absolute; left: 0; top: 60px; width: 396px; height: 526px; box-sizing: border-box; padding: 28px; display: flex; flex-direction: column; }
+.sp-mejor { position: absolute; left: 0; top: 60px; width: 396px; height: 564px; box-sizing: border-box; padding: 28px; display: flex; flex-direction: column; }
 .sp-mejor-k { font-size: 15px; color: var(--text-3); }
 .sp-mejor-abrir { flex-direction: column; align-items: flex-start; padding: 0; margin-top: 24px; text-align: left; white-space: normal; }
 .sp-mejor-n { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 340px; margin-top: 24px; font-size: 36px; font-weight: 400; line-height: 1.15; }
 .sp-mejor-s { max-width: 340px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-top: 6px; font-size: 15px; color: var(--text-3); }
 .sp-mejor .sp-fab { margin-top: auto; align-self: flex-end; }
 .sp-mejor .sp-nota { margin: 14px 0; }
-.sp-res { position: absolute; left: 408px; top: 60px; width: 738px; height: 526px; box-sizing: border-box; padding: 24px 18px; display: flex; flex-direction: column; }
+.sp-res { position: absolute; left: 408px; top: 60px; width: 792px; height: 564px; box-sizing: border-box; padding: 24px 18px; display: flex; flex-direction: column; }
 .sp-res-t { margin: 4px 0 12px 14px; font-size: 22px; font-weight: 400; }
 .sp-res-l { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .sp-mejor.cargando > *, .sp-res.cargando .sp-res-l { opacity: .4; }
@@ -147,7 +147,7 @@
 
 /* Sin cuenta conectada: invitación a conectarla en lugar de la búsqueda y las playlists (spotify.js, invitacion). */
 .spotify.sin-cuenta .sp-barra, .spotify.sin-cuenta .sp-vistas { display: none; }
-.sp-invita { position: absolute; left: 0; top: 0; width: 1146px; height: 654px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.sp-invita { position: absolute; left: 0; top: 0; width: 1200px; height: 692px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .sp-invita-ico { display: flex; align-items: center; justify-content: center; width: 96px; height: 96px; border-radius: 48px; background: var(--verde); color: var(--on-verde); }
 .sp-invita-t { margin: 28px 0 0; font-size: 32px; font-weight: 400; }
 .sp-invita-p { max-width: 560px; margin: 12px 0 28px; font-size: 16px; line-height: 1.45; color: var(--text-2); }

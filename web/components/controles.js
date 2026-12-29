@@ -41,10 +41,10 @@
 
   // SK.interruptor({ etiqueta, activo, alCambiar(bool) }) → { el, poner(bool), valor() }.
   SK.interruptor = function (o) {
-    var b = SK.el('button', 'btn interruptor', '<i></i>'), on = false;
+    var b = SK.el('button', 'btn interruptor', '<i></i>'), on;
     b.setAttribute('role', 'switch');
     if (o.etiqueta) b.setAttribute('aria-label', o.etiqueta);
-    function poner(si) { on = !!si; b.setAttribute('aria-checked', on ? 'true' : 'false'); }
+    function poner(si) { if (on === !!si) return; on = !!si; b.setAttribute('aria-checked', on ? 'true' : 'false'); }
     b.addEventListener('click', function () { poner(!on); if (o.alCambiar) o.alCambiar(on); });
     poner(o.activo);
     return { el: b, poner: poner, valor: function () { return on; } };

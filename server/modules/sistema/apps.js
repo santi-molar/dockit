@@ -31,7 +31,8 @@ var ACCIONES = {
   tareas: { name: 'Tareas', glifo: 'tareas', color: '#3d6b3a' },
   explorador: { name: 'Explorador', glifo: 'carpeta', color: '#9a6b12' },
   descargas: { name: 'Descargas', glifo: 'descargas', color: '#2d62a8' },
-  suspender: { name: 'Suspender', glifo: 'luna', color: '#4b3f72' }
+  suspender: { name: 'Suspender', glifo: 'luna', color: '#4b3f72' },
+  control: { name: 'Control remoto', glifo: 'mouse', color: '#6d3f6b' }   // lo abre el dispositivo (web/screens/control): en la PC no hace nada
 };
 // Una acción con el nombre que le puso Dockit lo muestra en el idioma actual, aunque se haya agregado en otro.
 function nombreDe(e) { var a = e.type === 'accion' && ACCIONES[e.accion]; return a && TX.esAlguno(e.name, a.name) ? TX.t(a.name) : e.name; }
@@ -549,7 +550,7 @@ function create(o) {
     else if (a === 'suspender') start('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
       'Add-Type -AssemblyName System.Windows.Forms; [void][System.Windows.Forms.Application]::SetSuspendState([System.Windows.Forms.PowerState]::Suspend, $false, $false)'],
       { detached: true, stdio: 'ignore', windowsHide: true });
-    else return Promise.resolve({ status: 400, body: { error: 'bad_app' } });
+    else if (a !== 'control') return Promise.resolve({ status: 400, body: { error: 'bad_app' } });
     return Promise.resolve(hecho);
   }
   function abrirExe(e) {

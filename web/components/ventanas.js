@@ -1,5 +1,5 @@
 // Ventanas emergentes (GUIA-ESTILO.md §4 y §6): una por vez; al abrir otra se cierra la anterior.
-// El diálogo oscurece la pantalla hasta y = 690 (nunca la barra inferior) y se cierra tocando el oscurecido.
+// El diálogo oscurece la pantalla hasta y = 700 (nunca la barra inferior) y se cierra tocando el oscurecido.
 // La pestaña de volumen no oscurece: cuelga del botón que la abrió y se cierra tocando cualquier otro lugar.
 (function () {
   'use strict';
@@ -82,7 +82,7 @@
   // SK.dialogo({ titulo, cuerpo: Element | texto, ancho, acciones: [{ texto, tipo: 'tonal'|'contorno'|'peligro'|'texto', accion }],
   //              cab: Element extra junto al título, clase: clases extra (antes de centrar), alCerrar,
   //              subtitulo: línea bajo el título, arriba: y fija en px (si no, centrado) }) → { el, cerrar }.
-  // Queda centrado sobre el área de contenido (112–1258 × 21–675).
+  // Queda centrado sobre el área de contenido (72–1272 × 8–700).
   SK.dialogo = function (o) {
     var el = SK.el('div', 'dialogo' + (o && o.clase ? ' ' + o.clase : '')), cab = SK.el('div', 'dialogo-cab'), x, cuerpo, acc;
     o = o || {};
@@ -128,8 +128,8 @@
       return;
     }
     // Centro del área de contenido (sin las barras que se ven); en pantalla completa, de la pantalla.
-    el.style.left = Math.round((sinLado ? 640 : 685) - el.offsetWidth / 2) + 'px';
-    el.style.top = (el._arriba != null ? el._arriba : Math.max(21, Math.round((sinAbajo ? 400 : 348) - el.offsetHeight / 2))) + 'px';
+    el.style.left = Math.round((sinLado ? 640 : 672) - el.offsetWidth / 2) + 'px';
+    el.style.top = (el._arriba != null ? el._arriba : Math.max(8, Math.round((sinAbajo ? 400 : 354) - el.offsetHeight / 2))) + 'px';
   }
 
   SK.on('formato', function () { if (ACTUAL && ACTUAL.oscurecido && ACTUAL.el.classList.contains('dialogo')) centrar(ACTUAL.el); });

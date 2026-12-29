@@ -18,3 +18,6 @@
 }
 .sus-cancion svg { flex: none; color: var(--primary); }
 .sus-tema { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-ico); }
+/* El mate, apoyado en el borde de abajo. La canción se corta antes de llegar. */
+.sus-mate { display: none; position: absolute; right: 32px; bottom: 0; overflow: hidden; }
+.con-mate > .sus-mate { display: block; }

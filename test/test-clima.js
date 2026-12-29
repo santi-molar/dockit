@@ -6,10 +6,10 @@ var pass = 0, fail = 0;
 function t(n, c) { if (c) { pass++; console.log('  OK   ' + n); } else { fail++; console.log('  FALLA ' + n); } }
 function es(n, a, b) { t(n + (a === b ? '' : ' (dio "' + a + '", se esperaba "' + b + '")'), a === b); }
 
-// Diez horas desde la siguiente a `hora`: temperatura y código fijos, con cambios por hora del día; noche de 20 a 6.
+// Doce horas desde la siguiente a `hora`: temperatura y código fijos, con cambios por hora del día; noche de 20 a 6.
 function datos(o) {
   var hora = o.hora == null ? 14 : o.hora, horas = [], i, h, x;
-  for (i = 1; i <= 10; i++) {
+  for (i = 1; i <= 12; i++) {
     h = (hora + i) % 24; x = (o.en || {})[h] || {};
     horas.push({ h: h, t: x.t == null ? o.temp : x.t, c: x.c == null ? (o.luego == null ? o.codigo : o.luego) : x.c, d: h >= 7 && h < 20 ? 1 : 0 });
   }
@@ -44,14 +44,15 @@ es('7. sin cambios', C.frase(datos({ temp: 20, codigo: 3 })), 'Sin cambios por a
 
 console.log('Barras');
 var b = C.barras(datos({ temp: 29, codigo: 0, hora: 16, en: { 18: { t: 28 }, 20: { t: 24 }, 22: { t: 21 }, 0: { t: 20 }, 2: { t: 19 } } }));
-es('las del frame 21', b.map(function (x) { return x.hora + ' ' + x.alto; }).join(', '), 'Ahora 120, 18 h 114, 20 h 88, 22 h 69, 00 h 62, 02 h 56');
-es('una diferencia de 1° no se exagera', C.barras(datos({ temp: 20, codigo: 0, en: { 16: { t: 21 } } }))[1].alto, 72);
-es('bajo cero', C.barras(datos({ temp: -12, codigo: 71, en: { 16: { t: -4 } } })).map(function (x) { return x.alto; }).join(), '56,120,56,56,56,56');
-es('todo igual: 56', C.barras(datos({ temp: 5, codigo: 3 }))[0].alto, 56);
+es('las del frame 21', b.map(function (x) { return x.hora + ' ' + Math.round(x.alto * 120); }).join(', '), 'Ahora 120, 18 h 114, 20 h 88, 22 h 69, 00 h 62, 02 h 56, 04 h ' + Math.round(b[6].alto * 120));
+es('son 7, hasta 12 horas', b.length, 7);
+es('una diferencia de 1° no se exagera', C.barras(datos({ temp: 20, codigo: 0, en: { 16: { t: 21 } } }))[1].alto, 72 / 120);
+es('bajo cero', C.barras(datos({ temp: -12, codigo: 71, en: { 16: { t: -4 } } })).map(function (x) { return Math.round(x.alto * 120); }).join(), '56,120,56,56,56,56,56');
+es('todo igual: 56', C.barras(datos({ temp: 5, codigo: 3 }))[0].alto, 56 / 120);
 
 console.log('Vista');
 var v = C.vista(datos({ temp: -12, codigo: 71 }));
-t('temperatura, texto y detalle', v.temp === '-12°' && v.texto === 'Nieve' && v.detalle === 'Rosario · Máx 24° · Mín 12°');
+t('temperatura, texto y detalle', v.temp === '-12°' && v.texto === 'Nieve' && v.ciudad === 'Rosario' && v.extremos === 'Máx 24° · Mín 12°');
 t('datos de una versión anterior: null', C.vista({ ok: true, temp: 20, hourly: [] }) === null && C.vista(null) === null);
 t('con un solo día: null', C.vista(datos({ temp: 5, codigo: 0, hora: 22, dias: [{ max: 9, min: 1, c: 0 }] })) === null);
 
@@ -88,7 +89,7 @@ async function servidor() {
     t('Open-Meteo caído y sin datos: 503', r.s === 503);
     caido = false; r = await pedir(ruta);
     t('pide lo necesario con timezone=auto', /forecast_days=2/.test(url) && /timezone=auto/.test(url) && /is_day/.test(url));
-    t('las próximas 10 horas, desde la siguiente', r.d.hora === 16 && r.d.horas.length === 10 && r.d.horas[0].h === 17 && r.d.horas[7].h === 0 && r.d.horas[5].c === 61);
+    t('las próximas 12 horas, desde la siguiente', r.d.hora === 16 && r.d.horas.length === 12 && r.d.horas[0].h === 17 && r.d.horas[7].h === 0 && r.d.horas[5].c === 61);
     t('hoy y mañana', r.d.dias[0].max === 29 && r.d.dias[1].max === 27 && r.d.dias[1].c === 3);
     t('Suspensión y el celular siguen teniendo lo suyo', r.d.cond === 'clear' && r.d.desc && r.d.max === 29 && r.d.min === 15);
     donde = null; r = await pedir(ruta); t('sin ubicación elegida: 503 weather_not_configured', r.s === 503 && r.d.error === 'weather_not_configured');
@@ -99,13 +100,13 @@ async function servidor() {
       ['sin hourly', function (o) { delete o.hourly; }], ['sin código actual', function (o) { o.current.weather_code = null; }]], n;
     for (n = 0; n < romper.length; n++) {
       om = JSON.parse(bueno); romper[n][1](om); salto += 16 * 60000; r = await pedir(ruta);
-      t('respuesta incompleta (' + romper[n][0] + '): queda el último dato bueno', r.s === 200 && r.d.horas.length === 10 && r.d.dias[1].max === 27);
+      t('respuesta incompleta (' + romper[n][0] + '): queda el último dato bueno', r.s === 200 && r.d.horas.length === 12 && r.d.dias[1].max === 27);
     }
     om = JSON.parse(bueno); salto += 16 * 60000; await pedir(ruta);
     i = pedidos; salto += 14 * 60000; await pedir(ruta);
     t('a los 14 min sale de la caché', pedidos === i);
     salto += 2 * 60000; caido = true; r = await pedir(ruta);
-    t('a los 16 min vuelve a pedir y, si falla, queda el último dato bueno', pedidos === i + 1 && r.s === 200 && r.d.horas.length === 10);
+    t('a los 16 min vuelve a pedir y, si falla, queda el último dato bueno', pedidos === i + 1 && r.s === 200 && r.d.horas.length === 12);
   } finally { global.fetch = real; Date.now = ahoraReal; fs.rmSync(dir, { recursive: true, force: true }); }
 }
 servidor().then(function () { console.log('\n' + pass + ' pasaron, ' + fail + ' fallaron'); process.exit(fail ? 1 : 0); }, function (e) { console.error(e); process.exit(1); });

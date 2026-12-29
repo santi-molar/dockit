@@ -1,5 +1,5 @@
 // Mezclador (frames 07 y 08): diálogo con Master y una barra por app con audio, silenciar y salida de audio.
-// Sondeo cada 2 s (5 s con Modo juego) que se frena con el dedo sobre una barra,
+// Sondeo cada 2 s que se frena con el dedo sobre una barra,
 // envío del volumen con un solo pedido en vuelo y como mucho uno cada 100 ms (el final sale enseguida), y 1,5 s
 // sin pisar con datos del sondeo una barra recién movida. Las favoritas (se eligen en la PC) se muestran siempre.
 // El ancho depende de la cantidad de canales: 140 px por canal; con más de 7, la fila se desplaza de costado.
@@ -110,7 +110,7 @@
       M.ultimo = s === 200 ? d : null;
       pintar(s, d);
       clearTimeout(M.t);
-      M.t = setTimeout(sondear, E.juego ? 5000 : 2000);
+      M.t = setTimeout(sondear, 2000);
     });
   }
 

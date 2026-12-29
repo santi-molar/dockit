@@ -11,13 +11,12 @@
   --dialog: #222127;             /* diálogo grande (guía §4) */
   --surface-elegida: #24382f;    /* frame 09: categoría elegida en Ajustes */
   --fila-sonando: #1a3329;       /* frame 15: canción que suena en una lista */
-  --letra-1: #7a7886;            /* frame 11: líneas a una o dos de la actual */
-  --letra-2: #5d5b66;            /* frame 11: líneas más lejanas */
+  --letra-1: #7a7886;            /* las líneas más lejanas de Letra */
   --track: #34333c;              /* pista vacía de deslizadores */
   --track-2: #3a3942;            /* pista sobre --surface-3 (pestaña de volumen, barra de Letra) */
-  --anillo-libre: #2f2e37;       /* frame 01: parte libre de los anillos CPU/GPU/RAM */
+  --anillo-libre: #2f2e37;       /* parte libre del anillo del pomodoro */
   --silenciado: #4a4955;         /* relleno de un deslizador silenciado (guía §4) */
-  --scrim: rgba(0, 0, 0, .55);   /* oscurecido de los diálogos, hasta y = 690 */
+  --scrim: rgba(0, 0, 0, .55);   /* oscurecido de los diálogos, hasta y = 700 */
 
   /* Bordes */
   --outline: #47464f;
@@ -44,7 +43,7 @@
   /* Estados */
   --danger: #ffb4ab;
   --danger-container: #4a2321;
-  --danger-container-2: #3a2220; /* frame 01: botón de apagar en la tarjeta Conectado */
+  --apagar: #c9372c;             /* el casillero de la PC mientras se lo mantiene presionado */
   --warning: #ffd166;
   --warning-container: #45351a;
   --success: #b8e07a;            /* más amarillo que el acento, para no confundirlos */
@@ -73,9 +72,6 @@
   --clima-luna: #0f4a37;   --on-clima-luna: #c4f2df;                                --clima-luna-barra: #0d3a2c;
   --clima-lluvia: #a8c7fa; --on-clima-lluvia: #0b2a52;                              --clima-lluvia-barra: #22344f;
   --clima-nube: #cfcdd8;   --on-clima-nube: #2b2a31;   --clima-nube-forma: #ffffff; --clima-nube-barra: #34333c;
-  /* La tarjeta del celular */
-  --clima: #20375a;
-  --clima-text: #b7c8e6;
 
   /* Forma */
   --r-tarjeta: 32px;

@@ -252,13 +252,7 @@ function crear(ctx) {
     }, mfy.rutas),
     prefijos: [['/api/s/', proxy]],
     calentar: calentar,
-    alIniciar: alIniciar,
-    // Para otros módulos (Modo juego).
-    servicio: {
-      sp: sp, spGet: spGet,
-      conectado: function () { return !!leerT(); },
-      bloqueado: function () { return Date.now() < BLK; }
-    }
+    alIniciar: alIniciar
   };
 }
 

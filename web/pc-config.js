@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var SK = window.SK, $ = SK.$;
-  var C = null, SP = null, cuenta = '', I = null, tAvance = 0, firma = '', tBuscar = 0, busqueda = 0, resultados = null, mirandoLogin = 0, falla = '', descartar = {}, DC = null, mirandoDc = 0, tDiscord = 0, MF = null, mirandoMf = 0;
+  var C = null, SP = null, cuenta = '', I = null, tAvance = 0, firma = '', tBuscar = 0, busqueda = 0, resultados = null, mirandoLogin = 0, falla = '', descartar = {}, DC = null, mirandoDc = 0, tDiscord = 0, MF = null, mirandoMf = 0, CL = null;
   var M = { favs: null, suenan: [] };   // favoritas del mezclador y apps con audio ahora
   // Las de audio, juntas y primero.
   var INTEGRACIONES = [
@@ -34,6 +34,7 @@
     // Sin el estado de Spotify igual se pinta el resto: Spotify muestra que no se pudo leer.
     SK.lx('GET', '/api/auth/status', null, function (s, d) { SP = s === 200 && d ? d : { error: motivo(s, d, SK.t('No se pudo leer el estado de Spotify')) }; pintar(); });
     SK.lx('GET', '/api/mfy/estado', null, function (s, d) { if (s === 200 && d) { MF = d; pintar(); } });
+    SK.lx('GET', '/api/claude/estado', null, function (s, d) { if (s === 200 && d) { CL = d; pintar(); } });
     SK.lx('GET', '/api/instalacion', null, instalacion);
     leerDiscord();
     leerMezclador();
@@ -74,14 +75,13 @@
   function pedir(ruta, cuerpo, otro) {
     SK.lx('POST', '/api/instalacion/' + ruta, cuerpo, function (s, d) { if (s !== 200) SK.pc.avisar(motivo(s, d, otro)); instalacion(s, d); });
   }
-  // listo(): si se guardó; fin(): siempre, antes.
+  // listo(): si se guardó y ya se pintó; fin(estado): siempre, antes de pintar.
   function guardar(cambio, listo, fin) {
-    if (cambio.interfaz && cambio.interfaz.pomodoro) descartar['pom-foco'] = descartar['pom-corto'] = descartar['pom-rondas'] = true;   // los campos toman lo guardado
     SK.lx('POST', '/api/config', cambio, function (s, d) {
-      if (fin) fin();
       var err = { bad_client_id: SK.t('Ese Client ID no es válido: son 32 caracteres, números y letras de la a a la f'), bad_market: SK.t('El país va con 2 letras, como AR o ES'), bad_location: SK.t('Esa ubicación no es válida'),
         bad_discord_id: SK.t('Ese Client ID de Discord no es válido: son 17 a 20 números'), bad_discord_secret: SK.t('Ese Client Secret de Discord no es válido') };
-      if (s === 200 && d) { C = d; firma = ''; pintar(true); if (listo) listo(); leer(); return; }
+      if (s === 200 && d) { C = d; if (fin) fin(s); firma = ''; pintar(true); if (listo) listo(); leer(); return; }
+      if (fin) fin(s);
       SK.pc.avisar(d && err[d.error] ? err[d.error] : motivo(s, d, SK.t('No se pudo guardar el cambio')));
     });
   }
@@ -96,10 +96,11 @@
     if (!C || !SP) return;
     f = SP.connected + '|' + SP.user;
     if (f !== cuenta) { cuenta = f; SK.olvidarPlaylists(); }   // otra cuenta, otras playlists
-    f = JSON.stringify([C, SP, MF, I, M, resultados, abierta, guia, DC && [DC.state, DC.detail, DC.user]], function (k, v) { return k === 'avance' ? undefined : v; });
+    f = JSON.stringify([C, SP, MF, CL, I, M, resultados, abierta, guia, DC && [DC.state, DC.detail, DC.user]], function (k, v) { return k === 'avance' ? undefined : v; });
     if (f === firma) return;
     if (!forzar && activo && activo.tagName === 'INPUT' && p.contains(activo)) return;
     firma = f;
+    SK.personalizacion(C, guardar);
     if (activo && p.contains(activo)) {
       foco = activo.getAttribute('data-clave');
       [].forEach.call(p.children, function (b, n) { if (b.contains(activo)) bloque = n; });
@@ -107,9 +108,6 @@
     [].forEach.call(p.querySelectorAll('input[data-clave]'), function (i) { if (!descartar[i.getAttribute('data-clave')]) valores[i.getAttribute('data-clave')] = i.value; });
     descartar = {};
     p.textContent = '';
-    f = p.appendChild(SK.texto('p', 'nota cfg-intro', SK.t('Es la misma para todos los dispositivos y cambia al instante.')));
-    f.setAttribute('data-s', 'personalizacion');
-    SK.personalizacion(C, bloqueDe('personalizacion'), bloqueDe('personalizacion'), opciones, guardar, llave);
     cuentas(bloqueDe('conexiones'));
     integraciones(bloqueDe('conexiones'));
     idioma(bloqueDe('general'));
@@ -263,6 +261,7 @@
     b.appendChild(SK.texto('p', 'nota', SK.t('Son opcionales: suman controles en tus dispositivos.')));
     spotify(b.appendChild(SK.el('div', 'tarjeta')));
     discord(b.appendChild(SK.el('div', 'tarjeta')));
+    if (CL && CL.hay) claude(b.appendChild(SK.el('div', 'tarjeta')));
   }
   function repintar() { firma = ''; pintar(true); }
   // Una fila de una tarjeta: el texto a la izquierda y sus botones a la derecha. tipo: 'bien' u 'ojo', un estado con su punto.
@@ -451,6 +450,52 @@
         guardar({ discord: null }, function () { abierta = guia = ''; repintar(); SK.pc.avisar(SK.t('Discord se quitó')); });
       });
     })), 'quitar-dc');
+  }
+  // Claude Code (server/modules/claude): lo que se lee y lo que se puede responder desde los dispositivos. Permisos, Avisos y Pedirle que
+  // siga agregan a Dockit en su settings.json: se pregunta al prender el primero, y al apagar el último se saca.
+  function claude(t) {
+    var o = CL.opciones, f = cabeza(t, 'claude', 'Claude Code', CL.chats === 1 ? SK.t('En esta PC · 1 chat abierto') : SK.t('En esta PC · {0} chats abiertos', CL.chats)), g;
+    f.querySelector('.tj-logo').innerHTML = '<svg width="32" height="24" viewBox="0 2.5 24 18" shape-rendering="crispEdges"><path fill="#d97757" d="M3 4.5h18v12H3zM0 10.5h3v3H0zM21 10.5h3v3h-3zM4.5 16h1.5v3.5H4.5zM7.5 16H9v3.5H7.5zM15 16h1.5v3.5H15zM18 16h1.5v3.5H18z"/><path fill="#1a1816" d="M6 7.5h1.5v3H6zM16.5 7.5H18v3h-1.5z"/></svg>';
+    function opcion(k, nombre, desc, engancha) {
+      var x = fila(t, nombre, desc), p = x.querySelector('p');
+      p.id = 'cfg-desc-claude-' + k;
+      llave(x, 'claude-' + k, nombre, o[k], false, function () {
+        var c = {};
+        c[k] = !o[k];
+        if (engancha && !o[k] && !o.permisos && !o.avisos && !o.seguir) return agregar(function () { cambiarClaude(c); });
+        cambiarClaude(c);
+      }).setAttribute('aria-describedby', p.id);
+      return x;
+    }
+    fila(t, SK.t('Estado de los chats'), SK.t('Siempre, con el widget puesto. No lee las conversaciones.'));
+    opcion('detalle', SK.t('Detalle y uso'), SK.t('Lee en esta PC las conversaciones de Claude Code: tareas, contexto, lo último que dijo y tokens. Solo sale hacia tus dispositivos.'));
+    // Se pregunta antes: abre el programa de Claude Code. Va en el widget de Uso, que necesita el detalle.
+    f = fila(t, SK.t('Lo que te queda del plan'), SK.t('Muestra en el widget de Uso cuánto queda del ciclo de 5 horas y de la semana. Con los planes Pro, Max y Ultra.') + (o.detalle ? '' : ' ' + SK.t('Necesita «Detalle y uso».')));
+    f.querySelector('p').id = 'cfg-desc-claude-plan';
+    llave(f, 'claude-plan', SK.t('Lo que te queda del plan'), o.plan && o.detalle, !o.detalle, function () {
+      if (o.plan) return cambiarClaude({ plan: false });
+      SK.pc.confirmar(SK.t('Mostrar lo que te queda del plan'), SK.t('Dockit se lo va a preguntar a Claude Code en esta PC, cada 5 minutos y solo con el widget de Uso a la vista. No manda mensajes ni gasta tu plan. Guarda nada más que los porcentajes y la hora en que se renuevan.'), SK.t('Mostrar'), function () { cambiarClaude({ plan: true }); }, true);
+    }).setAttribute('aria-describedby', 'cfg-desc-claude-plan');
+    opcion('permisos', SK.t('Permisos desde el dispositivo'), SK.t('Permitir o rechazar lo que pide Claude. Por WiFi, solo en los dispositivos que elijas en Dispositivos.'), true);
+    opcion('avisos', SK.t('Avisos'), SK.t('Cuando pide permiso, termina o falla, en cualquier pantalla.'), true);
+    opcion('seguir', SK.t('Pedirle que siga'), SK.t('Al terminar, Claude espera unos segundos por si elegís una de estas instrucciones en el dispositivo: seguí con lo que falta, corré las pruebas o hacé el commit.'), true);
+    if (!o.seguir) return;
+    g = fila(t, SK.t('Cuánto espera'), SK.t('Solo con el widget a la vista. Mientras tanto, en la PC figura como trabajando.')).appendChild(SK.el('div', 'chips'));
+    [15, 30, 60].forEach(function (n) {
+      var c = clave(g.appendChild(boton('chip', SK.t('{0} s', n), function () { if (n !== o.espera) cambiarClaude({ espera: n }); })), 'espera-' + n);
+      c.setAttribute('aria-pressed', n === o.espera ? 'true' : 'false');
+    });
+  }
+  function agregar(si) {
+    var x = SK.el('div', 'tj-cambio');
+    ['settings.json', '+ "hooks": {'].concat(CL.eventos.map(function (e, n) { return '+   "' + e + '": [ Dockit ]' + (n < CL.eventos.length - 1 ? ',' : ''); }), '+ }').forEach(function (l, n) { x.appendChild(SK.texto('div', n ? 'mas' : '', l)); });
+    SK.pc.confirmar(SK.t('Agregar Dockit a Claude Code'), SK.t('Dockit va a sumar sus avisos a la configuración de Claude Code. Lo que ya tengas ahí queda igual, y al apagar esta opción se sacan.'), SK.t('Agregar'), si, true, null, x);
+  }
+  function cambiarClaude(c) {
+    SK.lx('POST', '/api/claude/opciones', c, function (s, d) {
+      if (s === 200 && d) { CL = d; if (C) { C = JSON.parse(JSON.stringify(C)); C.claude = d.opciones; } } else SK.pc.avisar(motivo(s, d, SK.t('No se pudo guardar el cambio')));
+      repintar();
+    });
   }
   // Discord muestra su aviso en la PC; se mira cada segundo hasta que se resuelva (como mucho, 2 minutos).
   function autorizarDc() {

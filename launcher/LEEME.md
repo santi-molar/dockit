@@ -42,7 +42,7 @@ En esa misma página se quita un dispositivo y se le permite leer las notificaci
   - Al revés, la app le avisa a la página cuánto tapa el teclado: `SK.teclado(0..1)`.
   - `esInicio()` / `usarInicio(si)`: pantalla de inicio de Android. Cuando cambia, la página recibe el evento `pantalla-inicio`.
   - `vinculado()` / `vincular()`: si está vinculado por WiFi, y abrir la pantalla para hacerlo.
-  - `apps()` / `abrir(paquete)`: las apps del equipo. Se abren manteniendo presionado el reloj (`web/components/tablet.js`).
+  - `apps()` / `abrir(paquete)`: las apps del equipo. Con Dockit como pantalla de inicio, se abren desde la barra lateral o manteniendo presionado el reloj (`web/components/tablet.js`).
 - Los permisos son los de red y el de mantener despierto el WiFi mientras se ve Dockit por WiFi (en uso, gasta más batería). Android los da solos, sin preguntar.
 - Las direcciones que no son de Dockit se abren afuera, con el navegador.
 

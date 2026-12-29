@@ -1,5 +1,5 @@
 // Barras ocultas de Inicio (docs/PLAN-0.5.0.md): se eligen en la PC (config.interfaz.ocultar) y los widgets ocupan su lugar
-// (nucleo/lugares.js; en el celular, celular.css). En el borde queda una rayita: al tocarla aparecen un rato, sobre los widgets oscurecidos, y se van a
+// (nucleo/cuadricula.js). En el borde queda una rayita: al tocarla aparecen un rato, sobre los widgets oscurecidos, y se van a
 // los 8 s sin tocarlas, al tocar afuera o al abrir algo. Son las mismas barras de siempre; dónde van lo dice estructura.css:
 // oculta-lateral y oculta-musica en #app (solo en Inicio) y asoma mientras se ven.
 (function () {

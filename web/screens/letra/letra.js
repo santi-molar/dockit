@@ -4,14 +4,16 @@
 //   abrir ya está; búsqueda binaria de la línea actual con 300 ms de adelanto;
 // - aleatorio, repetir (apagado → lista → una canción), Me gusta de la canción (/me/library), buscar tocando o
 //   arrastrando la barra (seek), dispositivos y la cola.
-// La línea actual queda en la tercera fila; la lista se mueve con transform solo cuando cambia la línea (sin animación
+// Con «Verso en color»: la línea que suena, Reproducir, la barra y Me gusta llevan el color de la tapa (nucleo/color-tapa.js);
+// si no hay tapa o no tiene color, el del tema.
+// La línea actual queda en la segunda fila; la lista se mueve con transform solo cuando cambia la línea (sin animación
 // en reposo). La barra avanza una vez por segundo con el evento 'avance' (nunca requestAnimationFrame continuo).
 // El tamaño de la letra se elige en la PC (nucleo/preferencias.js).
 (function () {
   'use strict';
   var SK = window.SK, E = SK.estado, R = SK.rep;
   var L = { el: {}, ly: { id: null, hecho: 0, s: null, t: null, hay: 0, inst: 0, n: 0, err: 0 }, i: -2, gusta: {}, arrastre: 0 };
-  var e = encodeURIComponent, ANTES = SK.movil ? 1 : 2;
+  var e = encodeURIComponent, ANTES = 1;
 
   function boton(clase, ico, tam, etiqueta, fn) {
     var b = SK.el('button', 'btn ' + clase, SK.icono(ico, tam));
@@ -23,7 +25,8 @@
   function plano(ico, tam, etiqueta, fn, clase) { return boton('lt-ctl' + (clase ? ' ' + clase : ''), ico, tam, etiqueta, fn); }
 
   function crear(raiz) {
-    var el = L.el, arr, ctl, izq, dch, der, cab, pie, pista;
+    var el = L.el, arr, ctl, izq, dch, der, cab, txt, pie, pista;
+    el.raiz = raiz;
     arr = raiz.appendChild(SK.el('div', 'lt-arriba'));
     arr.appendChild(redondo('abajo', 26, SK.t('Cerrar letra'), SK.volver));
     arr.appendChild(SK.el('div', 'lt-hueco'));
@@ -46,19 +49,20 @@
     el.rep = dch.appendChild(plano('repetir', 26, SK.t('Repetir'), repetir, 'lt-chico'));
 
     der = raiz.appendChild(SK.el('div', 'lt-der'));
-    // Título con Me gusta a la derecha, alineado con su primera línea.
+    // Título y artista, con Me gusta a la derecha.
     cab = der.appendChild(SK.el('div', 'lt-cab'));
-    el.titulo = cab.appendChild(SK.el('div', 'lt-titulo'));
+    txt = cab.appendChild(SK.el('div', 'lt-cab-tx'));
+    el.titulo = txt.appendChild(SK.el('div', 'lt-titulo'));
+    el.artista = txt.appendChild(SK.el('div', 'lt-artista'));
     el.gusta = cab.appendChild(SK.el('button', 'btn lt-gusta'));
     el.gusta.addEventListener('click', alternarGusta);
-    el.artista = der.appendChild(SK.el('div', 'lt-artista'));
     el.ventana = der.appendChild(SK.el('div', 'lt-ventana'));
     el.lineas = el.ventana.appendChild(SK.el('div', 'lt-lineas'));
 
     pie = raiz.appendChild(SK.el('div', 'lt-pie'));
     el.ya = pie.appendChild(SK.el('div', 'lt-t'));
     pista = el.pista = pie.appendChild(SK.el('div', 'lt-pista'));
-    if (!SK.movil) pista.appendChild((L.onda = SK.onda({ ancho: 328, etiqueta: SK.t('Progreso') })).el);
+    if (!SK.movil) pista.appendChild((L.onda = SK.onda({ ancho: 344, etiqueta: SK.t('Progreso') })).el);
     el.dura = pie.appendChild(SK.el('div', 'lt-t lt-t-der'));
     buscarEnBarra(pista);
     tamLetra();
@@ -98,17 +102,12 @@
     if (!el.titulo) return;
     if (el.tid !== clave(it)) {
       el.tid = clave(it);
-      el.tapa.textContent = '';
-      if (it && SK.imagen(it, 640)) {
-        var im = el.tapa.appendChild(SK.el('img'));
-        im.alt = '';
-        im.addEventListener('error', function () { if (im.parentNode) el.tapa.removeChild(im); });
-        im.src = SK.imagen(it, 640);
-      } else if (!it) el.tapa.appendChild(SK.el('span', 'lt-tapa-nada', SK.icono('musica', 96)));
+      el.src = null;
       gustaDe(it);
       L.i = -2;
       letra();
     }
+    portada(it);
     // Sin canción: el motivo (como la barra inferior)
     texto(el.titulo, it ? it.name : R.vacio()[0]);
     texto(el.artista, it ? SK.artistas(it) || it.app || '' : R.vacio()[1]);
@@ -124,6 +123,29 @@
     el.rep.classList.toggle('uno', rs === 'track');
     el.rep.setAttribute('aria-label', rs === 'track' ? SK.t('Repetir: una canción') : rs === 'context' ? SK.t('Repetir: activado') : SK.t('Repetir: apagado'));
     progreso(R.pos());
+  }
+  // La portada y su color. En modo básico, Windows suele dar la tapa un momento después del título: se rehace si cambia.
+  function portada(it) {
+    var el = L.el, src = it ? SK.imagen(it, 640) : '', im;
+    if (el.src === src) return;
+    el.src = src;
+    el.tapa.textContent = '';
+    if (src) {
+      im = el.tapa.appendChild(SK.el('img'));
+      im.alt = '';
+      im.addEventListener('error', function () { if (im.parentNode) el.tapa.removeChild(im); });
+      im.src = src;
+    } else if (!it) el.tapa.appendChild(SK.el('span', 'lt-tapa-nada', SK.icono('musica', 96)));
+    colorear(it);
+  }
+  // El color de la tapa, una vez por canción. Mientras se calcula queda el anterior.
+  function colorear(it) {
+    var src = L.el.src, fondo = getComputedStyle(SK.raiz()).getPropertyValue('--bg-letra').trim();
+    SK.colorTapa(it ? SK.imagen(it, 64) : '', fondo, function (c) {
+      if (L.el.src !== src) return;   // ya suena otra
+      var s = L.el.raiz.style;
+      if (c) { s.setProperty('--tapa', c.color); s.setProperty('--on-tapa', c.encima); } else { s.removeProperty('--tapa'); s.removeProperty('--on-tapa'); }
+    });
   }
   function texto(n, t) { if (n.textContent !== t) n.textContent = t; }
   // Clave de la canción: el id, o el uri en los archivos locales (sin id).
@@ -337,7 +359,7 @@
     return r;
   }
   var CLASES = { '-2': 'l-p2', '-1': 'l-p1', '0': 'l-0', '1': 'l-n1', '2': 'l-n2' };
-  // Marca la línea actual y sus vecinas (frame 11) y mueve la lista para dejarla en la tercera fila.
+  // Marca la línea actual y sus vecinas y mueve la lista para dejarla en la segunda fila.
   function linea(p) {
     var ly = L.ly, k, i, hijos, j, ty, primera, ln = L.el.lineas;
     if (!ly.s || !ly.hecho || !R.d || !R.d.item || ly.id !== clave(R.d.item)) return;
@@ -349,11 +371,10 @@
     L.i = i;
     Array.prototype.forEach.call(L.el.lineas.querySelectorAll('.l-p2, .l-p1, .l-0, .l-n1, .l-n2'), function (x) { x.className = 'ln'; });
     for (k = -2; k <= 2; k++) { j = i + k; if (hijos[j]) hijos[j].className = 'ln ' + CLASES[k]; }
-    // Tercera fila: dos líneas antes de la actual (con su separación); al principio, la primera arriba. En el
-    // celular, segunda fila.
+    // Segunda fila: una línea antes de la actual (con su separación); al principio, la primera arriba.
     ty = i < ANTES ? 0 : hijos[i - ANTES].offsetTop - hijos[0].offsetTop;
-    // Celular: si la anterior y la actual no entran juntas, se va la anterior (la que suena se ve entera).
-    if (SK.movil && i > 0) {
+    // Si la anterior y la actual no entran juntas, se va la anterior (la que suena se ve entera).
+    if (i > 0) {
       j = hijos[i].offsetTop - hijos[0].offsetTop;
       ty = Math.max(ty, Math.min(j, j + hijos[i].offsetHeight - L.el.ventana.clientHeight));
     }

@@ -266,6 +266,10 @@ begin
   DelTree(C + 'tokens.json*', False, True, False);
   DelTree(C + 'mfy*.json*', False, True, False);
   DelTree(C + 'wifi*.json*', False, True, False);
+  DelTree(C + 'notas', True, True, True);
+  DelTree(C + 'notas.json*', False, True, False);
+  DelTree(C + 'claude-*.json*', False, True, False);
+  DelTree(C + 'pantallas.json*', False, True, False);
   DelTree(C + 'dockit.log*', False, True, False);
   DelTree(C + 'aviso-*', False, True, False);
   RemoveDir(C);
@@ -275,6 +279,8 @@ procedure CurUninstallStepChanged(Paso: TUninstallStep);
 var E, V: String; R: Integer;
 begin
   if Paso = usUninstall then begin
+    { Saca de Claude Code lo que haya agregado Dockit (server/modules/claude/sacar.js). Si falla, Claude sigue como siempre. }
+    Exec(ExpandConstant('{app}\node\node.exe'), '"' + ExpandConstant('{app}\server\modules\claude\sacar.js') + '"', ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, R);
     if RegQueryStringValue(HKCU, '{#ClaveInicio}', '{#Nombre}', V) and (Pos(Lowercase(ExpandConstant('{app}\')), Lowercase(V)) > 0) then RegDeleteValue(HKCU, '{#ClaveInicio}', '{#Nombre}');
     if DesinstaladorSensores(E) and (SuppressibleMsgBox(ExpandConstant('{cm:QuitarSensores}'), mbConfirmation, MB_YESNO, IDNO) = IDYES) then
       ShellExec('runas', E, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_SHOW, ewWaitUntilTerminated, R);

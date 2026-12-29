@@ -1,6 +1,6 @@
 'use strict';
 // Notas (almacen.js). Por WiFi solo se leen y se tildan tareas (wifi/permisos.js).
-var TX = require('../../idioma'), H = require('../../http'), A = require('./almacen'), config = require('../../config'), L = require('../../../web/nucleo/lugares');
+var TX = require('../../idioma'), H = require('../../http'), A = require('./almacen'), config = require('../../config'), Q = require('../../../web/nucleo/cuadricula');
 
 function crear(ctx) {
   var atajo = require('./atajo').crear();
@@ -32,7 +32,7 @@ function crear(ctx) {
   async function rapida(req, res) {
     var b = await H.leerJson(req, 8192), error = b && typeof b === 'object' ? A.rapida(b) : 'bad_note';
     if (error) return fin(res, error);
-    H.json(res, 200, { ok: true, tablet: !!L.donde(config.get().interfaz.lugares || L.original(), 'notas') });
+    H.json(res, 200, { ok: true, tablet: !!Q.donde(Q.de(config.get().interfaz), 'notas') });
   }
   return { alIniciar: atajo.iniciar, rutas: {
     'POST /api/notas/rapida': rapida,

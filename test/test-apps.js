@@ -271,6 +271,9 @@ async function main() {
   t('captura: Shift+Win+S', r.status === 200 && ps4.pop() === '16,91,83');
   r = await D.launch({ type: 'accion', accion: 'bloquear' });
   t('bloquear: LockWorkStation (no se puede simular Win+L)', r.status === 200 && sp4.pop() === 'rundll32.exe user32.dll,LockWorkStation');
+  var antes4 = sp4.length + ps4.length;
+  r = await D.launch({ type: 'accion', accion: 'control' });
+  t('Control remoto: lo abre el dispositivo, en la PC no corre nada', r.status === 200 && sp4.length + ps4.length === antes4 && (await D.launch({ type: 'accion', accion: 'nada' })).status === 400);
   await D.tienda();
   var in4 = D.installed().map(function (x) { return x.name + (x.added ? '*' : ''); }).join();
   t('instaladas: suma el Escritorio (sin subcarpetas) y las de Store sin repetir nombres ni ids raros', in4 === 'Árbol de Ñandú,Calculadora*,OBS Studio,Portable');

@@ -1,0 +1,194 @@
+/* Los widgets de Claude (screens/inicio/claude.js y claude-uso.js), sus ventanas y sus avisos: una terminal. Sus colores no siguen el tema. */
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 500; font-display: swap; src: url(../assets/fuentes/jetbrains-mono-400.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url(../assets/fuentes/jetbrains-mono-700.woff2) format("woff2"); }
+.ter { --t-0: #0f0e0d; --t-1: #1a1816; --t-2: #2b2723; --t-3: #443d37; --t-luz: #f3eee6; --t-gris: #a39b90; --t-naranja: #d97757; --t-verde: #8ecf9b; --t-amarillo: #ffd166; --claude: #d97757; --claude-ojo: #1a1816;
+  display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; border-radius: var(--r-tarjeta); background: var(--t-1); color: var(--t-luz); font: 500 15px/22px "JetBrains Mono", Consolas, monospace; font-variant-ligatures: none; text-align: left; }
+.ter * { box-sizing: border-box; }
+.ter .btn { border-radius: 0; color: inherit; font: inherit; text-align: left; }
+.ter .btn:disabled { opacity: .5; }
+.t-e { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.t-ro { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.t-cu { flex: 1; min-width: 0; }
+.t-cl { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.t-d { color: var(--t-gris); }
+.t-n { font-weight: 700; }
+.t-or { color: var(--t-naranja); }
+.t-ve { color: var(--t-verde); }
+.t-am { color: var(--t-amarillo); }
+.t-tit { flex: none; margin-bottom: 6px; }
+.t-abajo { margin-top: auto; }
+.t-fig { display: block; flex: none; }
+
+/* La franja, el cuerpo y las pestañas. */
+.ter .t-hd { flex: none; display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; padding: 0 22px; background: var(--t-2); font-weight: 700; }
+.t-hd small { max-width: 60%; font-size: 14px; font-weight: 500; }
+.ter .t-hd.espera { background: var(--t-amarillo); color: #2e2200; }
+.ter .t-hd.trabaja { background: var(--t-naranja); color: #210d05; }
+.ter .t-hd.listo { background: var(--t-verde); color: #08260f; }
+.ter .t-hd.reposo { color: var(--t-gris); }
+.t-bd { flex: 1; min-height: 0; display: flex; gap: 18px; padding: 14px 20px; }
+.wg-claude.medio .t-bd { padding: 12px 16px; }
+.ter .t-lado { flex: none; display: flex; align-items: center; justify-content: center; width: 132px; }
+.ter .t-solo { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; min-height: 0; padding: 4px 12px; }
+.t-solo > .t-e { max-width: 100%; }
+.t-tm { flex: none; display: flex; height: 44px; background: var(--t-0); }
+.ter .t-tm .btn { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 8px; color: var(--t-gris); font-size: 14px; }
+.ter .t-tm .btn[aria-pressed="true"] { background: var(--t-2); color: var(--t-luz); font-weight: 700; }
+.t-sq { flex: none; width: 9px; height: 9px; background: #6d665d; }
+.t-sq.espera { background: var(--t-amarillo); }
+.t-sq.trabaja { background: var(--t-naranja); }
+.t-sq.listo { background: var(--t-verde); }
+
+/* Un pedido: el comando entero o el cambio, y los botones. */
+.t-co { flex: 0 1 auto; min-height: 38px; margin-bottom: 8px; padding: 9px 0; overflow: hidden auto; border-left: 4px solid #3d3833; background: var(--t-0); font-size: 14px; line-height: 20px; }
+.t-co div { min-height: 20px; padding: 0 12px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.t-co .t-mas { background: #16301c; color: #a9e5b4; }
+.t-co .t-men { background: #3a1b16; color: #f5a99b; }
+.t-co + .t-ro { flex: none; margin-top: auto; }
+.ter .t-bt { flex: 1; display: flex; align-items: center; justify-content: center; height: 52px; padding: 0 10px; border-radius: 8px; background: var(--t-2); font-weight: 700; white-space: nowrap; }
+.ter .t-bt.si { background: var(--t-naranja); color: #210d05; }
+.t-pds { display: flex; flex-direction: column; gap: 7px; margin-top: auto; }
+.ter .t-pd { flex: none; display: flex; align-items: center; gap: 10px; width: 100%; height: 46px; padding: 0 14px; border-radius: 8px; background: var(--t-2); }
+
+/* Los pasos, como en Claude Code. */
+.t-lg { flex: none; display: flex; gap: 10px; min-width: 0; line-height: 24px; }
+.t-lg > b { flex: none; width: 10px; }
+.t-lg > i { flex: none; min-width: 48px; max-width: 130px; overflow: hidden; font-style: normal; font-weight: 700; text-overflow: ellipsis; }
+.t-lg > span { overflow-wrap: anywhere; }
+.t-lg.tx > span { white-space: pre-wrap; }
+.t-lg.run > b, .t-lg.tx > b { color: var(--t-naranja); }
+.t-lg.ok > b { color: var(--t-verde); }
+.t-lg.no > b { color: #f5a99b; }
+.t-lg.ok { color: #cfc8bd; }
+.t-lg.u { padding: 4px 10px; background: var(--t-2); }
+.t-lg.u > b { color: var(--t-gris); }
+
+/* Cuadraditos: proyectos, contexto, barras y un año de uso. */
+.t-sg { display: flex; gap: 3px; height: 14px; }
+.t-sg i { flex: 1; background: #2f2a26; }
+.t-cx { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; }
+.t-cx i { height: 10px; background: #2f2a26; }
+.t-sg .x, .t-cx .x { background: var(--t-naranja); }
+.t-cifras svg { display: block; fill: var(--t-naranja); }
+.t-barras { flex: 1; display: flex; align-items: flex-end; gap: 6px; min-width: 0; min-height: 0; }
+.t-barras > div { flex: 1; min-width: 0; color: var(--t-gris); font-size: 13px; line-height: 18px; text-align: center; }
+.t-barras span { display: block; white-space: nowrap; }
+.t-barras div + span { margin-top: 5px; }
+.t-barras i { display: block; height: var(--c, 10px); margin-top: 3px; background: #24201d; }
+.t-barras .x { background: #8a4a35; }
+.t-barras .t-ya { color: var(--t-luz); font-weight: 700; }
+.t-barras .t-ya .x { background: var(--t-naranja); }
+.t-calor { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); grid-auto-columns: 12px; gap: 3px; }
+.t-calor i { background: #24201d; }
+.t-calor .n1 { background: #4a2b20; }
+.t-calor .n2 { background: #8a4a35; }
+.t-calor .n3 { background: var(--t-naranja); }
+.t-calor .n4 { background: #f4b89f; }
+
+/* Uso, en Inicio. */
+.ter .t-uso { flex: 1; min-height: 0; display: flex; align-items: stretch; justify-content: flex-start; gap: 12px; width: 100%; }
+.t-uso .t-cl { gap: 12px; }
+.t-total { flex: none; }
+.t-total .t-d { margin-bottom: 8px; }
+.ter .t-uso.a { gap: 32px; padding: 20px 24px; }
+.ter .t-uso.m, .ter .t-uso.g { flex-direction: column; padding: 20px 22px; }
+.ter .t-uso.f { align-items: center; gap: 36px; padding: 18px 26px; }
+.t-uso.f .t-barras { height: 100%; }
+.t-pros { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; min-width: 0; }
+.t-sep { margin-bottom: 5px; }
+/* Lo que queda del plan: se vacía al gastar. Amarillo, si queda poco; gris, si el dato es viejo. */
+.t-uso .t-plan { width: 100%; }
+.t-uso.f .t-plan, .t-uso.a .t-plan { width: 0; height: 100%; }
+.t-queda { white-space: nowrap; }
+.t-cuando { margin-top: 4px; font-size: 14px; }
+.poco .t-queda { color: var(--t-amarillo); }
+.poco .t-sg .x { background: var(--t-amarillo); }
+.viejo .t-queda { color: var(--t-gris); }
+.viejo .t-sg .x { background: #8a8177; }
+.t-nada { margin: auto 0; padding: 14px 22px; }
+.t-nada .t-d { margin-top: 6px; }
+
+/* Ventanas: el detalle de un chat y el uso. */
+.ter-ventana { position: absolute; left: 120px; top: 20px; z-index: 51; width: 1040px; height: 660px; }
+.ter-ventana:focus { outline: none; }
+.ter-ventana.entra { will-change: transform, opacity; animation: sk-dialogo-entra var(--motion-normal) var(--ease-entra); }
+.ter-ventana.sale { will-change: transform, opacity; animation: sk-dialogo-sale var(--motion-rapido) var(--ease-sale) forwards; pointer-events: none; }
+.t-tb { flex: none; display: flex; align-items: center; height: 56px; background: var(--t-0); }
+.t-tb .t-tm { flex: 1; min-width: 0; height: 56px; background: none; }
+.ter .t-tb .t-tm .btn { flex: 0 1 auto; height: 56px; padding: 0 20px; }
+.t-nom { padding: 0 8px 0 24px; }
+.ter .t-x { flex: none; display: flex; align-items: center; justify-content: center; width: 60px; height: 56px; }
+.ter-ventana .t-bd { gap: 24px; padding: 20px 24px; }
+.t-log { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: hidden auto; }
+.t-info { flex: none; display: flex; flex-direction: column; gap: 24px; width: 300px; padding-left: 24px; overflow: hidden auto; border-left: 2px solid var(--t-2); }
+.t-info .t-sep { margin-bottom: 8px; }
+.t-tk { display: flex; gap: 10px; line-height: 26px; }
+.t-tk b { flex: none; }
+.t-tk.h { color: #8f877c; }
+.t-tk.h b { color: var(--t-verde); }
+.t-tk.a { font-weight: 700; }
+.t-tk.a b { color: var(--t-naranja); }
+.t-ra { flex: none; padding: 14px 22px 18px; background: var(--t-0); }
+.t-ra .t-pds { flex-direction: row; gap: 10px; }
+.ter .t-ra .t-pd { flex: 1; width: 0; }
+.t-ra .t-co { background: var(--t-1); }
+.t-ra.con-pedido { display: grid; grid-template-columns: 1fr 320px; column-gap: 16px; align-items: center; }
+.t-ra.con-pedido .t-sep { grid-column: 1 / 3; }
+.t-ra.con-pedido .t-co { max-height: 164px; margin: 0; }
+.t-ra.con-pedido .t-ro { margin: 0; }
+.t-ventana-uso .t-bd { gap: 40px; }
+.t-ventana-uso .t-info { gap: 18px; width: 380px; padding: 0; border: 0; }
+.t-ventana-uso .t-info .t-sep { margin-bottom: 5px; }
+.t-ventana-uso .t-barras { --c: 12px; margin-top: 14px; }
+.t-ventana-uso .t-ra .t-ro { gap: 40px; }
+.t-datos { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+
+/* Avisos (components/avisos.js): el pedido se responde ahí mismo. */
+.aviso.con-nodo { max-width: 760px; padding: 0; border-radius: 24px; background: none; }
+.t-av { flex-direction: row; align-items: center; gap: 16px; max-width: 760px; min-height: 80px; padding: 12px 16px 12px 22px; border-radius: 24px; background: var(--t-2); --claude-ojo: #2b2723; }
+.t-av .t-tit { margin-bottom: 4px; }
+.t-av .t-co { max-height: 58px; min-height: 0; margin: 0; padding: 4px 0; line-height: 18px; }
+.t-av > .t-cu { flex: 1 1 auto; min-width: 150px; }
+.t-av > .t-ro { flex: none; }
+.ter.t-av .t-bt { flex: none; padding: 0 18px; background: var(--t-3); }
+.ter.t-av .t-bt.si { background: var(--t-naranja); }
+
+/* En el celular. */
+.movil .ter { font-size: 14px; line-height: 20px; }
+.movil .wg.ter { border-radius: 24px; }
+.movil .ter .t-hd { height: 36px; padding: 0 16px; font-size: 14px; }
+.movil .t-bd { padding: 10px 14px; }
+.movil .ter .t-bt { height: 48px; padding: 0 6px; font-size: 14px; }
+.movil .t-co { padding: 6px 0; font-size: 13px; line-height: 18px; }
+.movil .t-co div { min-height: 18px; }
+.movil .t-lg { font-size: 13px; line-height: 21px; }
+.movil .t-pds { gap: 5px; }
+.movil .ter .t-pd { height: 44px; padding: 0 10px; font-size: 14px; }
+.movil .ter-ventana { left: 0; z-index: 61; top: 0; width: 100%; height: 360px; border-radius: 0; }
+.movil .ter-ventana .t-bd { gap: 18px; padding: 14px 20px; }
+.movil .t-info { gap: 8px; width: 330px; padding-left: 18px; }
+.movil .t-pie { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.movil .t-pie.t-sep { flex: none; }
+.movil .t-log { gap: 5px; }
+.movil .t-ventana-uso .t-info { gap: 14px; width: 310px; padding: 0; }
+.movil .t-ventana-uso .t-barras { --c: 11px; margin-top: 10px; }
+.movil .t-nom { padding: 0 4px 0 20px; }
+.movil .ter .t-uso.g { gap: 8px; padding: 14px 18px; }
+.movil .t-uso.g .t-barras { --c: 7px; }
+.movil .ter .t-uso.m { gap: 4px; padding: 12px 16px; }
+.movil .t-uso.m .t-barras { --c: 9px; }
+.movil .ter .t-uso.f { gap: 24px; padding: 10px 20px; }
+.movil .t-uso.f .t-total .t-d { margin-bottom: 4px; }
+.movil .t-uso.f .t-barras { --c: 8px; }
+.movil .ter .t-uso.f.con-plan { gap: 14px; padding: 8px 16px; }
+.t-plan.en-fila .t-corto { flex: none; width: 28px; }
+.t-plan.en-fila .t-queda { flex: none; width: 86px; text-align: right; }
+/* En los celulares de 640 de ancho. */
+.t-plan.angosto { font-size: 12px; line-height: 18px; }
+.t-plan.angosto .t-ro { gap: 4px; margin-bottom: 3px; }
+.t-plan.angosto .t-sg { gap: 2px; height: 10px; }
+.movil .t-nada { padding: 10px 14px; }
+.movil .aviso.con-nodo { max-width: 600px; padding: 0; }
+.movil .t-av { max-width: 560px; min-height: 64px; padding: 8px 10px 8px 14px; gap: 12px; }
+.movil .t-av .t-fig, .movil .t-av .clau-mascota { width: 48px; height: auto; }
+.movil .ter.t-av .t-bt { padding: 0 14px; }
