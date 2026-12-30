@@ -40,6 +40,10 @@ Everything is set up on the PC. The device only displays and controls, so an old
 2. The installer isn't signed, so Windows may show “Windows protected your PC”. To continue, choose **More info** and then **Run anyway**. Only do this if you downloaded it from this page.
 3. In the Dockit window, go to **Devices** and follow the steps to connect yours by cable or WiFi.
 
+This video shows how to connect it, by WiFi and by cable (1:45, no sound, in Spanish):
+
+https://github.com/user-attachments/assets/bf881f3e-f327-40aa-a125-85f8b48a34d9
+
 ## Optional connections
 
 | Connection | What it adds | What it needs |

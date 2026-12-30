@@ -40,6 +40,10 @@ Todo se configura en la PC. El dispositivo solo muestra y controla, así que alc
 2. El instalador no está firmado, así que Windows puede mostrar «Windows protegió su PC». Para seguir, elegí **Más información** y después **Ejecutar de todas formas**. Hacelo solo si lo bajaste de esta página.
 3. En la ventana de Dockit, entrá a **Dispositivos** y seguí los pasos para conectar el tuyo por cable o por WiFi.
 
+En este video ves cómo conectarlo, por WiFi y por cable (1:45, sin sonido):
+
+https://github.com/user-attachments/assets/bf881f3e-f327-40aa-a125-85f8b48a34d9
+
 ## Conexiones opcionales
 
 | Conexión | Qué agrega | Qué pide |
