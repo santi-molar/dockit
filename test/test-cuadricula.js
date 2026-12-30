@@ -196,41 +196,54 @@ var T = { movil: false, grande: false, p: [Q.original(A.slice(0, 12)).filter(fun
 function sola(d) { return d && dibujo(d.p[0]); }
 r = G.quitar(T, 'clima');
 es('quitar deja el lugar libre y no toca la anterior', [sola(r), sola(T)], ['1234.... 5678.... 9abcSSSS RRRRSSSS', '1234CCCC 5678CCCC 9abcSSSS RRRRSSSS']);
-es('uno nuevo va con el tamaño más grande que entre', G.lugar(r, 'notas', 0, 1, 6), { id: 'notas', f: 0, c: 4, z: 'a' });
-es('y si no, con uno menor', G.lugar(G.poner(r, 0, { id: 'claude', f: 0, c: 4, z: 'm' }), 'notas', 0, 0, 7), { id: 'notas', f: 0, c: 6, z: 'm' });
-es('sin lugar, nada', G.lugar(G.quitar(T, 'a:p1'), 'notas', 0, 0, 0), null);
-es('el que ya está conserva su tamaño', G.lugar(G.poner(X, 0, { id: 'spotify', f: 0, c: 0, z: 'm' }), 'spotify', 0, 3, 7).z, 'm');
-es('achicar no lo mueve', sola(G.agrandar(T, 'spotify', 'm')), '1234CCCC 5678CCCC 9abcSS.. RRRRSS..');
-es('agrandar corre lo justo', sola(G.agrandar(G.poner(X, 0, { id: 'spotify', f: 0, c: 6, z: 'm' }), 'spotify', 'a')), '....SSSS ....SSSS ........ ........');
-es('agrandar sin lugar al lado, no', G.agrandar(G.poner(G.agrandar(T, 'spotify', 'm'), 0, { id: 'claude', f: 2, c: 6, z: 'm' }), 'spotify', 'a'), null);
-es('soltar en un lugar libre', sola(G.soltar(r, 'spotify', 0, 0, 4)), '1234SSSS 5678SSSS 9abc.... RRRR....');
-es('sobre otro del mismo tamaño, se intercambian', sola(G.soltar(T, 'spotify', 0, 0, 4)), '1234SSSS 5678SSSS 9abcCCCC RRRRCCCC');
-es('uno grande sobre varios chicos también', sola(G.soltar(T, 'clima', 0, 0, 0)), 'CCCC1234 CCCC5678 9abcSSSS RRRRSSSS');
-es('un acceso sobre un widget, no', G.soltar(T, 'a:p1', 0, 0, 4), null);
-es('afuera, se acomoda al borde', sola(G.soltar(G.poner(X, 0, { id: 'spotify', f: 0, c: 0, z: 'm' }), 'spotify', 0, 9, 9)), '........ ........ ......SS ......SS');
-r = G.soltar(G.quitar(G.quitar(M, 'pomodoro'), 'a:p10'), 'a:p1', 1, 1, 6);
+es('tamaños de más grande a más chico', [G.tamanos(T, 'clima'), G.tamanos(M, 'clima'), G.tamanos(T, 'a:p1')], [['a', 'm', 'f'], ['g', 'm', 'f'], ['u']]);
+es('al agregar: 2 × 2, el reloj 1 × 4 y la PC uno', ['notas', 'reloj', 'pc', 'mate', 'a:p1'].map(function (id) { return G.preferidos(T, id)[0]; }), ['m', 'a', 'u', 'm', 'u']);
+es('uno nuevo va al primer lugar libre', sola(G.mejor(r, 'notas', 'm')), '1234NN.. 5678NN.. 9abcSSSS RRRRSSSS');
+es('o donde se eligió', sola(G.mejor(r, 'notas', 'm', { p: 0, f: 1, c: 7 })), '1234..NN 5678..NN 9abcSSSS RRRRSSSS');
+es('sin casilleros que alcancen, nada', G.mejor(T, 'notas', 'm'), null);
+es('si alcanzan pero están separados, los demás se corren', (function (x) { return [Q.valida(x.p[0]), x.p[0].length]; })(G.mejor(G.quitar(G.quitar(G.quitar(G.quitar(T, 'a:p1'), 'a:p4'), 'a:p6'), 'a:p12'), 'notas', 'm')), [true, 12]);
+es('achicar no lo mueve', sola(G.mejor(T, 'spotify', 'm', null, true)), '1234CCCC 5678CCCC 9abcSS.. RRRRSS..');
+es('agrandar corre lo justo', sola(G.mejor(G.acomodar(X, 'spotify', 0, 0, 6, 'm'), 'spotify', 'a', null, true)), '....SSSS ....SSSS ........ ........');
+es('mover a un lugar libre', sola(G.acomodar(r, 'spotify', 0, 0, 4, 'a')), '1234SSSS 5678SSSS 9abc.... RRRR....');
+es('sobre otro del mismo tamaño, se intercambian', sola(G.acomodar(T, 'spotify', 0, 0, 4, 'a')), '1234SSSS 5678SSSS 9abcCCCC RRRRCCCC');
+es('uno grande sobre varios chicos también', sola(G.acomodar(T, 'clima', 0, 0, 0, 'a')), 'CCCC1234 CCCC5678 9abcSSSS RRRRSSSS');
+es('quiénes se corrieron', G.movidos(T, G.acomodar(T, 'spotify', 0, 0, 4, 'a'), 'spotify'), ['clima']);
+es('afuera, no', G.acomodar(X, 'spotify', 0, 3, 0, 'm'), null);
+es('uno nuevo encima de otro igual de grande', [G.encima(T, 'notas', 0, 0, 4, 'a'), G.encima(T, 'notas', 0, 0, 4, 'm'), G.encima(T, 'notas', 0, 1, 4, 'a'), G.encima(T, 'spotify', 0, 0, 4, 'a')], ['clima', null, null, null]);
+es('lo reemplaza', sola(G.reemplazar(T, 'clima', 'notas', 'a')), '1234NNNN 5678NNNN 9abcSSSS RRRRSSSS');
+r = G.acomodar(G.quitar(G.quitar(M, 'pomodoro'), 'a:p10'), 'a:p1', 1, 1, 6, 'u');
 es('en el celular, a la otra página', dib(r.p), '.234CCCC 5678CCCC RRRRCCCC | NNN...P9 NNN...1b NNN...cd');
-es('en los accesos grandes no entran widgets', G.lugar({ movil: true, grande: true, p: [[], []] }, 'spotify', 0, 0, 0), null);
-es('tamaños de más grande a más chico', [G.tamanos(T, 0, 'clima'), G.tamanos(M, 0, 'clima'), G.tamanos(T, 0, 'a:p1')], [['a', 'm', 'f'], ['g', 'm', 'f'], ['u']]);
-var azar = 7, malas = 0, d, l, k, y;
+es('en los accesos grandes no entran widgets', G.acomodar({ movil: true, grande: true, p: [[], []] }, 'spotify', 0, 0, 0, 'm'), null);
+es('van a la página 2', G.donde(G.mejor({ movil: true, grande: true, p: [[], []] }, 'spotify', 'm', { p: 0, f: 0, c: 0 }) || G.mejor({ movil: true, grande: true, p: [[], []] }, 'spotify', 'm'), 'spotify').p, 1);
+// Nada se superpone, no se pierde ninguno y nadie cambia de tamaño.
+var azar = 7, malas = 0, hechas = 0, d, l, k, y, lento = 0;
 function al(n) { azar = (azar * 16807) % 2147483647; return azar % n; }
+function todos(d) { return d.p.reduce(function (a, b) { return a.concat(b); }, []); }
+function tam(d, menos) { return JSON.stringify(todos(d).filter(function (x) { return menos.indexOf(x.id) < 0; }).map(function (x) { return x.id + x.z; }).sort()); }
 [T, M, { movil: true, grande: true, p: Q.originalCelular(true, A) }].forEach(function (inicio) {
   d = inicio;
-  for (k = 0; k < 4000; k++) {
-    l = d.p.reduce(function (a, b) { return a.concat(b); }, []); y = l.length && l[al(l.length)].id; r = null;
-    var pag = al(d.p.length), nuevo = ['reloj', 'clima', 'pc', 'spotify', 'claude', 'notas', 'pomodoro', 'a:p' + (1 + al(20))][al(8)], n = l.length;
-    switch (al(4)) {
-      case 0: if (y) r = G.soltar(d, y, pag, al(5) - 1, al(9) - 1); break;
-      case 1: if (y) r = G.agrandar(d, y, 'amfgvu'.charAt(al(6))); break;
-      case 2: r = G.lugar(d, nuevo, pag, al(G.hoja(d, pag).filas), al(G.hoja(d, pag).cols)); if (r) { n = G.donde(d, nuevo) ? n : n + 1; r = G.poner(d, pag, r); } break;
-      default: if (y && !al(3)) { r = G.quitar(d, y); n--; }
+  for (k = 0; k < 1500; k++) {
+    l = todos(d); y = l.length && l[al(l.length)]; r = null;
+    var pag = al(d.p.length), nuevo = ['reloj', 'clima', 'pc', 'spotify', 'claude', 'uso', 'notas', 'pomodoro', 'mate', 'a:p' + (1 + al(20))][al(10)], z = G.tamanos(d, nuevo), n = l.length, fuera = [], t0 = process.hrtime();
+    z = z[al(z.length)];
+    switch (al(5)) {
+      case 0: if (y) { r = G.acomodar(d, y.id, pag, al(4), al(8), y.z); nuevo = y.id; } break;
+      case 1: if (G.donde(d, nuevo)) r = G.mejor(d, nuevo, z, null, true); break;
+      case 2: r = G.mejor(d, nuevo, z, { p: pag, f: al(G.hoja(d, pag).filas), c: al(G.hoja(d, pag).cols) }) || G.mejor(d, nuevo, z); break;
+      case 3: if (y && (fuera = [G.encima(d, nuevo, G.donde(d, y.id).p, y.f, y.c, z)])[0]) { r = G.reemplazar(d, fuera[0], nuevo, z); n--; } break;
+      default: if (y && !al(3)) { r = G.quitar(d, y.id); fuera = [y.id]; nuevo = ''; n--; }
     }
+    t0 = process.hrtime(t0); lento = Math.max(lento, t0[0] * 1e3 + t0[1] / 1e6);
     if (!r) continue;
+    hechas++;
+    if (nuevo && !G.donde(d, nuevo)) n++;
+    if (todos(r).length !== n || tam(d, fuera.concat(nuevo)) !== tam(r, [nuevo]) || (d.movil ? !Q.celularValido({ grande: d.grande, normal: d.grande ? null : r.p, grandes: d.grande ? r.p : null }) : !Q.valida(r.p[0]))) malas++;
     d = r;
-    if (d.p.reduce(function (a, b) { return a + b.length; }, 0) !== n || (d.movil ? !Q.celularValido({ grande: d.grande, normal: d.grande ? null : d.p, grandes: d.grande ? d.p : null }) : !Q.valida(d.p[0]))) malas++;
   }
 });
-es('12.000 cambios al azar: siempre válida y sin perder nada', malas, 0);
+es('4.500 cambios al azar: nada se superpone, se pierde ni cambia de tamaño', malas, 0);
+t('y se hicieron de verdad (' + hechas + ')', hechas > 1000);
+t('el más lento, en menos de un segundo (' + Math.round(lento) + ' ms)', lento < 1000);
 
 console.log('\n' + pass + ' OK, ' + fail + ' fallas');
 process.exit(fail ? 1 : 0);

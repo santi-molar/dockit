@@ -35,7 +35,7 @@ function leerJson(req, max) {
 // Responde leer() en cuanto listo(datos) da verdadero o Claude pide algo, o lo último leído al vencer el plazo. Sin retener, responde ya.
 // El plazo queda por debajo de los 15 s que espera la página (web/nucleo/api.js).
 var PLAZO_MS = 12000, CADA_MS = 400;
-function esperar(req, res, retener, leer, listo) {
+function esperar(req, res, retener, leer, listo, cada) {
   var fin = Date.now() + PLAZO_MS, t = 0, cortado = false, antes = claude.marca();
   res.on('close', function () { cortado = true; clearTimeout(t); });   // la tablet se fue: no se sigue leyendo
   (function mirar() {
@@ -43,7 +43,7 @@ function esperar(req, res, retener, leer, listo) {
     if (cortado) return;
     try { d = leer(); } catch (e) { return json(res, 500, { error: 'interno', detail: e.message }); }
     if (!retener || listo(d) || claude.marca() !== antes || Date.now() >= fin) return json(res, 200, d);
-    t = setTimeout(mirar, CADA_MS);
+    t = setTimeout(mirar, cada || CADA_MS);
   })();
 }
 module.exports = { esperar: esperar, json: json, esc: esc, pagina: pagina, leerCuerpo: leerCuerpo, leerCrudo: leerCrudo, leerJson: leerJson };

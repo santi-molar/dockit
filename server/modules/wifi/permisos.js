@@ -11,7 +11,7 @@ var RUTAS = {
   'GET /api/auth/status': true, 'GET /api/img': true, 'GET /api/lyrics': true, 'GET /api/mfy': true, 'GET /api/mfy/playlist': true, 'POST /api/spotify/launch': true,
   'GET /api/mixer': true, 'GET /api/mixer/devices': true, 'POST /api/mixer/default': true, 'POST /api/mixer/volume': true, 'POST /api/mixer/mute': true,
   'GET /api/medios': true, 'GET /api/medios/tapa': true, 'POST /api/medios/accion': true,
-  'GET /api/discord': true, 'POST /api/discord/voice': true, 'POST /api/discord/leave': true, 'GET /api/discord/soundboard': true, 'POST /api/discord/soundboard': true,
+  'GET /api/discord': true, 'POST /api/discord/voice': true, 'POST /api/discord/leave': true, 'POST /api/discord/persona': true, 'GET /api/discord/foto': true, 'GET /api/discord/soundboard': true, 'POST /api/discord/soundboard': true,
   'GET /api/claude': true, 'GET /api/claude/chat': true, 'GET /api/claude/uso': true, 'GET /api/claude/novedades': true, 'POST /api/claude/responder': 'claude', 'GET /api/notas': true, 'GET /api/notas/imagen': true, 'POST /api/notas/tilde': true,
   'GET /api/notificaciones': 'notificaciones', 'GET /api/notificaciones/logo': 'notificaciones', 'POST /api/pc/power': 'energia', 'GET /api/control': 'control'
 };

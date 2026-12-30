@@ -194,7 +194,7 @@
       if (panel) ubicar(x.el, Q.en(m, panel.f, panel.c, panel.t)); else x.el.removeAttribute('style');
     });
     // Los pusieron, los sacaron, o algo los tapó o los destapó.
-    SK.pomodoro.latir(); SK.wgSpotify.latir(); SK.wgClaude.latir(); SK.wgUso.latir(); SK.wgNotas.latir(); SK.wgMate.latir(); SK.wgPc.latir();
+    SK.pomodoro.latir(); SK.wgSpotify.latir(); SK.wgClaude.latir(); SK.wgUso.latir(); SK.wgNotas.latir(); SK.wgMate.latir(); SK.wgPc.latir(); SK.discord.latir();
   }
   // ---------- Páginas, en el celular ----------
   function crearPaginas() {

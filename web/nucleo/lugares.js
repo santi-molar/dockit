@@ -9,8 +9,9 @@
 //   inv: los que se ven "solo al usarlos" y el lugar que toman prestado. h: 0 o 1 (qué mitad); null, el lugar entero.
 (function () {
   'use strict';
-  // Lo que cambia las medidas, sacado de config.interfaz: { lateral, musica }, si están ocultas.
-  function opciones(i) { var b = i.ocultar || {}; return { lateral: !!b.lateral, musica: !!b.musica }; }
+  // Lo que cambia las medidas, sacado de config.interfaz: { lateral, musica }, si están ocultas. Hasta la 0.6.2 era lo mismo para los
+  // dos dispositivos, y la copia que guardan puede ser de antes.
+  function opciones(i, movil) { var b = i.ocultar || {}; b = b[movil ? 'celular' : 'tablet'] || b; return { lateral: !!b.lateral, musica: !!b.musica }; }
   // tam: 'a' solo ancho, 'm' solo medio, 'am' los dos. uso: puede verse solo al usarlo.
   var W = {
     dir1: { tam: 'am' }, dir2: { tam: 'am' }, clima: { tam: 'am' }, pc: { tam: 'am' }, pomodoro: { tam: 'm' },

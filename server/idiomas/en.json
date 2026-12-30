@@ -176,5 +176,6 @@
   "Seguí con lo que falta": "Continue with what’s left",
   "Corré las pruebas": "Run the tests",
   "Hacé el commit": "Make the commit",
-  "Este dispositivo no tiene permiso para responderle a Claude. Se habilita en la PC, en Dispositivos.": "This device isn’t allowed to answer Claude. Turn it on from the PC, in Devices."
+  "Este dispositivo no tiene permiso para responderle a Claude. Se habilita en la PC, en Dispositivos.": "This device isn’t allowed to answer Claude. Turn it on from the PC, in Devices.",
+  "Esa persona ya no está en el canal": "That person is no longer in the channel"
 }

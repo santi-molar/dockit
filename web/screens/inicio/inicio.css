@@ -180,6 +180,45 @@
 .una-fila .dc-sonidos, .una-fila .dc-nota { display: none; }
 .dc-nota { margin: 0; padding: 40px 24px 0; font-size: 15px; color: var(--text-3); text-align: center; }
 
+/* Con las personas del canal: sus fotos en una fila, encima de los sonidos (o en una grilla, si los sonidos no van). */
+.dc.con-gente { gap: 0; padding: 18px 0 0; }
+.con-gente .dc-sonidos { flex: 1; align-content: start; min-height: 0; max-height: none; margin: 0; padding: 9px 20px 8px; row-gap: 9px; }
+.con-gente .dc-sonido { gap: 5px; line-height: 15px; }
+.con-gente .dc-sonido-ico { width: 50px; height: 50px; border-radius: 16px; }
+.con-gente .dc-sonido-ico svg { width: 22px; height: 22px; }
+.con-volumen .dc-sonidos { flex: none; height: 79px; padding-bottom: 0; overflow: hidden; }
+.solo-gente .dc-sonidos, .solo-gente .dc-nota { display: none; }
+.dc-gente { position: relative; z-index: 0; flex: none; height: 93px; touch-action: pan-y; }
+.dc-persona { position: absolute; left: 20px; top: 14px; flex-direction: column; gap: 7px; width: 62px; background: transparent; transition: transform var(--motion-normal) var(--ease-estandar); }
+.arrastra .dc-persona { transition: none; }
+.dc-cara { position: relative; display: flex; align-items: center; justify-content: center; flex: none; width: 52px; height: 52px; border-radius: 26px; box-shadow: 0 0 0 3px var(--surface); font-size: 20px; font-weight: 600; }
+.dc-cara img { position: absolute; left: 0; top: 0; width: 52px; height: 52px; border-radius: 26px; object-fit: cover; }
+.dc-cara.habla { box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--success); }
+.dc-cara.callada { opacity: .4; }
+.dc-sin-mic { position: absolute; right: -5px; bottom: -4px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid var(--surface); border-radius: 12px; background: var(--danger-container); color: var(--danger); }
+.dc-apodo { box-sizing: border-box; max-width: 62px; height: 20px; padding: 0 8px; border-radius: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 20px; font-weight: 500; color: var(--text); }
+.dc-apodo.tapado { visibility: hidden; }
+.elegida .dc-apodo { background: var(--primary-container); color: var(--on-primary-container); }
+.dc-mas { position: absolute; left: 32px; top: 73px; width: 62px; font-size: 12px; line-height: 20px; font-weight: 600; text-align: center; color: var(--text-3); }
+.dc-mas.derecha { left: auto; right: 40px; }
+.solo-gente .dc-gente {
+  flex: 1; display: grid; grid-template-columns: repeat(7, 62px); justify-content: space-between; align-content: start; row-gap: 10px;
+  height: auto; min-height: 0; padding: 14px 20px 8px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+}
+.solo-gente .dc-persona { position: static; }
+.solo-gente.con-volumen .dc-gente { margin-bottom: 88px; }   /* lo de abajo se alcanza deslizando */
+.dc-vol { position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 10px; box-sizing: border-box; height: 72px; padding: 0 6px 0 10px; border-radius: 28px; background: var(--surface-2); }
+.dc-vol .dc-btn:not(.dc-cerrar):not(.apagado) { background: var(--track); }
+.dc-vol .dc-cerrar { margin-left: -4px; }
+.dc-barra { position: relative; flex: 1; height: 52px; border-radius: 26px; overflow: hidden; background: var(--track); touch-action: none; cursor: pointer; }
+.dc-barra:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.dc-barra i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 26px; background: var(--primary); }
+.dc-barra u { position: absolute; left: 50%; top: 18px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: var(--outline-2); }
+.dc-barra.pasa u { background: var(--on-primary); }
+.dc-barra.callada i { background: var(--silenciado); }
+.dc-num { flex: none; width: 62px; font-size: 19px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.dc-num.callada { color: var(--text-3); }
+
 /* Spotify (GUIA-ESTILO.md §13). Medio: las que siguen, sin botones. Ancho: Cola y Playlists. */
 .wg-spotify { box-sizing: border-box; padding: 20px; }
 .wg-spotify.medio { padding-bottom: 0; }

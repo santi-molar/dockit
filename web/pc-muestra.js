@@ -1,7 +1,8 @@
 // La interfaz del dispositivo en modo muestra: Inicio con datos de ejemplo, para verlo a escala en la PC (/pc, Personalización;
 // pc-organizar.js). Corre en un marco, antes que todo lo demás, y lo aísla: ningún pedido sale de acá, así que no sondea ni le ordena
 // nada a la PC, y lo que se guarda en el navegador queda en memoria. Los ejemplos son inventados.
-// La página de afuera da la configuración (SK.muestra, al cargar) y la cambia con MUESTRA.poner({ interfaz, apps, discord, cumple, plan }).
+// La página de afuera da la configuración (SK.muestra, al cargar) y la cambia con MUESTRA.poner({ interfaz, apps, discord, cumple, plan }, fn);
+// fn se llama cuando ya está puesta.
 (function () {
   'use strict';
   var D, n = 0, abierto = false, memoria = {}, TAPAS = ['#a8c7fa', '#ffb1c1', '#ffd166', '#8fe0a8'];
@@ -44,7 +45,8 @@
       return { v: 'm', notas: [nota('n3', 'lista', 'amarillo', 14, 20, -3, 1, { items: lista([SK.t('Comprar café'), SK.t('Pilas AA'), SK.t('Llamar a Ana')]) }),
         nota('n1', 'texto', 'rosa', 176, 24, 3, 1, { t: SK.t('Turno el martes a las 10:30') }), nota('n2', 'texto', 'celeste', 350, 60, -4, 1, { t: SK.t('Regar las plantas') })] };
     },
-    '/api/discord': function () { return { state: 'ready', channel: { id: 'm', name: 'General' }, mute: false, deaf: false }; },
+    '/api/discord': function () { return { state: 'ready', channel: { id: 'm', name: 'General' }, mute: false, deaf: false,
+      gente: ['Ana', 'Bruno', 'Cami', 'Dante', 'Eli'].map(function (s, i) { return { id: s, n: s, f: '', mic: i === 3, ap: false, v: 100, h: i === 1 }; }) }; },
     '/api/discord/soundboard': function () { return { sounds: [SK.t('Aplausos'), SK.t('Grillos'), SK.t('Redoble'), SK.t('Bocina'), SK.t('Campana')].map(function (s, i) { return { id: i, name: s }; }) }; }
   };
 
@@ -52,7 +54,7 @@
   window.XMLHttpRequest = function () { this.status = 0; this.responseText = ''; };
   window.XMLHttpRequest.prototype = {
     open: function (m, u) { this.r = m === 'GET' && RESPUESTAS[u.split('?')[0]]; },
-    setRequestHeader: function () {}, getResponseHeader: function () { return null; },
+    setRequestHeader: function () {}, getResponseHeader: function () { return null; }, abort: function () { this.onload = null; },
     send: function () {
       var x = this;
       setTimeout(function () { x.status = x.r ? 200 : 204; if (x.r) x.responseText = JSON.stringify(x.r()); if (x.onload) x.onload(); }, 0);
@@ -67,11 +69,11 @@
   memoria['sk.interfaz'] = JSON.stringify(D.interfaz);
   memoria['sk.accesos'] = JSON.stringify(D.apps);
   window.MUESTRA = {
-    poner: function (d) {
+    poner: function (d, listo) {
       var v;
       D = d; dar(); v = D.interfaz.v;
       window.SK.pc.leer();   // si cambiaron los accesos, los vuelve a pedir
-      (function pedir() { if (v !== D.interfaz.v) return; if (window.SK.interfaz().v === v) return mostrar(); window.SK.interfazPC(v); setTimeout(pedir, 15); })();   // con otro cambio en camino, espera
+      (function pedir() { if (v !== D.interfaz.v) return; if (window.SK.interfaz().v === v) { mostrar(); if (listo) listo(); return; } window.SK.interfazPC(v); setTimeout(pedir, 15); })();   // con otro cambio en camino, espera
     },
     // Después de cargar todo (pc-muestra.html): lo mismo que nucleo/arranque.js, sin sesiones guardadas ni service worker.
     arrancar: function () {

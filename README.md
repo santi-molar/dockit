@@ -50,7 +50,7 @@ https://github.com/user-attachments/assets/bf881f3e-f327-40aa-a125-85f8b48a34d9
 |---|---|---|
 | **Spotify** | Búsqueda, playlists, cola y dispositivos | Crear una app gratis en el panel de desarrolladores de Spotify. La cuenta dueña de esa app necesita Premium |
 | **Made For You** (experimental) | Descubrimiento semanal y mixes diarios | Autorizarlo aparte. **Usa una API privada de Spotify, va contra sus condiciones y puede dejar de andar** |
-| **Discord** | Micrófono, ensordecer, salir del canal y soundboard | Crear una app gratis en el portal de desarrolladores de Discord |
+| **Discord** | Micrófono, ensordecer, salir del canal, soundboard y, en la tablet, las personas del canal con su volumen | Crear una app gratis en el portal de desarrolladores de Discord |
 
 Las tres vienen apagadas. Se conectan en **Conexiones**, en la ventana de la PC, que explica cada paso.
 

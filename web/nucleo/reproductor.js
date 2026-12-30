@@ -1,6 +1,6 @@
 // Estado de reproducción. Sin el DOM. Dos fuentes, con el mismo formato de estado (el de /me/player de Spotify):
 // - Medios de Windows (SMTC, /api/medios): lo que suene en la PC, en cualquier app. Se consulta cada 2 s y decide la
-//   fuente: si suena otra app, o Spotify no está conectado, el estado sale de ahí (R.fuente = 'smtc', modo básico:
+//   fuente: si suena otra app y Spotify no, o Spotify no está conectado, el estado sale de ahí (R.fuente = 'smtc', modo básico:
 //   reproducir, anterior, siguiente, buscar en la canción y el volumen general de Windows).
 // - Spotify (modo avanzado), si está conectado y es lo que suena (o no suena nada): R.fuente = 'spotify'.
 // Spotify:
@@ -98,8 +98,10 @@
   R.ultima = function () { return ULT && ULT.item || null; };
 
   // ---- medios de Windows (SMTC) ----
-  // Spotify manda si está conectado y es lo que suena, o si no suena nada en la PC (una pestaña en pausa no cuenta).
-  function usaSpotify() { var m = R.m; return E.spotify === true && (!m || !m.supported || !m.hay || !m.sonando || m.spotify); }
+  // Spotify manda si está conectado y es lo que suena, o si no suena nada en la PC (una pestaña en pausa no cuenta). Mientras suena,
+  // otra app no le saca el lugar: ni siquiera si suena en el navegador o en otro equipo, que Windows no reconoce como Spotify.
+  function suenaSpotify() { return R.fuente === 'spotify' && !!R.d && !R.d.syn && !!R.d.is_playing; }
+  function usaSpotify() { var m = R.m; return E.spotify === true && (suenaSpotify() || !m || !m.supported || !m.hay || !m.sonando || m.spotify); }
   function desdeMedios(m) {
     return {
       fuente: 'smtc', is_playing: !!m.sonando, progress_ms: m.pos || 0, device: null, puede: m.puede || {},

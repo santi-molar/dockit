@@ -49,6 +49,11 @@ function arrancar(puerto, dir, extra) {
     t('atajo: si lo tiene otro programa, sigue el de antes', r.error === 'busy' && r.reason && r.teclas.join() === 'alt,shift,n' && r.estado === 'bien' && j.tecla === 78, JSON.stringify(r));
     r = await api('POST', '/api/notas/atajo', { teclas: ['ctrl', 'win', 'q'] }); j = s.mensajes[s.mensajes.length - 1].atajo;
     t('atajo: cambiarlo le avisa a la app una vez', r.estado === 'bien' && j.mods === 10 && j.tecla === 81 && s.mensajes[s.mensajes.length - 2].atajo.tecla === 78);
+    // Sin el widget de notas en ningún dispositivo, las teclas quedan libres; al volver, son las mismas.
+    r = await api('POST', '/api/config', { interfaz: { inicio: { tablet: [], celular: { grande: false, normal: [[], []], grandes: [[], []] } } } }); j = s.mensajes[s.mensajes.length - 1].atajo;
+    t('atajo: sin el widget de notas no se escucha, y no se pierde', !('tecla' in j) && r.atajoNota.join() === 'ctrl,win,q', JSON.stringify(j));
+    await api('POST', '/api/config', { interfaz: { inicio: { tablet: null } } }); await hasta(function () { return s.mensajes[s.mensajes.length - 1].atajo.tecla === 81; }, 2000); j = s.mensajes[s.mensajes.length - 1].atajo;
+    t('atajo: con el widget de vuelta, sí', j.mods === 10 && j.tecla === 81, JSON.stringify(j));
     r = await api('POST', '/api/notas/atajo', { teclas: null }); j = s.mensajes[s.mensajes.length - 1].atajo;
     t('atajo: sacarlo deja de escuchar', r.estado === 'apagado' && !('tecla' in j));
     clearInterval(tc);

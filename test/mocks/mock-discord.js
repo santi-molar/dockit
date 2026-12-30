@@ -7,7 +7,7 @@ function start(o) {
   var sockPath = path.join(o.dir, 'discord-ipc-0'), conns = [], srv = null, tokenN = 0;
   var st = { saludos: 0, cortar: false, mute: false, deaf: false, valid: null, authorizeCalls: 0, refreshCalls: 0, authCalls: 0, closeHandshake: false,
     scopes: ['rpc', 'rpc.voice.read', 'rpc.voice.write'], denyAuthorize: null, stubborn: false, eventFields: true, noSubscribe: false,
-    chan: null, sounds: [], playFail: null, hangPlay: false };
+    chan: null, sounds: [], playFail: null, hangPlay: false, subs: [], noGente: false, persona: 0 };
   function frame(c, op, obj) { var j = Buffer.from(JSON.stringify(obj)), h = Buffer.alloc(8); h.writeInt32LE(op, 0); h.writeInt32LE(j.length, 4); if (!c.destroyed) c.write(Buffer.concat([h, j])); }
   function reply(c, m, data) { frame(c, 1, { cmd: m.cmd, data: data, evt: null, nonce: m.nonce }); }
   function error(c, m, code, msg) { frame(c, 1, { cmd: m.cmd, data: { code: code, message: msg }, evt: 'ERROR', nonce: m.nonce }); }
@@ -56,6 +56,21 @@ function start(o) {
       if (!st.stubborn) { if (m.args.mute !== undefined) st.mute = m.args.mute; if (m.args.deaf !== undefined) { st.deaf = m.args.deaf; if (m.args.deaf) st.mute = true; } }
       reply(c, m, voice()); if (!st.stubborn) broadcast(); return;
     }
+    if ((m.cmd === 'SUBSCRIBE' || m.cmd === 'UNSUBSCRIBE') && m.args.channel_id) {
+      if (st.noGente || !st.chan) return error(c, m, 4005, 'Invalid channel');
+      var k = m.evt + ':' + m.args.channel_id;
+      st.subs = st.subs.filter(function (x) { return x !== k; });
+      if (m.cmd === 'SUBSCRIBE') st.subs.push(k);
+      return reply(c, m, { evt: m.evt });
+    }
+    if (m.cmd === 'SET_USER_VOICE_SETTINGS') {
+      var p = st.chan && st.chan.voice_states.filter(function (x) { return x.user.id === m.args.user_id; })[0];
+      if (!p) return error(c, m, 4000, 'Invalid user');
+      st.persona++;
+      if (m.args.volume !== undefined) p.volume = m.args.volume;
+      if (m.args.mute !== undefined) p.mute = m.args.mute;
+      return reply(c, m, { user_id: p.user.id, volume: p.volume, mute: p.mute });
+    }
     if (m.cmd === 'SUBSCRIBE') { if (st.noSubscribe) return error(c, m, 4000, 'no'); c.sub = true; return reply(c, m, { evt: m.evt }); }
     error(c, m, 4002, 'Unknown command');
   }
@@ -73,6 +88,8 @@ function start(o) {
     req.on('end', function () {
       var p = new URLSearchParams(b), basic = 'Basic ' + Buffer.from(o.clientId + ':' + o.secret).toString('base64');
       function send(s, j) { res.writeHead(s, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(j)); }
+      var f = /^\/avatars\/(\d+)\/\w+\.png/.exec(req.url);
+      if (f) { res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(st.foto ? st.foto(f[1]) : 'foto de ' + f[1]); }
       if (req.url !== '/oauth2/token' || req.headers.authorization !== basic) return send(401, { error: 'invalid_client' });
       if (/json/.test(req.headers['content-type'] || '')) return send(400, { error: 'invalid_request' });
       if (p.get('grant_type') === 'authorization_code') { if (p.get('code') !== 'CODE1' || p.get('redirect_uri') !== (o.redirect || 'http://127.0.0.1')) return send(400, { error: 'invalid_grant', error_description: 'Invalid code or redirect' }); }
@@ -83,6 +100,13 @@ function start(o) {
   });
   return {
     st: st,
+    // Una persona del canal, como la manda Discord; y un evento suyo, que llega solo a quien esté suscripto en ese canal.
+    persona: function (id, nombre, x) {
+      x = x || {};
+      return { user: { id: id, username: nombre.toLowerCase(), global_name: nombre, avatar: x.avatar || null }, nick: x.nick || null, volume: x.volume === undefined ? 100 : x.volume, mute: !!x.mute,
+        voice_state: { mute: false, deaf: false, self_mute: !!x.mic, self_deaf: false, suppress: false } };
+    },
+    evento: function (evt, data) { if (st.chan && st.subs.indexOf(evt + ':' + st.chan.id) >= 0) conns.forEach(function (c) { frame(c, 1, { cmd: 'DISPATCH', evt: evt, data: data }); }); },
     listen: function (cb) { api.listen(o.apiPort, '127.0.0.1', function () { listen(cb); }); },
     stopListening: function (cb) { conns.forEach(function (c) { c.destroy(); }); srv.close(function () { try { fs.unlinkSync(sockPath); } catch (e) { /* ya no está */ } if (cb) cb(); }); },
     startListening: listen,

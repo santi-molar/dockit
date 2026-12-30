@@ -18,7 +18,7 @@
   function elegida() { return buscar(O.sel); }
   function vacia(n) { return n.k === 'imagen' ? !n.img : n.k === 'dibujo' ? !n.trazos.length : n.k === 'texto' ? !n.t.trim() : !n.items.some(function (m) { return m.t.trim(); }); }
   function copia(n) { return JSON.parse(JSON.stringify(n)); }
-  function aLaVista() { return location.hash === '#notas' && !document.hidden; }
+  function aLaVista() { return document.body.getAttribute('data-seccion') === 'notas' && !document.hidden; }
 
   // ---------- Datos ----------
   function pedir(ruta, cuerpo, fn) {
@@ -283,11 +283,6 @@
       b.appendChild(SK.texto('span', '', x[1]));
     });
     izq.appendChild(SK.texto('p', 'nota nt-pegar', SK.t('También podés pegar una imagen con Ctrl+V o arrastrarla al tablero.')));
-    el.falta = izq.appendChild(SK.el('div', 'nt-falta'));
-    el.falta.hidden = true;
-    el.falta.appendChild(SK.texto('b', '', SK.t('Todavía no se ven en el dispositivo')));
-    el.falta.appendChild(SK.texto('p', 'nota', SK.t('Agregá el widget Notas a Inicio, en Personalización.')));
-    el.falta.appendChild(boton('boton principal', SK.t('Ir a Personalización'), function () { location.replace('#personalizacion'); }));
     g = izq.appendChild(SK.el('div', 'nt-rapida'));
     g.appendChild(SK.texto('b', '', SK.t('Nota rápida')));
     el.rapida = g.appendChild(SK.texto('p', 'nota', ''));
@@ -617,10 +612,6 @@
   function entrar() {
     if (!aLaVista()) { clearTimeout(reloj); if (O.sel) { soltar(); dibujar(); } enviarTodo(); return; }
     medir();
-    SK.lx('GET', '/api/interfaz', null, function (s, d) {
-      var Q = SK.cuadricula;
-      if (s === 200 && d) el.falta.hidden = !!Q.donde(Q.de(d), 'notas') || !!Q.dondeCelular(d, 'notas');
-    });
     SK.lx('GET', '/api/notas/atajo', null, function (s, d) { if (s === 200 && d) verAtajo(d); });
     leer();
   }

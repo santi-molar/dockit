@@ -125,20 +125,17 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     r = await call('POST', '/api/config', J({ interfaz: { reloj: 'cuadrado' } })); t('reloj que no existe → 400 y queda el clásico', r.s === 400 && r.h['x-interfaz'] === iu.v && iu.reloj === 'clasico');
     r = await call('POST', '/api/config', J({ interfaz: { reloj: 'galleta' } })); t('cambia el reloj', r.s === 200 && r.j.interfaz.reloj === 'galleta' && r.h['x-interfaz'] !== iu.v);
     await call('POST', '/api/config', J({ interfaz: { reloj: 'clasico' } }));
-    r = await call('POST', '/api/config', J({ interfaz: { reloj: 'gordo' } })); t('el reloj de la suspensión se elige aparte del de Inicio', r.s === 200 && r.j.interfaz.reloj === 'gordo' && r.j.interfaz.relojSus === 'clasico');
-    r = await call('POST', '/api/config', J({ interfaz: { relojSus: 'pildora' } })); t('y no cambia el de Inicio', r.s === 200 && r.j.interfaz.reloj === 'gordo' && r.j.interfaz.relojSus === 'pildora');
-    await call('POST', '/api/config', J({ interfaz: { relojSus: 'clasico' } }));
-    r = await call('POST', '/api/config', J({ interfaz: { relojClima: false, discordAbre: false } })); t('reloj sin clima y Discord que no se abre: de fábrica, sí', iu.relojClima && iu.discordAbre && r.s === 200 && !r.j.interfaz.relojClima && !r.j.interfaz.discordAbre);
+    r = await call('POST', '/api/config', J({ interfaz: { reloj: 'gordo', relojSus: 'pildora' } })); t('el reloj de la suspensión es el de Inicio: no se elige aparte', r.s === 200 && r.j.interfaz.reloj === 'gordo' && !('relojSus' in r.j.interfaz));
+    r = await call('POST', '/api/config', J({ interfaz: { relojClima: false, discordAbre: { tablet: false } } })); t('reloj sin clima y Discord que no se abre en la tablet: de fábrica, sí en los dos', iu.relojClima && iu.discordAbre.tablet && iu.discordAbre.celular && r.s === 200 && !r.j.interfaz.relojClima && JSON.stringify(r.j.interfaz.discordAbre) === '{"tablet":false,"celular":true}');
     r = await call('POST', '/api/config', J({ interfaz: { relojClima: 1 } })); t('algo que no es sí o no → 400', r.s === 400);
-    await call('POST', '/api/config', J({ interfaz: { relojClima: true, discordAbre: true } }));
-    r = await call('POST', '/api/config', J({ interfaz: { relojSus: 'ninguno' } })); t('la suspensión siempre tiene reloj → 400', r.s === 400);
+    await call('POST', '/api/config', J({ interfaz: { relojClima: true, discordAbre: { tablet: true } } }));
     await call('POST', '/api/config', J({ interfaz: { reloj: 'clasico' } }));
     r = await call('POST', '/api/config', J({ interfaz: { suspension: 0 } })); t('suspensión: 30 minutos de fábrica, y se puede poner en nunca', iu.suspension === 30 && r.s === 200 && r.j.interfaz.suspension === 0);
     r = await call('POST', '/api/config', J({ interfaz: { suspension: 7 } })); t('un tiempo de suspensión que no está en la lista → 400', r.s === 400);
     await call('POST', '/api/config', J({ interfaz: { suspension: 30 } }));
-    r = await call('POST', '/api/config', J({ interfaz: { ocultar: { lateral: true, musica: false } } })); t('barras: a la vista de fábrica, y se pueden ocultar', !iu.ocultar.lateral && !iu.ocultar.musica && r.s === 200 && r.j.interfaz.ocultar.lateral === true);
-    r = await call('POST', '/api/config', J({ interfaz: { ocultar: { lateral: 1 } } })); t('barras que no son sí o no → 400', r.s === 400);
-    await call('POST', '/api/config', J({ interfaz: { ocultar: { lateral: false, musica: false } } }));
+    r = await call('POST', '/api/config', J({ interfaz: { ocultar: { tablet: { lateral: true, musica: false } } } })); t('barras: a la vista de fábrica, y se ocultan en cada dispositivo por su lado', !iu.ocultar.tablet.lateral && !iu.ocultar.celular.musica && r.s === 200 && r.j.interfaz.ocultar.tablet.lateral === true && r.j.interfaz.ocultar.celular.lateral === false);
+    r = await call('POST', '/api/config', J({ interfaz: { ocultar: { tablet: { lateral: 1 } } } })); t('barras que no son sí o no → 400', r.s === 400);
+    await call('POST', '/api/config', J({ interfaz: { ocultar: { tablet: { lateral: false, musica: false } } } }));
     var L = require('../web/nucleo/lugares'), O = L.original();
     delete O.inv.lol; O.q[3] = { a: 0, m: [null, null] };
     r = await call('POST', '/api/config', J({ interfaz: { lugares: L.original() } })); t('lugares con LoL, que todavía no está → 400', r.s === 400);
@@ -166,21 +163,40 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
       fs.writeFileSync(path.join(d, 'config.json'), JSON.stringify({ interfaz: { reloj: 'gordo', celular: ['claude'], lugares: { q: [{ a: 0, m: ['acc1', 'pomodoro'] }, { a: 1, m: ['acc2', null] }, { a: 1, m: ['clima', null] }, { a: 1, m: ['pc', null] }], inv: {} } } }));
       i = JSON.parse(require('child_process').execFileSync(process.execPath, ['-e', 'var C=require(process.argv[1]);C.init(process.argv[2]);console.log(JSON.stringify(C.interfaz()))', path.join(__dirname, '..', 'server', 'config.js'), d], { encoding: 'utf8' }).trim().split('\n').pop());
       t('una configuración de antes conserva los lugares', i.lugares && i.lugares.q[0].m.join() === 'dir1,pomodoro' && i.lugares.q[1].m[0] === 'dir2' && i.lugares.q[1].t === 1 && JSON.stringify(i.celular.p) === '[["dir1","resumen"],["claude"]]');
-      t('la suspensión sigue con el reloj que tenía, y Discord sin un lugar no se abre', i.relojSus === 'gordo' && i.relojClima === true && i.discordAbre === false);
+      t('conserva el reloj, y Discord sin un lugar no se abre en ninguno', i.reloj === 'gordo' && i.relojClima === true && !i.discordAbre.tablet && !i.discordAbre.celular);
       fs.writeFileSync(path.join(d, 'config.json'), JSON.stringify({ interfaz: { tema: 'menta', inicio: { tablet: [{ id: 'pc', f: 0, c: 0, z: 'm' }], celular: { grande: false, normal: [[{ id: { toString: 1 }, f: 0, c: 0, z: 'm' }], []], grandes: null } } } }));
       i = JSON.parse(require('child_process').execFileSync(process.execPath, ['-e', 'var C=require(process.argv[1]);C.init(process.argv[2]);console.log(JSON.stringify(C.interfaz()))', path.join(__dirname, '..', 'server', 'config.js'), d], { encoding: 'utf8' }).trim().split('\n').pop());
-      t('una cuadrícula del celular dañada no borra la de la tablet ni lo demás', i.tema === 'menta' && i.inicio.tablet.length === 1 && i.inicio.celular === null && i.relojSus === 'clasico' && i.discordAbre === true);
+      t('una cuadrícula del celular dañada no borra la de la tablet ni lo demás', i.tema === 'menta' && i.inicio.tablet.length === 1 && i.inicio.celular === null && i.reloj === 'clasico' && i.discordAbre.tablet);
       // Discord era un widget fijo: sale, y su lugar es donde se abre.
       function leer(x) { fs.writeFileSync(path.join(d, 'config.json'), JSON.stringify({ interfaz: x })); return JSON.parse(require('child_process').execFileSync(process.execPath, ['-e', 'var C=require(process.argv[1]);C.init(process.argv[2]);console.log(JSON.stringify(C.interfaz()))', path.join(__dirname, '..', 'server', 'config.js'), d], { encoding: 'utf8' }).trim().split('\n').pop()); }
       i = leer({ discordAbre: false, inicio: { tablet: [{ id: 'pc', f: 0, c: 0, z: 'm' }, { id: 'discord', f: 1, c: 3, z: 'a' }] } });
-      t('Discord sale de la cuadrícula y se abre en el cuarto más cercano', i.inicio.tablet.length === 1 && i.inicio.tablet[0].id === 'pc' && JSON.stringify(i.discord) === '{"tablet":{"t":2,"l":[2,1]},"celular":{"t":2,"l":null}}' && i.discordAbre === true);
+      t('Discord sale de la cuadrícula y se abre en el cuarto más cercano', i.inicio.tablet.length === 1 && i.inicio.tablet[0].id === 'pc' && JSON.stringify(i.discord) === '{"tablet":{"t":2,"l":[2,1],"pe":true,"so":true},"celular":{"t":2,"l":null}}' && i.discordAbre.tablet);
       i = leer({ lugares: { q: [{ a: 1, m: ['clima', null] }, { a: 1, m: ['discord', null] }, { a: 1, m: ['dir1', null] }, { a: 1, m: ['pc', null] }], inv: {} } });
-      t('también si venía de los cuatro lugares', JSON.stringify(i.discord.tablet) === '{"t":2,"l":[2,0]}' && i.discordAbre === true);
+      t('también si venía de los cuatro lugares', JSON.stringify(i.discord.tablet) === '{"t":2,"l":[2,0],"pe":true,"so":true}' && i.discordAbre.tablet);
+      function leer2(x) { fs.writeFileSync(path.join(d, 'config.json'), JSON.stringify({ interfaz: x })); return JSON.parse(require('child_process').execFileSync(process.execPath, ['-e', 'var C=require(process.argv[1]);C.init(process.argv[2]);console.log(JSON.stringify(C.get().interfaz))', path.join(__dirname, '..', 'server', 'config.js'), d], { encoding: 'utf8' }).trim().split('\n').pop()); }
+      // Una de la 0.6.2 entera: lo que era para los dos se copia a cada uno, y no se pierde nada.
+      var mt = { patio: 'fogon', cuero: 'suela', cumple: [5, 20], fechas: false, avisos: true }, ti = [{ id: 'reloj', f: 0, c: 0, z: 'a' }], ci = { grande: true, normal: [[{ id: 'pc', f: 0, c: 0, z: 'u' }], []], grandes: null };
+      i = leer({ tema: 'rosa', reloj: 'gordo', relojSus: 'galleta', relojClima: false, discordAbre: false, discord: { tablet: { t: 1, l: [3, 1] }, celular: { t: 1, l: null } }, letra: 'grande', suspension: 5, ocultar: { lateral: true, musica: false }, mate: mt, inicio: { tablet: ti, celular: ci } });
+      t('una de la 0.6.2 se abre sin perder nada', i.tema === 'rosa' && i.reloj === 'gordo' && !i.relojClima && i.letra === 'grande' && i.suspension === 5 && JSON.stringify([i.mate, i.inicio.tablet, i.inicio.celular]) === JSON.stringify([mt, ti, ci]) &&
+        JSON.stringify([i.ocultar, i.discordAbre, i.discord]) === '[{"tablet":{"lateral":true,"musica":false},"celular":{"lateral":true,"musica":false}},{"tablet":false,"celular":false},{"tablet":{"t":1,"l":[3,1],"pe":true,"so":true},"celular":{"t":1,"l":null}}]', JSON.stringify(i));
+      i = leer({ reloj: 'ninguno' }); t('sin reloj de antes de elegir el de la suspensión, el clásico', i.relojSus === 'clasico');
+      i = leer2({ disenos: { tablet: { a: 9, l: [{ id: 7, n: 'Bueno', o: { lateral: true, musica: false }, g: false, p: [[{ id: 'pc', f: 0, c: 0, z: 'm' }]] }, { id: 9, n: 'Malo', p: 1 }] } } }).disenos.tablet;
+      t('un diseño dañado no arrastra a los demás, y los tamaños viejos se ponen al día', i.a === 0 && i.l.length === 1 && i.l[0].n === 'Bueno' && i.l[0].p[0][0].z === 'u', JSON.stringify(i));
+      i = leer({ reloj: 'ninguno', relojSus: 'galleta' }); t('sin reloj, la suspensión conserva el suyo', i.reloj === 'ninguno' && i.relojSus === 'galleta');
       fs.rmSync(d, { recursive: true, force: true });
     })();
-    r = await call('POST', '/api/config', J({ interfaz: { discord: { tablet: { t: 1, l: [3, 1] } } } })); t('Discord: tamaño y lugar, cada dispositivo por su lado', r.s === 200 && JSON.stringify(r.j.interfaz.discord) === '{"tablet":{"t":1,"l":[3,1]},"celular":{"t":2,"l":null}}');
+    r = await call('POST', '/api/config', J({ interfaz: { discord: { tablet: { t: 1, l: [3, 1] } } } })); t('Discord: tamaño y lugar, cada dispositivo por su lado', r.s === 200 && JSON.stringify(r.j.interfaz.discord) === '{"tablet":{"t":1,"l":[3,1],"pe":true,"so":true},"celular":{"t":2,"l":null}}');
     r = await Promise.all([null, {}, { tablet: { t: 3, l: null } }, { tablet: { t: 1 } }, { celular: { t: 1, l: [4, 0] } }, { celular: { t: 1, l: [0, 2] } }, { celular: { t: 1, l: '00' } }].map(function (x) { return call('POST', '/api/config', J({ interfaz: { discord: x } })); })); t('Discord: lo que no cierra → 400', r.every(function (x) { return x.s === 400; }));
+    r = await call('POST', '/api/config', J({ interfaz: { discord: { tablet: { t: 2, l: null, pe: false, so: true } } } })); t('Discord: qué muestra en la tablet', r.s === 200 && r.j.interfaz.discord.tablet.pe === false && r.j.interfaz.discord.tablet.so === true);
+    r = await call('POST', '/api/config', J({ interfaz: { discord: { tablet: { t: 2, l: null, pe: false, so: false } } } })); t('sin personas ni sonidos → 400', r.s === 400);
     await call('POST', '/api/config', J({ interfaz: { discord: { tablet: { t: 2, l: null } } } }));
+    // Diseños: los que guarda la persona. El dispositivo no los baja.
+    var D1 = { id: 7, n: 'Noche', o: { lateral: true, musica: false }, g: false, p: [[{ id: 'reloj', f: 0, c: 0, z: 'a' }]] }, DC = { id: 8, n: 'Celu', o: { lateral: false, musica: false }, g: true, p: [[{ id: 'a:steam', f: 0, c: 0, z: 'u' }], []] };
+    r = await call('POST', '/api/config', J({ interfaz: { disenos: { tablet: { a: 7, l: [D1] } } } })); t('diseños: se guardan', r.s === 200 && JSON.stringify(r.j.interfaz.disenos.tablet) === JSON.stringify({ a: 7, l: [D1] }) && !r.j.interfaz.disenos.celular.l.length, JSON.stringify(r.j));
+    r = await call('POST', '/api/config', J({ interfaz: { disenos: { celular: { a: 0, l: [DC] } } } })); t('los del celular, aparte', r.s === 200 && r.j.interfaz.disenos.tablet.a === 7 && JSON.stringify(r.j.interfaz.disenos.celular) === JSON.stringify({ a: 0, l: [DC] }));
+    var ic = await call('GET', '/api/interfaz'); t('no viajan al dispositivo ni cambian su marca', !('disenos' in ic.j) && ic.h['x-interfaz'] === iu.v, ic.h['x-interfaz'] + ' ' + iu.v);
+    r = await Promise.all([null, { a: 1 }, { a: 0, l: 'x' }, { a: 0, l: [Object.assign({}, D1, { p: [[{ id: 'reloj', f: 9, c: 0, z: 'a' }]] })] }, { a: 0, l: [D1, D1] }, { a: 0, l: [Object.assign({}, D1, { n: '' })] }, { a: 0, l: Array.from({ length: 21 }, function (x, k) { return Object.assign({}, D1, { id: k + 1 }); }) }].map(function (x) { return call('POST', '/api/config', J({ interfaz: { disenos: { tablet: x } } })); })); t('diseños: uno elegido que no es un número → 400', (await call('POST', '/api/config', J({ interfaz: { disenos: { tablet: { a: 'constructor', l: [D1] } } } }))).s === 400); t('diseños: rotos, repetidos, sin nombre o más de 20 → 400', r.every(function (x) { return x.s === 400; }), r.map(function (x) { return x.s; }).join());
+    await call('POST', '/api/config', J({ interfaz: { disenos: { tablet: { a: 0, l: [] }, celular: { a: 0, l: [] } } } }));
     t('los temas son los de temas.css', require('../server/config').TEMAS.slice().sort().join() === (fs.readFileSync(path.join(__dirname, '..', 'web', 'styles', 'temas.css'), 'utf8').match(/^\[data-tema="\w+"\]/gm) || []).map(function (x) { return x.slice(12, -2); }).sort().join());
     fs.unlinkSync(path.join(tmp, 'config.json')); await sleep(1100);
     r = await call('POST', '/api/config', J({ mezclador: 'no' })); t('valor que no es sí/no → 400', r.s === 400);
@@ -306,6 +322,8 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     var ponerMed = function (o) { var x = med(); Object.assign(x, o); fs.writeFileSync(MED, JSON.stringify(x)); };
     var nombreApp = require('../server/modules/medios').nombreApp;
     t('nombre de la app a partir del AUMID', nombreApp('SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify') === 'Spotify' && nombreApp('Chrome') === 'Chrome' && nombreApp('vlc.exe') === 'Vlc' && nombreApp('Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic') === 'ZuneMusic');
+    var esSpotify = require('../server/modules/medios').esSpotify;
+    t('qué cuenta como Spotify', esSpotify('SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify') && esSpotify('Spotify.exe') && esSpotify('spotifast.exe') && !esSpotify('Chrome') && !esSpotify(null));
     r = await call('GET', '/api/medios'); t('sin nada sonando: hay false', r.s === 200 && r.j.supported === true && r.j.hay === false);
     ponerMed({ medio: { app: 'SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify', titulo: 'Tema', artista: 'Banda', album: 'Disco', sonando: true, pos: 1000, dur: 200000, tapa: true } });
     await sleep(450); r = await call('GET', '/api/medios');

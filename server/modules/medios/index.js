@@ -19,6 +19,8 @@ function nombreApp(aumid) {
   s = s.replace(/\.exe$/i, '').split(/[\\\/]/).pop().split('.').pop().replace(/_[a-z0-9]{13}$/, '');
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
 }
+// Spotify o Spotifast, otro cliente suyo: con la cuenta conectada, el estado sale de Spotify. El mismo criterio que EsSpotify en ayudante.cs.
+function esSpotify(aumid) { return /spotify|spotifast/i.test(String(aumid || '')); }
 function sha(s) { return crypto.createHash('sha1').update(s).digest('hex').slice(0, 16); }
 
 function crear(ctx) {
@@ -44,7 +46,7 @@ function crear(ctx) {
       if (!r.ok) throw new Error(r.error || 'error del ayudante');
       b = { supported: true, hay: !!r.hay, volumen: x[1], at: Date.now() };
       if (r.hay) {
-        b.app = nombreApp(r.app); b.spotify = /spotify/i.test(r.app || '');
+        b.app = nombreApp(r.app); b.spotify = esSpotify(r.app);
         b.titulo = r.titulo || ''; b.artista = r.artista || ''; b.album = r.album || '';
         b.sonando = !!r.sonando; b.pos = r.pos || 0; b.dur = r.dur || 0; b.puede = r.puede || {};
         b.tapa = r.tapa ? sha([r.app, b.titulo, b.artista, b.album].join('\u0000')) : '';
@@ -161,4 +163,4 @@ function crear(ctx) {
   };
 }
 
-module.exports = { crear: crear, nombreApp: nombreApp };
+module.exports = { crear: crear, nombreApp: nombreApp, esSpotify: esSpotify };

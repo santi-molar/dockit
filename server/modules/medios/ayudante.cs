@@ -65,14 +65,19 @@ class Ayudante {
   }
 
   // ---------- Sesión multimedia ----------
-  // La sesión actual de Windows; si está en pausa y hay otra sonando, esa (por ejemplo, un video en pausa y música).
+  // Spotify, si está sonando: un video que se abre no le saca el lugar. Si no, la sesión actual de Windows; y si está en pausa y
+  // hay otra sonando, esa (por ejemplo, un video en pausa y música).
   static GlobalSystemMediaTransportControlsSession Sesion() {
     if (gestor == null) gestor = R(GlobalSystemMediaTransportControlsSessionManager.RequestAsync());
     var actual = gestor.GetCurrentSession();
+    var todas = gestor.GetSessions();
+    foreach (var s in todas) if (EsSpotify(s) && Sonando(s)) return s;
     if (actual != null && Sonando(actual)) return actual;
-    foreach (var s in gestor.GetSessions()) if (Sonando(s)) return s;
+    foreach (var s in todas) if (Sonando(s)) return s;
     return actual;
   }
+  // Spotify o Spotifast, otro cliente suyo. El mismo criterio que esSpotify en index.js.
+  static bool EsSpotify(GlobalSystemMediaTransportControlsSession s) { return Regex.IsMatch(s.SourceAppUserModelId ?? "", "spotify|spotifast", RegexOptions.IgnoreCase); }
   static bool Sonando(GlobalSystemMediaTransportControlsSession s) {
     var i = s.GetPlaybackInfo();
     return i != null && i.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;

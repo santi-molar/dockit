@@ -1,8 +1,8 @@
 // Secciones de la página de la PC (/pc): categorías a la izquierda, como en el frame 09, y una sección por vez.
-// La elegida queda en la dirección (#accesos), así sobrevive a una recarga. pc.css muestra solo lo de esa sección (data-s).
+// La elegida queda en la dirección (#accesos), así sobrevive a una recarga. La de Notas aparece solo si su widget está puesto. pc.css muestra solo lo de esa sección (data-s).
 (function () {
   'use strict';
-  var SK = window.SK, $ = SK.$, botones = {};
+  var SK = window.SK, $ = SK.$, botones = {}, notas = true;
   var SECCIONES = [
     ['dispositivos', SK.t('Dispositivos'), SK.t('Cable USB y WiFi'), 'tablet', 'lavanda'],
     ['accesos', SK.t('Accesos'), SK.t('Programas, webs y atajos'), 'inicio', 'rosa'],
@@ -11,7 +11,7 @@
     ['conexiones', SK.t('Conexiones'), SK.t('Spotify, Discord y Windows'), 'enlace', 'amarillo'],
     ['general', 'General', SK.t('Idioma, avisos y clima'), 'ajustes', 'azul']
   ];
-  function pedida() { var k = location.hash.slice(1); return botones[k] ? k : 'dispositivos'; }
+  function pedida() { var k = location.hash.slice(1); return botones[k] && (k !== 'notas' || notas) ? k : 'dispositivos'; }
   function ver() {
     var k = pedida();
     document.body.setAttribute('data-seccion', k);
@@ -30,6 +30,12 @@
     b.addEventListener('click', function () { location.replace('#' + s[0]); });   // sin sumar pasos a Atrás
     botones[s[0]] = b;
   });
+  SK.seccionNotas = function (si) {
+    if (si === notas) return;
+    notas = si;
+    botones.notas.hidden = !si;
+    if (location.hash === '#notas') ver();
+  };
   // Si Dockit deja de responder se avisa en cualquier sección, y se borra solo cuando vuelve.
   SK.on('red', function (hay) { var p = $('sin-red'); if (p.hidden === hay) return; p.hidden = hay; p.textContent = hay ? '' : SK.t('Dockit no responde: fijate que esté abierto en la PC'); });
   window.addEventListener('hashchange', ver);

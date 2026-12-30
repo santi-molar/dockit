@@ -19,11 +19,11 @@
     letra: function () { return I.letra === 'grande' ? 'grande' : 'normal'; },
     reloj: function () { return estilo(I.reloj); },
     relojClima: function () { return I.relojClima !== false; },
-    relojSus: function () { return estilo(I.relojSus || I.reloj); },   // el de la suspensión se elige aparte
+    relojSus: function () { return estilo(I.reloj === 'ninguno' ? I.relojSus : I.reloj); },   // el de la suspensión es el de Inicio
     avisos: function () { return I.avisos === 'from' || I.avisos === 'off' ? I.avisos : 'txt'; },   // con texto, solo remitente, apagados
     suspension: function () { return typeof I.suspension === 'number' ? I.suspension : 30; },   // minutos; 0, nunca
-    ocultas: function () { return SK.lugares.opciones(I); },   // las barras que no se ven en Inicio
-    discord: function () { return I.discordAbre !== false; }   // si se abre en Inicio al tocar su acceso
+    ocultas: function () { return SK.lugares.opciones(I, SK.movil); },   // las barras que no se ven en Inicio
+    discord: function () { var a = I.discordAbre; if (a && typeof a === 'object') a = a[SK.movil ? 'celular' : 'tablet']; return a !== false; }   // si se abre en Inicio al tocar su acceso
   };
   SK.interfazPC = function (v) {
     if (!v || v === I.v || pidiendo) return;
@@ -35,7 +35,7 @@
       I = d;
       try { localStorage.setItem('sk.interfaz', JSON.stringify(d)); } catch (e) { /* dura hasta recargar */ }
       tema();
-      [['tema', 'tema'], ['mate', 'mate'], ['reloj', 'reloj'], ['relojSus', 'reloj'], ['relojClima', 'reloj'], ['discordAbre', 'widgets'], ['discord', 'widgets'], ['letra', 'letra'], ['avisos', 'avisos'], ['suspension', 'suspension'], ['inicio', 'widgets'], ['lugares', 'widgets'], ['directos', 'widgets'], ['celular', 'widgets'], ['ocultar', 'widgets'], ['pomodoro', 'pomodoro'], ['playlists', 'playlists']].forEach(function (x) {
+      [['tema', 'tema'], ['mate', 'mate'], ['reloj', 'reloj'], ['relojClima', 'reloj'], ['discordAbre', 'widgets'], ['discord', 'widgets'], ['letra', 'letra'], ['avisos', 'avisos'], ['suspension', 'suspension'], ['inicio', 'widgets'], ['lugares', 'widgets'], ['directos', 'widgets'], ['celular', 'widgets'], ['ocultar', 'widgets'], ['pomodoro', 'pomodoro'], ['playlists', 'playlists']].forEach(function (x) {
         if (JSON.stringify(antes[x[0]]) !== JSON.stringify(d[x[0]])) SK.emit('preferencias', x[1]);
       });
     });

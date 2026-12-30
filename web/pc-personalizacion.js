@@ -1,5 +1,5 @@
 // Personalización en la página de la PC (/pc). Dos partes: Inicio, qué hay en cada dispositivo y dónde (pc-organizar.js), y Aspecto: tema de
-// color, tamaño de la letra y suspensión. Es una sola para todos los dispositivos (server/config.js, interfaz), que la toman solos
+// color, tamaño de la letra y cuándo se suspende. Es una sola para todos los dispositivos (server/config.js, interfaz), que la toman solos
 // (nucleo/preferencias.js). Cada cambio se ve enseguida y se guarda después: si no se pudo, vuelve a lo guardado.
 (function () {
   'use strict';
@@ -16,20 +16,26 @@
   // Al conectar o desconectar la cuenta (pc-config.js) se vuelven a pedir.
   SK.olvidarPlaylists = function () { PL = null; plNota = ''; };
 
+  // Si el widget de notas está puesto en alguno de los dos: sin él, su sección no aparece (pc-nav.js).
+  SK.hayNotas = function (i) { var Q = SK.cuadricula; return !!Q.donde(Q.de(i, []), 'notas') || !!Q.dondeCelular(i, 'notas'); };
+
   // La llama pc-config.js cada vez que lee o guarda la configuración. fn(cambio, listo, fin): la guarda.
   SK.personalizacion = function (config, fn) {
     var antes = JSON.stringify([I, C && [C.discord, C.clima, C.claude]]);
     C = config; guardar = fn;
     if (!cola.length && !enviando) I = JSON.parse(JSON.stringify(C.interfaz));
     if (!el.inicio) crear();
+    SK.seccionNotas(SK.hayNotas(I));
     if (antes !== JSON.stringify([I, [C.discord, C.clima, C.claude]])) pintar();
   };
 
+  var SUYO = { inicio: 1, ocultar: 1, disenos: 1, discordAbre: 1, discord: 1 };   // va por dispositivo: { tablet, celular }, uno o los dos
   function cambiar(x) {
     Object.keys(x).forEach(function (k) {
-      if (k !== 'inicio') { I[k] = x[k]; return; }
-      Object.keys(x.inicio).forEach(function (d) { I.inicio[d] = x.inicio[d]; });
+      if (!SUYO[k]) { I[k] = x[k]; return; }
+      Object.keys(x[k]).forEach(function (d) { I[k][d] = x[k][d]; });
     });
+    SK.seccionNotas(SK.hayNotas(I));
     cola.push(x);
     pintar();
     mandar();
@@ -43,7 +49,7 @@
       enviando = false; bien = s === 200;
       if (bien) cola.shift(); else cola = [];
       if (cola.length) return mandar();
-      if (!bien) { I = JSON.parse(JSON.stringify(C.interfaz)); SK.organizador.olvidar(); pintar(); }
+      if (!bien) { I = JSON.parse(JSON.stringify(C.interfaz)); SK.seccionNotas(SK.hayNotas(I)); SK.organizador.olvidar(); pintar(); }
     });
   }
 
@@ -58,7 +64,7 @@
     });
     el.inicio = raiz.appendChild(SK.el('div', 'ps-inicio'));
     el.aspecto = raiz.appendChild(SK.el('div', 'ps-aspecto'));
-    SK.organizador.crear(el.inicio, { interfaz: function () { return I; }, config: function () { return C; }, cambiar: cambiar, opciones: opciones, discord: discord, cumple: function () { return cal.abierto && cal.ver && !!I.mate.cumple; } });
+    SK.organizador.crear(el.inicio, { interfaz: function () { return I; }, config: function () { return C; }, cambiar: cambiar, estilos: estilos, opciones: opciones, discord: discord, cumple: function () { return cal.abierto && cal.ver && !!I.mate.cumple; } });
   }
   function pintar() {
     el.solapas.forEach(function (b) { b.setAttribute('aria-pressed', b._k === solapa ? 'true' : 'false'); });
@@ -93,24 +99,47 @@
     b.appendChild(SK.el('i'));
     b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', si ? 'true' : 'false'); b.setAttribute('aria-label', texto);
   }
-  function relojes(caja, clase, elegido, k, fn) {
-    var g = caja.appendChild(SK.el('div', 'ps-relojes ' + clase));
+  function relojes(caja, elegido, fn) {
+    var g = caja.appendChild(SK.el('div', 'ps-relojes'));
     g.setAttribute('role', 'group'); g.setAttribute('aria-label', SK.t('Estilo del reloj'));
     SK.relojPC.ESTILOS.forEach(function (e) {
-      var b = boton(g, '', '', k + '-' + e[0], e[0] === elegido, function () { if (e[0] !== elegido) fn(e[0]); });
+      var b = boton(g, '', '', 'reloj-' + e[0], e[0] === elegido, function () { if (e[0] !== elegido) fn(e[0], e[1]); });
       b.innerHTML = SK.relojPC.tarjeta(e[0]);
-      b.title = e[1];
-      if (clase) b.appendChild(SK.texto('span', '', e[1])); else b.setAttribute('aria-label', e[1]);
+      b.title = e[1]; b.setAttribute('aria-label', e[1]);
     });
   }
 
   // ---------- Lo de cada widget, en el panel de Inicio ----------
-  function opciones(p, id, a, d) {
+  function conMate(x) { var n = {}; Object.keys(I.mate).forEach(function (k) { n[k] = k in x ? x[k] : I.mate[k]; }); return n; }
+  // Lo que se elige también antes de agregarlo: el estilo del reloj y el lugar y el cuero del mate.
+  function estilos(p, id) {
+    var g, hacer = SK.organizador.hacer;
     if (id === 'reloj') {
       p.appendChild(SK.texto('h3', '', SK.t('Estilo')));
-      relojes(p, '', I.reloj === 'ninguno' ? I.relojSus : I.reloj, 'reloj', function (v) { cambiar({ reloj: v }); });
-      llave(p, SK.t('Mostrar el clima'), '', 'reloj-clima', I.relojClima, function () { cambiar({ relojClima: !I.relojClima }); });
+      relojes(p, I.reloj === 'ninguno' ? I.relojSus : I.reloj, function (v, n) { hacer({ reloj: v }, SK.t('Reloj {0}.', n), SK.t('También en la suspensión.')); });
+      p.appendChild(SK.texto('p', 'nota', SK.t('También es el de la suspensión, en grande.')));
+      llave(p, SK.t('Mostrar el clima'), '', 'reloj-clima', I.relojClima, function () { hacer({ relojClima: !I.relojClima }); });
     }
+    if (id !== 'mate') return;
+    p.appendChild(SK.texto('h3', '', SK.t('Lugar')));
+    g = p.appendChild(SK.el('div', 'ps-mate'));
+    g.setAttribute('role', 'group'); g.setAttribute('aria-label', SK.t('Lugar'));
+    [['galeria', SK.t('Galería')], ['aljibe', 'Aljibe'], ['fogon', SK.t('Fogón')]].forEach(function (x) {
+      var b = boton(g, 'ps-patio', '', 'patio-' + x[0], I.mate.patio === x[0], function () { if (I.mate.patio !== x[0]) hacer({ mate: conMate({ patio: x[0] }) }); });
+      b.appendChild(SK.miniMate({ patio: x[0], cuero: I.mate.cuero }, 143, 167, 76 / 143));
+      b.appendChild(SK.texto('span', '', x[1]));
+    });
+    p.appendChild(SK.texto('h3', '', SK.t('Cuero')));
+    g = p.appendChild(SK.el('div', 'ps-cueros'));
+    g.setAttribute('role', 'group'); g.setAttribute('aria-label', SK.t('Cuero'));
+    [['bordo', SK.t('Bordó')], ['suela', SK.t('Suela')], ['negro', SK.t('Negro')], ['verde', SK.t('Verde')]].forEach(function (x) {
+      var b = boton(g, '', '', 'cuero-' + x[0], I.mate.cuero === x[0], function () { if (I.mate.cuero !== x[0]) hacer({ mate: conMate({ cuero: x[0] }) }); });
+      b.style.background = SK.MATE.cueros[x[0]].split(' ')[0];
+      b.title = x[1]; b.setAttribute('aria-label', x[1]);
+    });
+  }
+  function opciones(p, id, a, d) {
+    if (id === 'reloj') estilos(p, id);
     if (id === 'pomodoro') pomodoro(p);
     if (id === 'mate') mate(p); else cal.abierto = false;
     if (id === 'spotify' && !d.movil) playlists(p);
@@ -121,59 +150,42 @@
     ir(p, SK.t('Editar en Accesos'), 'accesos', a.id);
   }
   function ir(p, texto, seccion, acceso) { boton(p, 'boton ps-ir', texto, 'ir', null, function () { if (acceso) SK.pc.elegir(acceso); location.replace('#' + seccion); }); }
-  // Discord al usarlo. d: { dev, t (filas), automatico, lugares: [{ f, c, nombre, puesto }], filas (del mapa), aviso: { mal, texto } }, de pc-organizar.js.
+  // Discord al usarlo. d: { dev, abre, como: { t, l, pe, so }, poner(cambio, b, t), abrir(si), lugar() }, de pc-organizar.js.
   function discord(p, d) {
-    var g, f;
-    function poner(t, l) { var x = {}; x[d.dev] = { t: t, l: l }; cambiar({ discord: x }); }
-    var l = I.discord[d.dev].l;
-    llave(p, SK.t('Abrirlo en Inicio'), '', 'discord-abre', I.discordAbre, function () { cambiar({ discordAbre: !I.discordAbre }); });
-    if (I.discordAbre) {
-      p.appendChild(SK.texto('h3', '', SK.t('Tamaño')));
-      g = p.appendChild(SK.el('div', 'ps-tamanos'));
-      [[2, d.dev === 'celular' ? SK.t('Pantalla entera') : SK.t('2 × 4 · Completo')], [1, SK.t('1 × 4 · Simple')]].forEach(function (x) {
-        var b = boton(g, '', '', 'dc-t' + x[0], d.t === x[0], function () { if (d.t !== x[0]) poner(x[0], l); }), i = b.appendChild(SK.el('i'));
-        i.style.width = '52px'; i.style.height = x[0] * 13 + 'px';
-        b.appendChild(SK.texto('span', '', x[1]));
-      });
-      if (d.lugares.length) {
-        f = fila(p, SK.t('Dónde se abre'));
-        f.classList.add('ps-donde');
-        boton(f, 'chip', SK.t('Automático'), 'dc-auto', d.automatico, function () { var x = d.lugares.filter(function (y) { return y.puesto; })[0] || d.lugares[0]; poner(d.t, d.automatico ? [x.f, x.c] : null); });
-        g = p.appendChild(SK.el('div', 'ps-mapa'));
-        g.style.height = d.dev === 'tablet' ? '170px' : '130px';
-        g.setAttribute('role', 'group'); g.setAttribute('aria-label', SK.t('Dónde se abre'));
-        d.lugares.forEach(function (x) {
-          var b = boton(g, '', '', 'dc-' + x.f + x.c, x.puesto, function () { poner(d.t, [x.f, x.c]); });
-          b.title = x.nombre; b.setAttribute('aria-label', x.nombre);
-          if (x.puesto && d.automatico) b.setAttribute('aria-pressed', 'mixed');
-        });
-      }
-      p.appendChild(SK.texto('p', 'nota' + (d.aviso.mal ? ' aviso-t' : ''), d.aviso.texto));
+    var g, D = d.como, tablet = d.dev === 'tablet';
+    function muestra(k) {
+      return function () {
+        var x = { pe: D.pe, so: D.so };
+        x[k] = !x[k];
+        if (x.pe || x.so) d.poner(x); else d.poner({ t: 1, pe: true, so: true }, SK.t('Pasó a Simple.'), SK.t('Sin personas ni sonidos, el panel es solo botones.'));
+      };
     }
-    ir(p, SK.t('Ir a Conexiones'), 'conexiones');
+    llave(p, SK.t('Abrir su panel en Inicio'), '', 'discord-abre', d.abre, function () { d.abrir(!d.abre); });
+    if (!d.abre) return;
+    p.appendChild(SK.texto('h3', '', SK.t('Tamaño del panel')));
+    g = p.appendChild(SK.el('div', 'ps-tamanos'));
+    [[2, SK.t('Completo')], [1, SK.t('Simple')]].forEach(function (x) {
+      var b = boton(g, '', '', 'dc-t' + x[0], D.t === x[0], function () { if (D.t !== x[0]) d.poner({ t: x[0] }); }), i = b.appendChild(SK.el('i'));
+      i.style.width = x[0] === 2 && !tablet ? '72px' : '52px'; i.style.height = x[0] === 1 ? '13px' : tablet ? '26px' : '34px';
+      b.appendChild(SK.texto('span', '', x[1]));
+    });
+    if (tablet && D.t === 2) {
+      p.appendChild(SK.texto('h3', '', SK.t('Qué muestra')));
+      llave(p, SK.t('Personas del canal'), '', 'dc-personas', D.pe, muestra('pe'));
+      llave(p, SK.t('Sonidos'), '', 'dc-sonidos', D.so, muestra('so'));
+    }
+    if (!tablet && D.t === 2) return;   // ocupa la pantalla entera
+    p.appendChild(SK.texto('h3', '', SK.t('Dónde se abre')));
+    d.lugar();
+    boton(p, 'chip ps-automatico', SK.t('Que elija {0}', 'Dockit'), 'dc-auto', !D.l, function () { if (D.l) d.poner({ l: null }); });
   }
   // Patio, cuero, cumpleaños y lo demás. El calendario ocupa el lugar de las opciones, y la vista muestra el mate vestido.
   var MESES = SK.t('enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre').split(' '), cal = { abierto: false, mes: 0, ver: false };
   function mate(p) {
-    var g, b, c = I.mate.cumple;
-    function pon(x) { var n = {}; Object.keys(I.mate).forEach(function (k) { n[k] = I.mate[k]; }); Object.keys(x).forEach(function (k) { n[k] = x[k]; }); cambiar({ mate: n }); }
+    var b, c = I.mate.cumple;
+    function pon(x) { cambiar({ mate: conMate(x) }); }
     if (cal.abierto) return calendario(p, pon);
-    p.appendChild(SK.texto('h3', '', SK.t('Patio')));
-    g = p.appendChild(SK.el('div', 'ps-mate'));
-    g.setAttribute('role', 'group'); g.setAttribute('aria-label', SK.t('Patio'));
-    [['galeria', SK.t('Galería')], ['aljibe', 'Aljibe'], ['fogon', SK.t('Fogón')]].forEach(function (x) {
-      b = boton(g, 'ps-patio', '', 'patio-' + x[0], I.mate.patio === x[0], function () { pon({ patio: x[0] }); });
-      b.appendChild(SK.miniMate({ patio: x[0], cuero: I.mate.cuero }, 143, 167, 76 / 143));
-      b.appendChild(SK.texto('span', '', x[1]));
-    });
-    p.appendChild(SK.texto('h3', '', SK.t('Cuero')));
-    g = p.appendChild(SK.el('div', 'ps-mate'));
-    g.setAttribute('role', 'group'); g.setAttribute('aria-label', SK.t('Cuero'));
-    [['bordo', SK.t('Bordó')], ['suela', SK.t('Suela')], ['negro', SK.t('Negro')], ['verde', SK.t('Verde')]].forEach(function (x) {
-      b = boton(g, 'ps-cuero', '', 'cuero-' + x[0], I.mate.cuero === x[0], function () { pon({ cuero: x[0] }); });
-      b.appendChild(SK.el('i')).style.background = SK.MATE.cueros[x[0]].split(' ')[0];
-      b.appendChild(SK.texto('span', '', x[1]));
-    });
+    estilos(p, 'mate');
     b = boton(p, 'ps-uso ps-cumple', '', 'cumple', null, function () { cal.abierto = true; cal.ver = !!c; cal.mes = c ? c[0] - 1 : new Date().getMonth(); pintar(); });
     b.appendChild(SK.texto('span', '', SK.t('Tu cumpleaños')));
     b.appendChild(SK.texto('span', '', c ? SK.t('{0} de {1}', c[1], MESES[c[0] - 1]) : SK.t('Elegir')));
@@ -282,10 +294,6 @@
     chips(fila(izq, SK.t('Letra de las canciones'), SK.t('El tamaño en la pantalla de Letra.')), SK.t('Letra de las canciones'), 'letra', [['normal', 'Normal'], ['grande', SK.t('Grande')]], I.letra, function (x) { cambiar({ letra: x }); });
 
     der.appendChild(SK.texto('h3', '', SK.t('Suspensión')));
-    v = der.appendChild(SK.el('div', 'ps-suspension', SK.relojPC.suspension(I.relojSus, !!C.clima)));
-    if (I.tema !== 'dockit') v.setAttribute('data-tema', I.tema);
-    SK.relojes.ajustar(v);
-    relojes(der, 'grandes', I.relojSus, 'sus', function (x) { cambiar({ relojSus: x }); });
     fila(der, SK.t('Suspender sin uso'), SK.t('También a mano, tocando el reloj o desde el engranaje.'));
     chips(der, SK.t('Suspender sin uso'), 'suspension', [[5, '5 min'], [10, '10 min'], [15, '15 min'], [30, '30 min'], [60, SK.t('1 hora')], [0, SK.t('Nunca')]], I.suspension, function (x) { cambiar({ suspension: x }); });
     el.aspecto.scrollTop = arriba;

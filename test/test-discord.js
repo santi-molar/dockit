@@ -25,7 +25,7 @@ async function servidor() {
   var dir = path.join(tmp, 'srv'), mock = mockLib.start({ dir: ipc, apiPort: 4002, clientId: ID, secret: SECRET }), r, i;
   fs.mkdirSync(dir);
   await new Promise(function (ok) { mock.listen(ok); });
-  var s = await testSrv.start({ DOCKIT_DATA_DIR: dir, DISCORD_API_BASE: 'http://127.0.0.1:4002', DISCORD_IPC_DIR: ipc, DISCORD_RETRY_MS: '150' });
+  var s = await testSrv.start({ DOCKIT_DATA_DIR: dir, DISCORD_API_BASE: 'http://127.0.0.1:4002', DISCORD_CDN_BASE: 'http://127.0.0.1:4002', DISCORD_IPC_DIR: ipc, DISCORD_RETRY_MS: '150' });
   function api(m, p, c) { return pedir(s.port, m, p, c); }
   async function hasta(estado) { for (i = 0; i < 60; i++) { r = await api('GET', '/api/discord'); if (r.j.state === estado) return true; await sleep(50); } return false; }
   try {
@@ -40,6 +40,17 @@ async function servidor() {
     r = await api('POST', '/api/discord/connect'); t('autorizar responde enseguida', r.s === 202);
     t('autorizado: listo', await hasta('ready'));
     r = await api('POST', '/api/discord/voice', { mute: true }); t('silenciar desde la API', r.s === 200 && r.j.mute === true && mock.st.mute === true);
+    mock.st.chan = { id: 'c1', name: 'Voz', guild_id: 'g1', voice_states: [mock.persona('21', 'Ana', { avatar: 'abc123' }), mock.persona('22', 'Bruno')] };
+    for (i = 0; i < 100; i++) { r = await api('GET', '/api/discord?gente=1'); if (r.j.channel) break; await sleep(50); }
+    t('las personas llegan solo a quien las pide', r.j.gente.length === 2 && (await api('GET', '/api/discord')).j.gente === undefined);
+    r = await api('GET', '/api/discord?gente=1'); await sleep(200);
+    var espera = api('GET', '/api/discord?gente=1&v=' + (await api('GET', '/api/discord?gente=1')).j.v), t0 = Date.now(); mock.evento('SPEAKING_START', { user_id: '22' });
+    r = await espera; t('quien habla llega enseguida', r.j.gente[1].h === true && Date.now() - t0 < 1000);
+    r = await api('POST', '/api/discord/persona', { id: '21', v: 40 }); t('volumen de una persona desde la API', r.s === 200 && r.j.gente[0].v === 40);
+    t('volúmenes inválidos: se rechazan', (await api('POST', '/api/discord/persona', { id: '21', v: 201 })).s === 400 && (await api('POST', '/api/discord/persona', { id: '21' })).s === 400 && (await api('POST', '/api/discord/persona', { id: '21', ap: 1 })).s === 400);
+    t('quien no está: 409', (await api('POST', '/api/discord/persona', { id: '9', v: 1 })).s === 409);
+    r = await api('GET', '/api/discord/foto?id=21&h=abc123'); t('la foto la baja la PC', r.s === 200 && r.txt === 'foto de 21');
+    t('solo las del canal', (await api('GET', '/api/discord/foto?id=9&h=abc123')).s === 404 && (await api('GET', '/api/discord/foto?id=21&h=otra')).s === 404 && (await api('GET', '/api/discord/foto?id=22&h=')).s === 404);
     r = await api('POST', '/api/discord/voice', { mute: 'si' }); t('un valor inválido se rechaza', r.s === 400);
     r = await api('POST', '/api/config', { idioma: 'es', mezclador: false }); r = await api('GET', '/api/discord'); t('otro cambio de configuración no corta la conexión', r.j.state === 'ready');
     await api('POST', '/api/config', { discord: { clientId: '999999999999999999', clientSecret: SECRET } });
@@ -49,7 +60,7 @@ async function servidor() {
     t('al quitarlo se borran la clave y la autorización', r.j.discord === null && !fs.existsSync(path.join(dir, 'discord.json')) && fs.readFileSync(path.join(dir, 'config.json'), 'utf8').indexOf(SECRET) < 0);
     r = await api('GET', '/api/discord'); t('y queda sin configurar', r.j.state === 'not_configured');
     var P = require('../server/modules/wifi/permisos');
-    t('por WiFi se usa pero no se configura ni se autoriza', !P.negar('POST', '/api/discord/voice', {}) && !P.negar('GET', '/api/discord', {}) && !!P.negar('POST', '/api/discord/connect', {}) && !!P.negar('POST', '/api/config', {}));
+    t('por WiFi se usa pero no se configura ni se autoriza', !P.negar('POST', '/api/discord/voice', {}) && !P.negar('POST', '/api/discord/persona', {}) && !P.negar('GET', '/api/discord/foto', {}) && !P.negar('GET', '/api/discord', {}) && !!P.negar('POST', '/api/discord/connect', {}) && !!P.negar('POST', '/api/config', {}));
   } finally { s.kill(); await new Promise(function (ok) { mock.close(ok); }); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* lo borra Windows */ } }
 }
 
@@ -63,7 +74,7 @@ async function servidor() {
 
   var mock = mockLib.start({ dir: ipc, apiPort: 4002, clientId: ID, secret: SECRET });
   var logs = [];
-  var d = create({ clientId: ID, clientSecret: SECRET, ipcDir: ipc, dataDir: data, apiBase: 'http://127.0.0.1:4002', retryMs: 150, log: function (m) { logs.push(String(m)); } });
+  var d = create({ clientId: ID, clientSecret: SECRET, ipcDir: ipc, dataDir: data, apiBase: 'http://127.0.0.1:4002', retryMs: 150, miraMs: 800, log: function (m) { logs.push(String(m)); } });
   var S = function () { return d.status(); };
   console.log('Conexión y autorización');
   t('Discord cerrado: estado discord_closed', await until(function () { return S().state === 'discord_closed'; }));
@@ -109,6 +120,30 @@ async function servidor() {
   mock.st.userMuteSilent = true; mock.st.mute = true;
   t('sin suscripción a eventos: la consulta periódica mantiene el estado', await until(function () { return S().mute === true; }, 4000));
   mock.st.noSubscribe = false; mock.userChange(false, false);
+
+  console.log('Personas del canal');
+  var E = mock.evento, P = mock.persona, gente = function () { return d.status(true).gente; }, uno = function (id) { return gente().filter(function (p) { return p.id === id; })[0]; };
+  mock.st.chan = { id: 'c7', name: 'Charla', guild_id: 'g1', voice_states: [P('1', 'Tester D'), P('21', 'Ana', { nick: 'Anita', avatar: 'abc123' }), P('22', 'Bruno', { mic: true, volume: 130 })] };
+  t('sin pedirlas, el estado no trae personas ni se suscribe', await until(function () { return S().channel && S().channel.id === 'c7'; }, 5000) && S().gente === undefined && !mock.st.subs.length);
+  t('los demás del canal, sin uno mismo, con apodo, foto, micrófono y volumen', gente().length === 2 && JSON.stringify(gente()[0]) === JSON.stringify({ id: '21', n: 'Anita', f: 'abc123', mic: false, ap: false, v: 100, h: false }) && uno('22').mic && uno('22').v === 130);
+  t('al mirarlas se suscribe a los cinco eventos de ese canal', await until(function () { return mock.st.subs.length === 5 && mock.st.subs.every(function (x) { return /:c7$/.test(x); }); }, 1000));
+  await sleep(100);
+  E('SPEAKING_START', { user_id: '21' }); t('habla', await until(function () { return uno('21').h; }, 500));
+  E('SPEAKING_STOP', { user_id: '21' }); t('deja de hablar', await until(function () { return !uno('21').h; }, 500));
+  mock.st.chan.voice_states.splice(1, 0, P('23', 'Cami')); E('VOICE_STATE_CREATE', P('23', 'Cami'));
+  t('quien entra va al final: los demás no se mueven', await until(function () { return gente().map(function (p) { return p.id; }).join() === '21,22,23'; }, 500));
+  E('VOICE_STATE_UPDATE', P('21', 'Ana', { mic: true })); t('apaga el micrófono', await until(function () { return uno('21').mic; }, 500));
+  mock.st.chan.voice_states = mock.st.chan.voice_states.filter(function (x) { return x.user.id !== '22'; }); E('VOICE_STATE_DELETE', { user: { id: '22' } });
+  t('quien sale se va', await until(function () { return !uno('22'); }, 500));
+  r = await d.setPersona('21', { v: 170, ap: true }); t('volumen y silencio, confirmados por Discord', r.gente[0].v === 170 && r.gente[0].ap && mock.st.chan.voice_states.some(function (x) { return x.user.id === '21' && x.volume === 170 && x.mute; }));
+  t('de alguien que no está: no se manda nada', (await rejects(d.setPersona('99', { v: 50 }))).code === 'no_persona' && mock.st.persona === 1);
+  mock.st.chan = { id: 'c8', name: 'Otra', guild_id: 'g1', voice_states: [P('31', 'Dante')] };
+  t('al cambiar de canal se renuevan los eventos y las personas', await until(function () { return gente().length === 1 && !!uno('31') && mock.st.subs.length === 5 && mock.st.subs.every(function (x) { return /:c8$/.test(x); }); }, 5000));
+  t('si nadie las mira, deja de escuchar', await until(function () { return !mock.st.subs.length; }, 2500));
+  mock.st.noGente = true;
+  t('sin eventos, la lista del canal igual llega', gente().length === 1); await sleep(100);
+  t('y Discord sigue listo', S().state === 'ready');
+  mock.st.noGente = false; mock.st.chan = chan0;
 
   console.log('Reconexión');
   var before = mock.st.authorizeCalls; mock.kick();

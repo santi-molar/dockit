@@ -3,30 +3,43 @@
 // Protocolo según https://docs.discord.com/developers/topics/rpc :
 //   marco = [opcode int32 LE][largo int32 LE][JSON]; HANDSHAKE {v:1, client_id} -> READY; AUTHORIZE -> code -> /oauth2/token
 //   -> AUTHENTICATE; GET_VOICE_SETTINGS / SET_VOICE_SETTINGS {mute, deaf}; SUBSCRIBE VOICE_SETTINGS_UPDATE.
+// Las personas del canal salen de los voice_states de GET_SELECTED_VOICE_CHANNEL y, solo mientras alguien las mira, de los eventos
+// DE_GENTE; su volumen, para uno solo, se cambia con SET_USER_VOICE_SETTINGS.
 // Estados: not_configured | discord_closed | connecting | needs_auth | authorizing | scope_error | auth_error | error | ready
 // Nunca se simula un estado: mute/deaf salen siempre de Discord (GET_VOICE_SETTINGS o el evento de actualización).
 var TX = require('../../idioma');
 var net = require('net'), fs = require('fs'), path = require('path');
 var OP = { HANDSHAKE: 0, FRAME: 1, CLOSE: 2, PING: 3, PONG: 4 };
+var DE_GENTE = ['VOICE_STATE_CREATE', 'VOICE_STATE_UPDATE', 'VOICE_STATE_DELETE', 'SPEAKING_START', 'SPEAKING_STOP'];
 var SCOPES = ['rpc', 'rpc.voice.read', 'rpc.voice.write'];
 
 function coded(code, msg, extra) { var e = new Error(msg || code); e.code = code; if (extra) e.extra = extra; return e; }
 
-// Canal de voz para la tarjeta. Sin la lista de quiénes están: no se muestra, y cada cambio cortaría la espera de la página.
+// Canal de voz para la tarjeta. Quiénes están va aparte (gente), solo para quien los muestra.
 function shapeChannel(c, guildNames) {
   return { id: c.id ? String(c.id) : null, name: String(c.name || '?'), guild: (guildNames && c.guild_id && guildNames[c.guild_id]) || null };
+}
+
+// Una persona del canal. mic: con el micrófono apagado (por ella o por el servidor); ap: silenciada solo para uno.
+function persona(x) {
+  var u = (x && x.user) || {}, v = (x && x.voice_state) || {}, n = Math.round(x && x.volume);
+  if (!u.id) return null;
+  return { id: String(u.id), n: String(x.nick || u.global_name || u.username || '?'), f: /^\w+$/.test(u.avatar || '') ? u.avatar : '',
+    mic: !!(v.mute || v.self_mute || v.suppress), ap: !!x.mute, v: n >= 0 && n <= 200 ? n : 100 };
 }
 
 function create(o) {
   var cfg = {
     id: String(o.clientId || ''), secret: String(o.clientSecret || ''), redirect: o.redirectUri || 'http://127.0.0.1',
-    api: o.apiBase || 'https://discord.com/api', dir: o.ipcDir || null, data: o.dataDir, retry: o.retryMs || 4000, saludo: o.handshakeMs || 6000,
+    api: o.apiBase || 'https://discord.com/api', dir: o.ipcDir || null, data: o.dataDir, retry: o.retryMs || 4000, saludo: o.handshakeMs || 6000, mira: o.miraMs || 5000,
     log: o.log || function () { }
   };
   var configured = /^\d{17,20}$/.test(cfg.id) && cfg.secret.length >= 16;
-  var S = { state: configured ? 'discord_closed' : 'not_configured', detail: '', mute: null, deaf: null, user: null, missing: [], busy: false, lastSync: 0, chan: null, chanId: null, guildId: null, chanReady: false, lastChan: 0, dead: {}, playV: {} };
+  var S = { state: configured ? 'discord_closed' : 'not_configured', detail: '', mute: null, deaf: null, user: null, missing: [], busy: false, lastSync: 0, chan: null, chanId: null, guildId: null, chanReady: false, lastChan: 0, dead: {}, playV: {},
+    yo: null, gente: [], habla: {} };   // gente: los demás del canal, siempre en el mismo orden; habla: id -> 1
   var sock = null, buf = Buffer.alloc(0), pend = {}, seq = 0, tokens = null, want = 0, retryT = null, connecting = false, chain = Promise.resolve(), readyCb = null, gen = 0;
   var guilds = null, guildTried = false, chanBusy = false;
+  var oye = null, oyeT = null, mira = 0;   // oye: el canal de los eventos de personas; mira: cuándo se pidieron por última vez
   var lastSounds = {}; // id -> guild_id de la última lista recibida (para PLAY_SOUNDBOARD_SOUND)
   var TF = cfg.data ? path.join(cfg.data, 'discord.json') : null;
   var DF = cfg.data ? path.join(cfg.data, 'discord-sounds.json') : null;
@@ -79,10 +92,12 @@ function create(o) {
 
   function set(state, detail) {
     S.state = state; S.detail = detail || '';
-    if (state !== 'ready') { S.mute = null; S.deaf = null; S.chan = null; S.chanId = null; S.guildId = null; S.chanReady = false; S.dead = {}; }
+    if (state !== 'ready') { S.mute = null; S.deaf = null; S.chan = null; S.chanId = null; S.guildId = null; S.chanReady = false; S.dead = {}; S.gente = []; S.habla = {}; oye = null; }
   }
-  function snapshot() {
-    return { configured: configured, state: S.state, detail: S.detail, mute: S.mute, deaf: S.deaf, user: S.user, missing_scopes: S.missing.slice(), busy: S.busy, authorized: !!tokens, channel_ready: S.chanReady, channel: S.chan };
+  function snapshot(gente) {
+    var r = { configured: configured, state: S.state, detail: S.detail, mute: S.mute, deaf: S.deaf, user: S.user, missing_scopes: S.missing.slice(), busy: S.busy, authorized: !!tokens, channel_ready: S.chanReady, channel: S.chan };
+    if (gente) r.gente = S.gente.map(function (p) { return Object.assign({}, p, { h: !!S.habla[p.id] && !p.ap }); });
+    return r;
   }
   // ---- transporte ----
   function pipePaths() {
@@ -125,13 +140,14 @@ function create(o) {
     if (op === OP.CLOSE) { try { m = JSON.parse(body); } catch (e) { m = {}; } S.closeInfo = m; if (readyCb) { readyCb(coded('closed', (m.message || TX.t('Discord cerró la conexión')) + (m.code ? ' (' + m.code + ')' : ''))); } return; }
     if (op !== OP.FRAME) return;
     try { m = JSON.parse(body); } catch (e) { return; }
-    if (m.cmd === 'DISPATCH' && m.evt === 'READY') { if (m.data && m.data.user) { S.user = m.data.user.global_name || m.data.user.username || null; } if (readyCb) readyCb(null); return; }
+    if (m.cmd === 'DISPATCH' && m.evt === 'READY') { if (m.data && m.data.user) { S.user = m.data.user.global_name || m.data.user.username || null; S.yo = m.data.user.id ? String(m.data.user.id) : null; } if (readyCb) readyCb(null); return; }
     if (m.cmd === 'DISPATCH' && m.evt === 'VOICE_SETTINGS_UPDATE') {
       if (S.state !== 'ready') return;
       if (m.data && typeof m.data.mute === 'boolean' && typeof m.data.deaf === 'boolean') { S.mute = m.data.mute; S.deaf = m.data.deaf; S.lastSync = Date.now(); }
       else syncVoice().catch(function () { /* se reintenta en el próximo estado */ });
       return;
     }
+    if (m.cmd === 'DISPATCH' && DE_GENTE.indexOf(m.evt) >= 0) { if (oye) deGente(m.evt, m.data || {}); return; }
     if (m.nonce && pend[m.nonce]) {
       var p = pend[m.nonce]; delete pend[m.nonce]; clearTimeout(p.t);
       if (m.evt === 'ERROR') p.no(coded('rpc_' + (m.data && m.data.code), (m.data && m.data.message) || TX.t('Error de Discord'), m.data)); else p.ok(m.data);
@@ -194,6 +210,42 @@ function create(o) {
       return null; // p. ej. 4006: solo se pierde el nombre del servidor
     }
   }
+  // ---- personas del canal ----
+  // Alguien nuevo va al final y quien ya estaba conserva su lugar.
+  function poner(p) {
+    var i;
+    if (!p || p.id === S.yo) return;
+    for (i = 0; i < S.gente.length; i++) if (S.gente[i].id === p.id) { S.gente[i] = p; return; }
+    S.gente.push(p);
+  }
+  function ponerTodos(l) {
+    var hay = {};
+    l = (Array.isArray(l) ? l : []).map(persona).filter(Boolean);
+    l.forEach(function (p) { hay[p.id] = 1; });
+    S.gente = S.gente.filter(function (p) { return hay[p.id]; });
+    l.forEach(poner);
+  }
+  function deGente(evt, d) {
+    var p, id;
+    if (evt === 'SPEAKING_START') S.habla[d.user_id] = 1;
+    else if (evt === 'SPEAKING_STOP') delete S.habla[d.user_id];
+    else if (evt === 'VOICE_STATE_DELETE') { id = String((d.user && d.user.id) || ''); S.gente = S.gente.filter(function (x) { return x.id !== id; }); delete S.habla[id]; }
+    else { p = persona(d); poner(p); if (p && p.mic) delete S.habla[p.id]; }
+  }
+  // Se escuchan solo con el panel abierto y las personas a la vista (mira), y en el canal de ahora. Sin permiso queda
+  // la lista que trae el canal, sin el aro de quien habla; si Discord no contestó, se vuelve a probar.
+  function atender() {
+    var nuevo = S.state === 'ready' && sock && Date.now() - mira < cfg.mira ? S.chanId : null, viejo = oye;
+    if (!nuevo && oyeT) { clearInterval(oyeT); oyeT = null; }
+    if (nuevo === viejo) return;
+    oye = nuevo; S.habla = {};
+    if (viejo && sock) suscribir('UNSUBSCRIBE', viejo).catch(function () { /* ya no estaba */ });
+    if (!nuevo) return;
+    if (!oyeT) { oyeT = setInterval(atender, cfg.mira / 2); if (oyeT.unref) oyeT.unref(); }
+    // La lista se vuelve a leer después de suscribirse: así no se pierde a quien entró o salió en el medio.
+    suscribir('SUBSCRIBE', nuevo).then(syncChannel).catch(function (e) { cfg.log('Personas de Discord: ' + e.message); if (e.code === 'timeout' && oye === nuevo) oye = null; });
+  }
+  function suscribir(cmd, canal) { return Promise.all(DE_GENTE.map(function (e) { return rpc(cmd, { channel_id: canal }, 6000, e); })); }
   // Canal de voz actual. Un error solo deja los datos como estaban: no cambia 'ready' ni el mute y se reintenta en el próximo ciclo.
   async function syncChannel() {
     if (chanBusy) return;
@@ -201,11 +253,12 @@ function create(o) {
     try {
       var c = await rpc('GET_SELECTED_VOICE_CHANNEL', {}, 6000);
       var nid = c ? (c.id || null) : null, ngid = c ? (c.guild_id || null) : null;
-      if (nid !== S.chanId || ngid !== S.guildId) S.dead = nid ? chanDead(nid) : {}; // otro canal: se recuperan sus descartes guardados
+      if (nid !== S.chanId || ngid !== S.guildId) { S.dead = nid ? chanDead(nid) : {}; S.gente = []; } // otro canal: se recuperan sus descartes guardados
+      ponerTodos(c && c.voice_states);
       if (!c) { S.chan = null; S.chanId = null; S.guildId = null; S.chanReady = true; }
       else { var g = await loadGuilds(); S.chan = shapeChannel(c, g); S.chanId = c.id || null; S.guildId = c.guild_id || null; S.chanReady = true; }
     } catch (e) { /* sin datos de canal */ }
-    finally { S.lastChan = Date.now(); chanBusy = false; }
+    finally { S.lastChan = Date.now(); chanBusy = false; atender(); }
   }
   async function becomeReady() {
     set('ready', ''); // los datos de voz aparecen solo tras leerlos de Discord
@@ -252,12 +305,14 @@ function create(o) {
   }
   function enqueue(fn) { var p = chain.then(fn, fn); chain = p.then(function () { }, function () { }); return p; }
   // ---- API pública ----
-  function status() {
+  // gente: con las personas del canal, para quien las muestra.
+  function status(gente) {
     want = Date.now();
+    if (gente) { mira = want; atender(); }
     if (configured && !sock && !connecting && !retryT) up();
     if (S.state === 'ready' && Date.now() - S.lastSync > 2000 && !S.busy) { S.lastSync = Date.now(); syncVoice().catch(function () { /* el estado previo se mantiene hasta el próximo ciclo */ }); }
     if (S.state === 'ready' && Date.now() - S.lastChan > 3000 && !chanBusy) syncChannel().catch(function () { /* el canal se conserva */ });
-    return snapshot();
+    return snapshot(gente);
   }
   // Los tropiezos más comunes al configurarlo, dichos para poder resolverlos; el resto, con el mensaje de Discord.
   function motivoAuth(e) {
@@ -312,6 +367,27 @@ function create(o) {
       } finally { S.busy = false; }
     });
   }
+  // El volumen (0 a 200) y el silencio de una persona, solo para uno: c = { v?, ap? }. Queda lo que confirma Discord.
+  function setPersona(id, c) {
+    want = Date.now();
+    return enqueue(async function () {
+      if (S.state !== 'ready' || !sock) throw coded('not_ready', TX.t('Discord no está listo.'));
+      if (!S.gente.some(function (p) { return p.id === id; })) throw coded('no_persona', TX.t('Esa persona ya no está en el canal'));
+      var args = { user_id: id }, d;
+      if (c.v !== undefined) args.volume = c.v;
+      if (c.ap !== undefined) args.mute = c.ap;
+      try { d = await rpc('SET_USER_VOICE_SETTINGS', args, 8000) || {}; }
+      catch (e) { if (e.code === 'rpc_4006') set('needs_auth', TX.t('La autorización venció: volvé a autorizar')); throw e; }
+      S.gente.forEach(function (p) {
+        if (p.id !== id) return;
+        if (typeof d.volume === 'number') p.v = Math.round(d.volume);
+        if (typeof d.mute === 'boolean') p.ap = d.mute;
+      });
+      return snapshot(true);
+    });
+  }
+  // La foto que tiene puesta alguien del canal; de nadie más.
+  function foto(id) { var p = S.gente.filter(function (x) { return x.id === id; })[0]; return (p && p.f) || null; }
   // Salir del canal de voz (GUIA-ESTILO.md §6): SELECT_VOICE_CHANNEL con channel_id null. Usa rpc.voice.write.
   function leaveChannel() {
     want = Date.now();
@@ -440,7 +516,7 @@ function create(o) {
     });
   }
   function disconnect() { clearTokens(); S.missing = []; if (sock && configured) set('needs_auth', ''); return snapshot(); }
-  function close() { closed = true; gen++; if (retryT) { clearTimeout(retryT); retryT = null; } if (sock) { try { sock.destroy(); } catch (e) { /* ya cerrado */ } sock = null; } var e = coded('closed', TX.t('Discord cerró la conexión')); if (readyCb) readyCb(e); failAll(e); }
-  return { status: status, authorize: authorize, setVoice: setVoice, leaveChannel: leaveChannel, soundboard: soundboard, playSound: playSound, disconnect: disconnect, close: close, configured: configured, SCOPES: SCOPES };
+  function close() { closed = true; gen++; if (retryT) { clearTimeout(retryT); retryT = null; } if (oyeT) { clearInterval(oyeT); oyeT = null; } if (sock) { try { sock.destroy(); } catch (e) { /* ya cerrado */ } sock = null; } var e = coded('closed', TX.t('Discord cerró la conexión')); if (readyCb) readyCb(e); failAll(e); }
+  return { status: status, authorize: authorize, setVoice: setVoice, setPersona: setPersona, foto: foto, leaveChannel: leaveChannel, soundboard: soundboard, playSound: playSound, disconnect: disconnect, close: close, configured: configured, SCOPES: SCOPES };
 }
 module.exports = { create: create };

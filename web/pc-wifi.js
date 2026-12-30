@@ -42,18 +42,19 @@
 
     function clave(b, k) { b.setAttribute('data-clave', k); return b; }
     function fila(d) {
-      var r = p.appendChild(SK.el('div', 'wifi-fila')), t;
+      var r = p.appendChild(SK.el('div', 'wifi-fila')), t, bs;
       r.insertAdjacentHTML('beforeend', SK.icono('celular', 24));
       t = r.appendChild(SK.el('div', 'wifi-nombre'));
       t.appendChild(SK.texto('b', '', d.nombre));
       t.appendChild(SK.texto('span', d.conectado ? 'bien' : '', d.conectado ? SK.t('Conectado') : cuando(d.visto)));
-      if (d.vieja) clave(r.appendChild(boton('boton principal', SK.t('Actualizar la app'), function () { abrirApp(true); })), d.id + 'app');
+      bs = r.appendChild(SK.el('div', 'wifi-botones'));
+      if (d.vieja) clave(bs.appendChild(boton('boton principal', SK.t('Actualizar la app'), function () { abrirApp(true); })), d.id + 'app');
       PERMISOS.forEach(function (x) {
-        var b = clave(r.appendChild(boton('chip', x[1], function () { var o = { id: d.id }; o[x[0]] = !d[x[0]]; pedir('POST', '/api/wifi/dispositivo', o); })), d.id + x[0]);
+        var b = clave(bs.appendChild(boton('chip', x[1], function () { var o = { id: d.id }; o[x[0]] = !d[x[0]]; pedir('POST', '/api/wifi/dispositivo', o); })), d.id + x[0]);
         b.setAttribute('aria-pressed', d[x[0]] ? 'true' : 'false');
         b.setAttribute('aria-label', SK.t('{0} desde {1}', x[1], d.nombre));
       });
-      clave(r.appendChild(boton('boton peligro', SK.t('Quitar'), function () {
+      clave(bs.appendChild(boton('boton peligro', SK.t('Quitar'), function () {
         SK.pc.confirmar(SK.t('¿Quitar {0}?', d.nombre), SK.t('Se desconecta ahora. Para volver a usarlo por WiFi hay que vincularlo de nuevo.'), SK.t('Quitar'), function () {
           pedir('POST', '/api/wifi/dispositivo', { id: d.id, quitar: true }, function (s) { if (s === 200) SK.pc.avisar(SK.t('{0} se quitó', d.nombre)); });
         });

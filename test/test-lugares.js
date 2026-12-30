@@ -10,6 +10,7 @@ console.log('Distribución de fábrica');
 t('es válida', L.valida(O));
 t('6 accesos arriba, 3 en fila y el reloj grande', L.relojGrande(O) && L.cuantos(true, false) === 6 && L.cuantos(true, true) === 3 && L.cuantos(false) === 4);
 es('las opciones salen de la configuración', L.opciones({ ocultar: { lateral: true, musica: false } }), { lateral: true, musica: false });
+es('cada dispositivo, las suyas', [false, true].map(function (m) { return L.opciones({ ocultar: { tablet: { lateral: true, musica: false }, celular: { lateral: false, musica: true } } }, m); }), [{ lateral: true, musica: false }, { lateral: false, musica: true }]);
 es('una configuración de antes, sin nada oculto', L.opciones({}), { lateral: false, musica: false });
 
 console.log('Accesos directos');

@@ -1,6 +1,4 @@
 /* Los widgets de Claude (screens/inicio/claude.js y claude-uso.js), sus ventanas y sus avisos: una terminal. Sus colores no siguen el tema. */
-@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 500; font-display: swap; src: url(../assets/fuentes/jetbrains-mono-400.woff2) format("woff2"); }
-@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url(../assets/fuentes/jetbrains-mono-700.woff2) format("woff2"); }
 .ter { --t-0: #0f0e0d; --t-1: #1a1816; --t-2: #2b2723; --t-3: #443d37; --t-luz: #f3eee6; --t-gris: #a39b90; --t-naranja: #d97757; --t-verde: #8ecf9b; --t-amarillo: #ffd166; --claude: #d97757; --claude-ojo: #1a1816;
   display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; border-radius: var(--r-tarjeta); background: var(--t-1); color: var(--t-luz); font: 500 15px/22px "JetBrains Mono", Consolas, monospace; font-variant-ligatures: none; text-align: left; }
 .ter * { box-sizing: border-box; }

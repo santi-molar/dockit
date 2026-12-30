@@ -44,6 +44,7 @@
     };
     x.onerror = x.ontimeout = function () { SK.emit('red', false); if (cb) cb(0, null); };
     x.send(cuerpo ? JSON.stringify(cuerpo) : null);
+    return x;   // para poder cortarlo
   };
 
   // Pedido a la API de Spotify a través del proxy de la PC (/api/s/…).

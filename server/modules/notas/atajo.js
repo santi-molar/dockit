@@ -1,9 +1,13 @@
 'use strict';
 // El atajo de la nota rápida. Lo escucha la app de la PC (app/Dockit.cs), que es la que abre la ventanita: acá se le dice qué
 // teclas son, { atajo: { n, mods, tecla } } o { atajo: { n } } para dejar de escuchar, y contesta { atajo: n, bien } según si Windows
-// se las dio o ya las tiene otro programa.
-var app = require('../../app'), config = require('../../config'), teclas = require('../../teclas'), TX = require('../../idioma');
+// se las dio o ya las tiene otro programa. Sin el widget de notas en ningún dispositivo no se escucha, y las teclas quedan libres:
+// el elegido sigue guardado para cuando vuelva.
+var app = require('../../app'), config = require('../../config'), teclas = require('../../teclas'), cuadricula = require('../../../web/nucleo/cuadricula'), TX = require('../../idioma');
 var BIT = { alt: 1, ctrl: 2, shift: 4, win: 8 }, ESPERA = 2000;
+
+function puestas(i) { return !!cuadricula.donde(cuadricula.de(i, []), 'notas') || !!cuadricula.dondeCelular(i, 'notas'); }
+function elegido(c) { c = c || config.get(); return puestas(c.interfaz) ? c.atajoNota : null; }
 
 function crear() {
   var como = 'sinapp', puesto, n = 0, esperan = {};   // puesto: lo último que se le dijo a la app
@@ -24,18 +28,18 @@ function crear() {
   function ver() { return { teclas: config.get().atajoNota, estado: config.get().atajoNota || como === 'sinapp' ? como : 'apagado' }; }
   return {
     iniciar: function () {
-      poner(config.get().atajoNota);
-      config.alCambiar(function (c) { if (JSON.stringify(c.atajoNota) !== puesto) poner(c.atajoNota); });
+      poner(elegido());
+      config.alCambiar(function (c) { var l = elegido(c); if (JSON.stringify(l) !== puesto) poner(l); });
     },
     // Si lo tenía otro programa, se vuelve a probar: quizás ya se cerró.
-    estado: async function () { if (como !== 'bien' && app.ACTIVA) await poner(config.get().atajoNota); return ver(); },
+    estado: async function () { if (como !== 'bien' && app.ACTIVA) await poner(elegido()); return ver(); },
     // Primero se prueba: uno que tiene otro programa no se guarda, y sigue el de antes.
     cambiar: async function (l) {
       var nuevo = l === null ? null : teclas.global(l), r;
       if (l !== null && !nuevo) return { error: 'bad_shortcut', reason: TX.t('Elegí una tecla y al menos dos entre Ctrl, Alt, Shift y Win.') };
-      if (await poner(nuevo) === 'ocupado') { await poner(config.get().atajoNota); return Object.assign({ error: 'busy', reason: TX.t('Windows u otro programa ya usa esas teclas. Probá con otras.') }, ver()); }
+      if (await poner(nuevo) === 'ocupado') { await poner(elegido()); return Object.assign({ error: 'busy', reason: TX.t('Windows u otro programa ya usa esas teclas. Probá con otras.') }, ver()); }
       r = config.set({ atajoNota: nuevo });
-      if (r.error) { await poner(config.get().atajoNota); return Object.assign({ error: r.error, reason: TX.t('No se pudo guardar el atajo.') }, ver()); }
+      if (r.error) { await poner(elegido()); return Object.assign({ error: r.error, reason: TX.t('No se pudo guardar el atajo.') }, ver()); }
       return ver();
     }
   };

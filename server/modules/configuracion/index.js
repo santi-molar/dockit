@@ -42,7 +42,7 @@ function crear(ctx) {
       'GET /api/interfaz': function (req, res) { json(res, 200, config.interfaz()); },
       'GET /api/config': function (req, res) { json(res, 200, estado()); },
       'POST /api/config': async function (req, res) {
-        var b = await H.leerJson(req, 4096), r;
+        var b = await H.leerJson(req, 131072), r;   // los diseños guardados van todos juntos
         if (!b) return json(res, 400, { error: 'bad_json' });
         r = config.set(b);
         if (r.error) return json(res, r.error === 'save_failed' ? 500 : 400, { error: r.error });

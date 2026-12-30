@@ -50,7 +50,7 @@ https://github.com/user-attachments/assets/bf881f3e-f327-40aa-a125-85f8b48a34d9
 |---|---|---|
 | **Spotify** | Search, playlists, queue and devices | A free app you create in Spotify's developer dashboard. The account that owns the app needs Premium |
 | **Made For You** (experimental) | Discover Weekly and daily mixes | A separate authorization. **It uses a private Spotify API, goes against Spotify's terms and may stop working** |
-| **Discord** | Microphone, deafen, leave channel and soundboard | A free app you create in Discord's developer portal |
+| **Discord** | Microphone, deafen, leave channel, soundboard and, on the tablet, the people in the channel with their volume | A free app you create in Discord's developer portal |
 
 All three are off by default. You connect them under **Connections**, in the PC window, which explains each step.
 
