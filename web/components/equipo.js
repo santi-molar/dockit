@@ -1,5 +1,5 @@
 // Ventana del engranaje: lo que solo se puede hacer desde el dispositivo (pantalla de inicio de Android, vincular por
-// WiFi, recargar la interfaz, suspenderlo) y la versión. Todo lo demás se configura en la app de la PC (/pc).
+// WiFi, recargar la interfaz, borrar lo guardado, suspenderlo) y la versión. Todo lo demás se configura en la app de la PC (/pc).
 // Apagar la PC está siempre: el widget se mantiene presionado, y con teclado o lector de pantalla no se puede.
 (function () {
   'use strict';
@@ -24,6 +24,10 @@
         SK.ventana.cerrar();
         SK.toast(SK.t('Buscando la versión nueva…'));
         if (SK.actualizar) SK.actualizar(); else location.reload();
+      } }),
+      SK.fila({ titulo: SK.t('Borrar datos guardados'), valor: SK.t('Baja todo de nuevo desde la PC. Tu configuración no se pierde'), accion: function () {
+        SK.ventana.cerrar();
+        SK.borrarGuardado(function (si) { SK.toast(si ? SK.t('Bajando todo de nuevo…') : SK.t('Sin conexión con la PC')); });
       } }),
       SK.fila({ titulo: SK.t('Apagar la PC'), valor: SK.t('También se puede reiniciar'), flecha: true, accion: SK.pc.apagar }),
       version

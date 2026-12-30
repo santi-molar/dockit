@@ -30,7 +30,7 @@
       });
       // Después de 'load', para que la primera instalación (baja todos los archivos) no compita con la apertura.
       // La tablet casi nunca recarga: se busca versión nueva cada 5 min con la página a la vista, al cambiar de pantalla
-      // (como mucho una vez por minuto) y al salir de la suspensión. Si no cambió nada, el servidor responde 304.
+      // (como mucho una vez por minuto), al salir de la suspensión y al volver la PC: actualizar Dockit la corta un rato. Si no cambió nada, el servidor responde 304.
       // Una versión que quedó "esperando" se activa con un aviso: en la Tab 2 el skipWaiting de la instalación
       // a veces no alcanza (quedaba esperando para siempre con la versión vieja a la vista).
       var reg = null, ultima = 0;
@@ -56,16 +56,40 @@
       SK.on('suspension', function (on) { if (!on) buscar(); });
       SK.on('pantalla', function () { if (Date.now() - ultima > 60000) { ultima = Date.now(); setTimeout(buscar, 3000); } });   // después de la animación
       setInterval(buscar, 300000);
-      // Recargar interfaz (components/equipo.js): pide la versión nueva primero. Si hay, el cambio de service worker recarga solo;
-      // si no llega en 3 s, se recarga igual.
+      var corte = false;
+      SK.on('red', function (si) { if (si && corte) buscar(); corte = !si; });
+      // Recargar interfaz (components/equipo.js): pide la versión nueva primero. Si hay, el cambio de service worker recarga solo:
+      // se lo espera hasta 30 s, porque a una tablet vieja le cuesta bajarla. Si no hay, se recarga a los 3 s.
       SK.actualizar = function () {
         if (!reg) return location.reload();
-        reg.update().then(function () {}, function () {});
-        setTimeout(function () { if (!recargando) { recargando = true; location.reload(); } }, 3000);
+        var ya = function () { if (!recargando) { recargando = true; location.reload(); } };
+        reg.update().then(saltar, function () {});
+        setTimeout(function () { if (reg.installing || reg.waiting) setTimeout(ya, 27000); else ya(); }, 3000);
       };
       if (document.readyState === 'complete') registrar(); else window.addEventListener('load', registrar);
     }
   } catch (e) { /* sin soporte */ }
+
+  // Borrar datos guardados (components/equipo.js): la interfaz y las copias de lo que está en la PC, para bajar todo de nuevo.
+  // Queda lo que solo está en el dispositivo. Antes se confirma que la PC responda: sin ella no habría de dónde bajarlo.
+  var PROPIO = { 'sk.mate': 1, 'sk.pomodoro': 1, 'sk.equipo': 1, 'sk.idioma': 1 };
+  SK.borrarGuardado = function (cb) {
+    SK.lx('GET', '/api/meta', null, function (s) {
+      if (s !== 200) return cb(false);
+      cb(true);
+      try {
+        Object.keys(localStorage).forEach(function (k) { if (/^sk\./.test(k) && !PROPIO[k]) localStorage.removeItem(k); });
+      } catch (e) { /* sin almacenamiento */ }
+      var volver = function () { location.reload(); };
+      function cadaUno(lista, fn, fin) { var i = 0; (function sig() { if (i >= lista.length) return fin(); fn(lista[i++]).then(sig, sig); })(); }
+      if (!navigator.serviceWorker || !window.caches) return volver();
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        cadaUno(regs, function (r) { return r.unregister(); }, function () {
+          caches.keys().then(function (claves) { cadaUno(claves, function (k) { return caches.delete(k); }, volver); }, volver);
+        });
+      }, volver);
+    });
+  };
 
   // ?debug=1: FPS en la esquina inferior derecha, para medir en la tablet real. Sin el parámetro no corre nada.
   if (/(^|[?&])debug=1(&|$)/.test(location.search)) (function () {

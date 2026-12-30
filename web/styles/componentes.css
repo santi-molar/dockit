@@ -70,6 +70,7 @@
 .equipo-acciones { display: flex; gap: var(--gap-filas); margin-bottom: var(--gap-grupo); }
 .equipo-accion { flex: 1; min-width: 0; height: 84px; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 13px 18px; border-radius: var(--r-fila-interna); background: var(--primary-container); color: var(--on-primary-container); font-size: 16px; font-weight: 600; text-align: left; }
 .equipo-accion span { color: var(--text); }
+html:not(.movil) .equipo-acciones ~ .grupo > .fila { min-height: 66px; padding-top: 8px; padding-bottom: 8px; }   /* en la app son siete: así entran en 800 px */
 .equipo-accion:first-child { border-top-left-radius: var(--r-fila); border-bottom-left-radius: var(--r-fila); }
 .equipo-accion:last-child { border-top-right-radius: var(--r-fila); border-bottom-right-radius: var(--r-fila); }
 .equipo-nota { margin: 14px 6px 0; font-size: 14px; line-height: 1.4; color: var(--text-3); }

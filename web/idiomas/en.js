@@ -230,6 +230,9 @@
     'No se pudieron leer las playlists. Probá de nuevo al volver a esta pantalla.': 'Couldn’t read the playlists. Come back to this screen to try again.',
     // ---------- Ajustes ----------
     'Recargar interfaz': 'Reload interface',
+    'Borrar datos guardados': 'Clear saved data',
+    'Baja todo de nuevo desde la PC. Tu configuración no se pierde': 'Downloads everything again from the PC. Your settings are kept',
+    'Bajando todo de nuevo…': 'Downloading everything again…',
     'Versión': 'Version',
     'interfaz {0}': 'interface {0}',
     'Buscando la versión nueva…': 'Checking for a new version…',
