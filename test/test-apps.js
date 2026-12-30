@@ -168,6 +168,18 @@ async function main() {
   r = await A.launch(A.get('obs'));
   last = spawned[spawned.length - 1];
   t('exe sin correr se abre con spawn directo y sus args', r.status === 200 && !r.body.already && last.c === exe && last.a.join() === '--a' && last.o.detached === true && last.o.stdio === 'ignore');
+  var ST = { type: 'appx', name: 'Spotify', aumid: 'SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify' }, CALC = { type: 'appx', name: 'Calculadora', aumid: 'Microsoft.WindowsCalculator_8wekyb3d8bbwe!App' };
+  ns = spawned.length; r = await A.launch(ST);
+  t('Spotify de la Store cerrado: se abre', r.status === 200 && !r.body.already && spawned.length === ns + 1 && spawned[ns].a[0] === 'shell:AppsFolder\\' + ST.aumid);
+  running['Spotify.exe'] = 1; ns = spawned.length; r = await A.launch(ST);
+  t('Spotify de la Store abierto → already, sin tocar la PC', r.status === 200 && r.body.already === true && spawned.length === ns);
+  r = await A.launch(ST, true);
+  t('el mismo, desde «Probar» en la PC: Windows muestra el que hay', r.status === 200 && spawned.length === ns + 1);
+  var spx = path.join(tmp, 'Spotify.lnk'); fs.writeFileSync(spx, 'x'); ns = spawned.length;
+  r = await A.launch({ type: 'exe', name: 'Spotify', path: spx });
+  t('acceso .lnk de Spotify sin process guardado y abierto → already', r.body.already === true && spawned.length === ns);
+  running['Spotify.exe'] = 0; ns = spawned.length; r = await A.launch(CALC);
+  t('las demás apps de la Store se abren siempre, como antes', !r.body.already && spawned.length === ns + 1);
   r = await A.launch(A.get('juego'));
   t('.lnk se abre con explorer.exe', r.status === 200 && spawned[spawned.length - 1].c === 'explorer.exe' && spawned[spawned.length - 1].a[0] === lnk);
   r = await A.launch(A.get('falta'));

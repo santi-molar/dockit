@@ -558,6 +558,12 @@ function create(o) {
     if (path.win32.extname(e.path).toLowerCase() === '.lnk') start('explorer.exe', [e.path], { detached: true, stdio: 'ignore' });
     else start(e.path, e.args || [], { cwd: path.win32.dirname(e.path), detached: true, windowsHide: false, stdio: 'ignore' });
   }
+  // El programa que hay que mirar para saber si ya está abierto. Las apps de la Store no lo dicen; el de Spotify se conoce,
+  // y hace falta: con Spotify abierto, su acceso lleva a la pantalla de Spotify (web/screens/inicio/inicio.js).
+  function procesoDe(e) {
+    if (e.process) return e.process;
+    return /^SpotifyAB\.SpotifyMusic_/i.test(e.aumid || '') || /(^|[\\/])spotify\.(exe|lnk)$/i.test(e.path || '') ? 'Spotify.exe' : null;
+  }
   // frente: si ya está abierto, traer su ventana al frente; si no tiene ventana (p. ej. en la bandeja), abrirlo otra
   // vez, que en los programas de una sola instancia muestra la que ya existe.
   function launch(e, frente) {
@@ -565,15 +571,22 @@ function create(o) {
       if (platform !== 'win32') return { status: 503, body: { error: 'unsupported' } };
       if (e.type === 'url') { shellOpen(e.url); return { status: 200, body: { ok: true } }; }
       if (e.type === 'steam') { shellOpen('steam://rungameid/' + e.appid); return { status: 200, body: { ok: true } }; }
+      var proc = procesoDe(e);
       // Store: se abre por el shell; si ya está abierta, Windows muestra la que hay.
-      if (e.type === 'appx') { start('explorer.exe', ['shell:AppsFolder\\' + e.aumid], { detached: true, stdio: 'ignore' }); return { status: 200, body: { ok: true } }; }
+      if (e.type === 'appx') {
+        return (proc && !frente ? running(proc) : Promise.resolve(false)).then(function (already) {
+          if (already) return { status: 200, body: { ok: true, already: true } };
+          start('explorer.exe', ['shell:AppsFolder\\' + e.aumid], { detached: true, stdio: 'ignore' });
+          return { status: 200, body: { ok: true } };
+        });
+      }
       if (e.type === 'accion') return accion(e.accion);
       if (e.type === 'teclas') return pulsar(e.teclas).then(function (ok) { return ok ? { status: 200, body: { ok: true } } : { status: 500, body: { error: 'keys_failed', reason: TX.t('No se pudo apretar el atajo en la PC') } }; });
       if (e.type !== 'exe') return { status: 400, body: { error: 'bad_app' } };
       if (!isFile(e.path)) return { status: 404, body: { error: 'not_found', reason: TX.t('No se encontró {0} en la PC', nombreDe(e)) } };
-      return (e.process ? running(e.process) : Promise.resolve(false)).then(function (already) {
+      return (proc ? running(proc) : Promise.resolve(false)).then(function (already) {
         if (already && !frente) return { status: 200, body: { ok: true, already: true } };
-        if (already) return alFrente(e.process).then(function (si) { if (!si) abrirExe(e); return { status: 200, body: { ok: true, already: true, frente: si } }; });
+        if (already) return alFrente(proc).then(function (si) { if (!si) abrirExe(e); return { status: 200, body: { ok: true, already: true, frente: si } }; });
         abrirExe(e);
         return { status: 200, body: { ok: true } };
       });
