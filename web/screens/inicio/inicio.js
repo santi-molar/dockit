@@ -114,7 +114,7 @@
   }
   // Abre la app en la PC; si ya está abierta no se abre otra vez. El de Spotify con Spotify abierto lleva a la
   // pantalla de Spotify (GUIA-ESTILO.md §6), y el de Discord con Discord abierto muestra su widget.
-  function esSpotify(a) { return a.id === 'spotify' || /spotify/i.test(a.name); }
+  function esSpotify(a) { return a.id === 'spotify' || /spotify|spotifast/i.test(a.name); }   // Spotifast: otro cliente de Spotify
   function abrir(a) {
     if (a.accion === 'control') return SK.ir('control');
     // Suspender corta la conexión con la tablet: se confirma, como el apagado.
