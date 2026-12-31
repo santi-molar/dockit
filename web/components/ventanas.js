@@ -72,11 +72,19 @@
   }
   document.addEventListener('touchstart', fuera, { passive: true, capture: true });
   document.addEventListener('mousedown', fuera, true);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrar(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') SK.ventana.cerrar(); });
 
   // Cierra la ventana solo si sigue siendo la abierta (no una que se abrió después).
   function cerrarSi(el) { if (ACTUAL && ACTUAL.el === el) cerrar(); }
-  SK.ventana = { abrir: abrir, cerrar: function () { cerrar(); }, cerrarYa: function () { cerrar(true); }, cerrarSi: cerrarSi, abierta: function () { return ACTUAL ? ACTUAL.el : null; } };
+  // Lo que tapa todo sin ser una ventana (el pomodoro en pantalla completa): { el, cerrar }. Cuenta como abierta para Escape y el botón
+  // Atrás de Android, que llama a abierta y a cerrar. En suspensión no cuenta, porque no se
+  // la ve: Atrás despierta y sigue ahí. hay: si hay una ventana de verdad.
+  var TAPA = null;
+  function tapa() { return SK.estado.suspendido ? null : TAPA; }
+  SK.ventana = {
+    abrir: abrir, cerrar: function () { if (!ACTUAL && tapa()) TAPA.cerrar(); else cerrar(); }, cerrarYa: function () { cerrar(true); }, cerrarSi: cerrarSi,
+    abierta: function () { return ACTUAL ? ACTUAL.el : tapa() ? TAPA.el : null; }, hay: function () { return !!ACTUAL; }, tapar: function (o) { TAPA = o; }
+  };
 
   // ---------- Diálogo ----------
   // SK.dialogo({ titulo, cuerpo: Element | texto, ancho, acciones: [{ texto, tipo: 'tonal'|'contorno'|'peligro'|'texto', accion }],

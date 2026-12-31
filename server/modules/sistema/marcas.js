@@ -50,12 +50,20 @@ function datos() {
   marcas.forEach(function (m) { if (m.claves[0] && !nombre['$' + m.claves[0]]) nombre['$' + m.claves[0]] = m; });
   marcas.forEach(function (m) { m.claves.forEach(function (k) { if (k && !nombre['$' + k]) nombre['$' + k] = m; }); });
   simbolos.forEach(function (m) { var k = norm(m.nombre); if (m.marca && !nombre['$' + k]) nombre['$' + k] = m; });
+  simbolos.forEach(function (m) { var k = m.marca && /^adobe-/.test(m.nombre) && norm(m.nombre.slice(6)); if (k && !nombre['$' + k]) nombre['$' + k] = m; });   // Photoshop, sin «Adobe»
   M = { marcas: marcas, simbolos: simbolos, por: por, nombre: nombre };
   return M;
 }
 function get(slug) { return datos().por['$' + slug] || null; }
-// La marca que se llama igual que el acceso (sin contar mayúsculas, tildes ni espacios), o null.
-function porNombre(n) { var k = norm(n); return (k && datos().nombre['$' + k]) || null; }
+// La marca que se llama igual que el acceso (sin contar mayúsculas, tildes ni espacios), o null. Si no hay, se prueba sin la versión, el
+// año ni lo que le agregan los instaladores: «Photoshop 2026», «EA Updater». entero: solo con el nombre completo.
+var SOBRA = /^(v?\d+([._]\d+)*|x64|x86|(64|32)-?bits?|updater|launcher|beta|preview)$/;
+function porNombre(n, entero) {
+  var N = datos().nombre, m = N['$' + norm(n)], p;
+  if (m || entero) return m || null;
+  p = plano(n).split(/[\s()[\]]+/).filter(function (x) { return x && !SOBRA.test(x); }).join('');
+  return (p && N['$' + norm(p)]) || null;
+}
 
 // Qué tan bien un símbolo cumple una palabra: 0 es ese, 1 empieza con ella, 2 la tiene como etiqueta, 3 la contiene, 9 nada.
 function puntos(m, p) {

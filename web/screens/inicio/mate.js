@@ -32,7 +32,7 @@
     clearTimeout(reloj);
     if (!corre) return;
     if (!cola.length) {
-      M.cambiar(e, M.modoDe(new Date().getHours(), suena));
+      M.cambiar(e, M.modoDe(new Date().getHours(), suena, SK.pomodoro.estado()));
       cola = M.sigue(e, Date.now(), Math.random(), quieto);
     }
     p = cola.shift();
@@ -40,6 +40,8 @@
     reloj = setTimeout(paso, p[1] * M.PULSO);
   }
   function hacer(l) { if (l) { cola = l; paso(); } }
+  function yaMismo() { if (corre && !e.que) { cola = []; paso(); } }   // cambió algo: no espera a terminar, salvo que lo estén atendiendo
+  function lado() { var r = SK.rectEnApp(el.raiz); return M.lado(r.left + r.width / 2, SK.raiz().offsetWidth / 2, el.caja.w / (el.caja.z === 'm' ? 2 : 1)); }
   function latir() {
     var on = activo();
     if (on && !D) { bajar(); on = false; }
@@ -54,7 +56,7 @@
     pidiendo = true;
     s = document.createElement('script');
     s.src = 'assets/mate.js';
-    s.onload = function () { D = SK.MATE; lienzo(); dormir(); };
+    s.onload = function () { D = SK.MATE; lienzo(); dormir(); acompanar(); };
     s.onerror = function () { pidiendo = false; if (s.parentNode) s.parentNode.removeChild(s); };   // se reintenta al volver a Inicio
     document.head.appendChild(s);
   }
@@ -92,35 +94,57 @@
     if (corre && z !== c.z) { cola = []; paso(); }
   }
 
+  // ---------- Sin patio, en una esquina ----------
+  // Lo dibuja en x.raiz, apagado y recortado a lo que ocupan esas poses, para que quede apoyado en el borde.
+  function suelto(x, pose, poses) {
+    var u = SK.movil ? 3 : 5, s = x.raiz.style, m, t;
+    function de(p) { return M.grilla(D, { movil: SK.movil, patio: null, pose: p }); }
+    if (!x.lienzo || x.lienzo.parentNode !== x.raiz) x.lienzo = x.raiz.appendChild(M.lienzo(D));
+    m = M.marco(D, poses.map(de));
+    M.pintar(x.lienzo, D, de(pose), M.apagados(M.colores(D, 'noche', gustos().cuero, getComputedStyle(document.documentElement).getPropertyValue('--primary').trim())));
+    s.width = m.w * u + 'px'; s.height = m.h * u + 'px';
+    t = x.lienzo.style;
+    t.width = D.W * u + 'px'; t.height = D.H * u + 'px'; t.left = -m.x * u + 'px'; t.top = -m.y * u + 'px';
+  }
+  // Con el pomodoro en pantalla completa, lee mientras te enfocás y en pausa mira por encima del libro, a cualquier hora. No levanta la
+  // vista con los avisos. raiz: su lugar (pomodoro-pleno.js), o null; modo: 'lee' o 'pausa'.
+  var A = { raiz: null, t: 0, e: null, cola: [], lienzo: null };
+  function acompanar(raiz, modo) {
+    var p;
+    clearTimeout(A.t);
+    if (raiz !== undefined) { A.raiz = raiz; A.cola = []; A.e = M.nuevo(); A.e.modo = modo; }
+    if (!A.raiz) return;
+    A.raiz.classList.toggle('oculto', !SK.lugares.fijo('mate'));
+    if (document.hidden || !SK.lugares.fijo('mate')) return;
+    if (!D) return bajar();
+    if (!A.cola.length) A.cola = M.sigue(A.e, 0, 0, quieto);
+    p = A.cola.shift();
+    suelto(A, p[0], ['leeI', 'leeD', 'pag', 'mira', 'mirap']);
+    if (!quieto) A.t = setTimeout(acompanar, p[1] * M.PULSO);
+  }
+
   // ---------- En la suspensión ----------
   // Si está en Inicio, duerme abajo a la derecha, apoyado en el borde y sin patio, a cualquier hora. Un cambio de dibujo cada 3 s, de golpe,
   // y otra pose cada 24. raiz: su lugar en la pantalla de suspensión (suspension.js); null, al salir.
   var S = { raiz: null, t: 0, n: 0, lienzo: null };
   function dormir(raiz) {
-    var hay = SK.lugares.fijo('mate'), p, l, m, u = SK.movil ? 3 : 5, c;
+    var hay = SK.lugares.fijo('mate'), p;
     if (raiz !== undefined) { S.raiz = raiz; S.n = 0; }
     clearTimeout(S.t);
     if (!S.raiz) return;
     S.raiz.parentNode.classList.toggle('con-mate', hay);
     if (!hay || document.hidden) return;
     if (!D) return bajar();
-    if (!S.lienzo) S.lienzo = S.raiz.appendChild(M.lienzo(D));
     p = M.DORMIDO[Math.floor(S.n / 8) % 3];
-    l = ['1', '2'].map(function (k) { return M.grilla(D, { movil: SK.movil, patio: null, pose: p + k }); });
-    m = M.marco(D, l);
-    c = M.colores(D, 'noche', gustos().cuero, getComputedStyle(document.documentElement).getPropertyValue('--primary').trim());
-    M.pintar(S.lienzo, D, l[S.n % 2], M.apagados(c));
-    S.raiz.style.width = m.w * u + 'px'; S.raiz.style.height = m.h * u + 'px';
-    S.lienzo.style.width = D.W * u + 'px'; S.lienzo.style.height = D.H * u + 'px';
-    S.lienzo.style.left = -m.x * u + 'px'; S.lienzo.style.top = -m.y * u + 'px';
+    suelto(S, p + (S.n % 2 + 1), [p + '1', p + '2']);
     if (!quieto) S.t = setTimeout(function () { S.n++; dormir(); }, 3000);
   }
-  document.addEventListener('visibilitychange', function () { dormir(); });
-  SK.on('preferencias', function (k) { if (k === 'mate' || k === 'tema' || k === 'widgets') dormir(); });
+  document.addEventListener('visibilitychange', function () { dormir(); acompanar(); });
+  SK.on('preferencias', function (k) { if (k === 'mate' || k === 'tema' || k === 'widgets') { dormir(); acompanar(); } });
 
   // Los llama inicio.js: crear, con la caja del widget; poner, con su lugar; latir, si pudo cambiar que se lo vea.
   // probar(fecha): la muestra de /pc, para ver cómo queda ese día.
-  SK.wgMate = { dormir: dormir, latir: latir, poner: poner, probar: function (f) { prueba = f || ''; if (corre) { cola = []; paso(); } }, crear: function (raiz) {
+  SK.wgMate = { dormir: dormir, acompanar: acompanar, latir: latir, poner: poner, probar: function (f) { prueba = f || ''; if (corre) { cola = []; paso(); } }, crear: function (raiz) {
     var g = leer('sk.mate') || {};
     e = M.nuevo(g); soplo = g.soplo || '';
     if (!e.ult) e.ult = Date.now();
@@ -132,14 +156,20 @@
     lienzo();
     ['pantalla', 'suspension'].forEach(function (n) { SK.on(n, latir); });
     document.addEventListener('visibilitychange', latir);
-    SK.on('aviso', function () { if (corre && gustos().avisos) hacer(M.avisar(e, Date.now(), quieto)); });
+    // El del pomodoro no lo mira: le cortaría el festejo.
+    SK.on('aviso', function (o) { if (corre && gustos().avisos && !(o && o.app === 'Pomodoro')) hacer(M.avisar(e, Date.now(), quieto, lado())); });
+    // Empezó, se pausó o cambió de fase. fin: la que terminó sola, si terminó; festeja solo si se lo ve.
+    SK.on('pomodoro', function (fin) {
+      var l = corre && fin ? M.fase(e, fin, SK.pomodoro.estado() === '', quieto) : null;
+      if (l) hacer(l); else yaMismo();
+    });
     SK.on('preferencias', function (k) { if (corre && (k === 'mate' || k === 'tema')) { cola = []; paso(); } });
     // Empezó o paró la música: no espera a que termine de descansar, salvo que le estén cebando.
     SK.on('reproductor', function (d) {
       var s = !!(d && d.is_playing);
       if (s === suena) return;
       suena = s;
-      if (corre && !e.que) { cola = []; paso(); }
+      yaMismo();
     });
   } };
 })();

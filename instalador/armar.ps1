@@ -28,6 +28,7 @@ $lista = @(
   @{ f = 'LibreHardwareMonitor-0.9.6.zip'; u = 'https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/download/v0.9.6/LibreHardwareMonitor.zip'; h = '086d9f1b5a99e643edc2cfaaac16051685b551e4c5ac0b32a57c58c0e529c001' }
   @{ f = "PawnIO_setup-$PAWNIO.exe"; u = "https://github.com/namazso/PawnIO.Setup/releases/download/$PAWNIO/PawnIO_setup.exe"; h = '1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032' }
   @{ f = 'platform-tools-37.0.1.zip'; u = 'https://dl.google.com/android/repository/platform-tools_r37.0.1-win.zip'; h = '45f4d63113e895ebde0c90f194099a4676b6ac653bd28d54314a9e022bbc1a99' }
+  @{ f = 'headsetcontrol-4.4.0.exe'; u = 'https://github.com/Sapd/HeadsetControl/releases/download/4.4.0/headsetcontrol-windows-x86_64.exe'; h = '7655c4f43206a7e53891e86134d5f5b54009c00ec98fd6d6d7095ed218399c96' }
   @{ f = 'MicrosoftEdgeWebview2Setup.exe'; u = 'https://go.microsoft.com/fwlink/p/?LinkId=2124703'; h = '' }
 )
 New-Item -ItemType Directory -Force -Path $paquetes | Out-Null
@@ -50,7 +51,7 @@ foreach ($p in $lista) {
 if (-not $SinCompilar) { & (Join-Path $raiz 'app\compilar.ps1'); & (Join-Path $raiz 'launcher\compilar.ps1') }
 $obra = Join-Path ([IO.Path]::GetTempPath()) ('dockit-armar-' + [Guid]::NewGuid().ToString('N'))
 $app = Join-Path $obra 'app'; $sen = Join-Path $obra 'sensores'
-New-Item -ItemType Directory -Force -Path $app, $sen, "$app\node", "$app\adb", "$app\sensores", $Salida | Out-Null
+New-Item -ItemType Directory -Force -Path $app, $sen, "$app\node", "$app\adb", "$app\auriculares", "$app\sensores", $Salida | Out-Null
 try {
   # Solo lo versionado: nada de .env, registros ni archivos sueltos. En las pruebas entra tambien lo que falta commitear.
   Push-Location $raiz
@@ -80,6 +81,8 @@ try {
   Copy-Item (Join-Path $raiz 'launcher\build\dockit-launcher.apk'), (Join-Path $raiz 'launcher\build\dockit-launcher.json') "$app\apk"
   $deAdb = 'adb.exe', 'AdbWinApi.dll', 'AdbWinUsbApi.dll', 'libwinpthread-1.dll', 'NOTICE.txt'
   Sacar 'platform-tools-37.0.1.zip' { param($n) $n -like 'platform-tools/*' -and $deAdb -contains ($n -replace '^platform-tools/', '') } "$app\adb"
+  # La bateria de los auriculares con receptor (server\modules\bateria). Su licencia va en la carpeta licencias.
+  Copy-Item (Join-Path $paquetes 'headsetcontrol-4.4.0.exe') "$app\auriculares\headsetcontrol.exe"
   # Las bibliotecas de LibreHardwareMonitor, sin su programa ni lo que solo usa su ventana.
   Sacar 'LibreHardwareMonitor-0.9.6.zip' { param($n) $n -notlike '*/*' -and $n -like '*.dll' -and $n -notmatch '^(Aga|OxyPlot|Microsoft\.Win32\.TaskScheduler)' } $sen
   Copy-Item (Join-Path $raiz 'sensors\sensors.ps1'), (Join-Path $aca 'registrar.ps1'), (Join-Path $raiz 'LICENSE'), (Join-Path $raiz 'TERCEROS.md') $sen

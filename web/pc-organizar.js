@@ -9,12 +9,13 @@
     reloj: [SK.t('Reloj'), SK.t('La hora, la fecha y el clima.')], clima: [SK.t('Clima'), SK.t('El tiempo de ahora y las próximas horas.')],
     pc: ['PC', SK.t('Temperatura y uso de la CPU y la GPU. Tocarlo muestra los detalles y la RAM; mantenerlo presionado, apaga la PC.')], spotify: ['Spotify', SK.t('Lo que sigue en la cola y tus playlists.')],
     claude: ['Claude · Chats', SK.t('Avisa si Claude Code trabaja, terminó o te espera.')], uso: [SK.t('Claude · Uso'), SK.t('Cuánto usaste Claude Code y lo que te queda.')], notas: [SK.t('Notas'), SK.t('Tus notas y listas. Se escriben en la sección Notas.')],
-    pomodoro: ['Pomodoro', SK.t('Rondas de enfoque y descanso.')], mate: ['Mate', SK.t('Un mate en píxel que se ceba con vos.')]
+    pomodoro: ['Pomodoro', SK.t('Rondas de enfoque y descanso.')], mate: ['Mate', SK.t('Un mate en píxel que se ceba con vos.')], bateria: [SK.t('Batería'), SK.t('La de tus dispositivos inalámbricos.')],
+    fotos: [SK.t('Fotos'), SK.t('Una foto, o varias que van pasando.')]
   };
   // dev: el que se organiza. sel: el elegido (id), esté puesto o no. nz: el tamaño elegido para uno que todavía no está. cel: el casillero
   // libre elegido, { p, f, c }. msg: { b, t, mal }, lo que dice abajo. parte: 'widgets' o 'disenos'. ed: el nombre que se está
   // escribiendo, { id (0: uno nuevo), n }. antes: los pasos para deshacer, cada dispositivo por su lado. pag: la página del celular a la
-  // vista en una ventana angosta. arrastre: lo que se está llevando. API: lo que da pc-personalizacion.js.
+  // vista en una ventana angosta. arrastre: lo que se está llevando; ordena: algo del panel. API: lo que da pc-personalizacion.js.
   var O = { dev: 'tablet', sel: null, nz: null, cel: null, msg: null, parte: 'widgets', ed: null, pag: 0, antes: { tablet: [], celular: [] }, vistas: {}, arrastre: null };
   var el = {}, API;
 
@@ -74,13 +75,15 @@
   function ahora(k, cambio) {
     var i = API.interfaz(), r = { inicio: guardado(actual(k)) };
     SUYO.slice(1).forEach(function (n) { r[n] = i[n][k]; });
-    ['reloj', 'relojClima'].forEach(function (n) { if (n in cambio) r[n] = i[n]; });
+    ['reloj', 'relojClima', 'fotos'].forEach(function (n) { if (n in cambio) r[n] = i[n]; });
     if (cambio.mate) { r.patio = i.mate.patio; r.cuero = i.mate.cuero; }
     return copia(r);
   }
   // Todo lo que se puede deshacer pasa por acá. b y t: lo que se dice abajo.
   function hacer(cambio, b, t) {
     O.antes[O.dev] = O.antes[O.dev].concat([ahora(O.dev, cambio)]).slice(-PASOS);
+    // Las fotos son una sola lista: deshacer en el otro dispositivo se llevaría también las de ahora.
+    if (cambio.fotos) O.antes[O.dev === 'tablet' ? 'celular' : 'tablet'] = O.antes[O.dev === 'tablet' ? 'celular' : 'tablet'].filter(function (f) { return !f.fotos; });
     O.msg = b || t ? { b: b || '', t: t || '' } : null;
     API.cambiar(completar(cambio));
   }
@@ -95,7 +98,7 @@
     if (!f) return;
     a = ahora(k, {});
     SUYO.forEach(function (n) { if (!igual(f[n], a[n])) x[n] = uno(k, f[n]); });
-    ['reloj', 'relojClima'].forEach(function (n) { if (n in f && f[n] !== 'ninguno') x[n] = f[n]; });
+    ['reloj', 'relojClima', 'fotos'].forEach(function (n) { if (n in f && f[n] !== 'ninguno') x[n] = f[n]; });
     if (f.patio) { x.mate = copia(API.interfaz().mate); x.mate.patio = f.patio; x.mate.cuero = f.cuero; }
     O.sel = O.nz = O.cel = O.ed = null; O.msg = { b: SK.t('Listo,'), t: SK.t('volvió a como estaba.') };
     API.cambiar(completar(x));
@@ -147,6 +150,11 @@
     else { l = G.preferidos(d, id); O.nz = l.filter(function (z) { return cabe(d, id, z); })[0] || l[0]; }
     decir();
   }
+  // Desde las novedades: su panel, puesto o no, en el dispositivo que se esté organizando.
+  function verPanel(id) {
+    O.sel = O.cel = O.ed = null; O.parte = 'widgets';
+    tocar(id);
+  }
   function tocarLibre(p, f, c) {
     var e = O.cel, si = e && e.p === p && e.f === f && e.c === c;
     if (O.sel && !G.donde(actual(O.dev), O.sel)) return agregar(O.sel, O.nz, { p: p, f: f, c: c });
@@ -174,7 +182,7 @@
     v.arriba = v.capa.appendChild(SK.el('div'));
     return v;
   }
-  // Lo que necesita un marco para dibujar la página p de esa distribución. mas: { discord, cumple, barras (las ocultas), panel (el de Discord) }.
+  // Lo que necesita un marco para dibujar la página p de esa distribución. mas: { discord, cumple, foto, barras (las ocultas), panel (el de Discord) }.
   function datos(d, p, mas) {
     var i = copia(API.interfaz()), k = d.movil ? 'celular' : 'tablet', l = d.p[p], c = API.config();
     delete i.disenos;   // no se dibujan
@@ -182,11 +190,11 @@
     if (mas && mas.panel) i.discord[k] = mas.panel;
     i.inicio = { tablet: d.movil ? null : l, celular: null };
     if (d.movil) { l = p ? [[], l] : [l, []]; i.inicio.celular = { grande: d.grande, normal: d.grande ? null : l, grandes: d.grande ? l : null }; }
-    return { interfaz: i, apps: apps(), discord: !!mas && !!mas.discord, cumple: !!mas && !!mas.cumple, plan: !!(c && c.claude && c.claude.plan && c.claude.detalle) };
+    return { interfaz: i, apps: apps(), discord: !!mas && !!mas.discord, cumple: !!mas && !!mas.cumple, foto: (mas && mas.foto) || '', plan: !!(c && c.claude && c.claude.plan && c.claude.detalle) };
   }
   function deVista(v) {
     var A = O.arrastre, d = (A && v.k === O.dev && A.u && A.u.r) || actual(v.k), D = v.k === O.dev && dondeAbre(d);
-    return datos(d, v.p, { discord: !!D && D.p === v.p, panel: D && D.panel, cumple: O.sel === 'mate' && API.cumple() });
+    return datos(d, v.p, { discord: !!D && D.p === v.p, panel: D && D.panel, cumple: O.sel === 'mate' && API.cumple(), foto: O.sel === 'fotos' && SK.album.abierto(API.interfaz().fotos) });
   }
   SK.muestra = function (marco) { return marco._datos(); };   // lo pide pc-muestra.js al cargar
   function mostrar(v) {
@@ -482,15 +490,18 @@
 
   // ---------- El panel ----------
   function panel(d) {
-    var p = el.panel, x = O.sel && G.donde(d, O.sel), cual = O.dev + (O.sel || O.parte), arriba = p.scrollTop;
+    var p = el.panel, x = O.sel && G.donde(d, O.sel), enc = O.sel === 'fotos' ? SK.album.abierto(API.interfaz().fotos) : SK.album.cerrar(), cual = O.dev + (O.sel || O.parte) + (enc ? '+' : ''), arriba = p.scrollTop;
     p.textContent = '';
     if (!O.sel) { solapas(p); if (O.parte === 'disenos') disenos(p, d); else todos(p, d); }
+    else if (enc) SK.album.encuadre(p, API.interfaz().fotos, enLaPantalla(d, O.sel, x ? x.x.z : O.nz));
     else if (esDiscord(O.sel)) deDiscord(p, d, x);
     else if (x) detalle(p, d, x);
     else nuevo(p, d);
     p.scrollTop = O.cual === cual ? arriba : 0;
     O.cual = cual;
   }
+  // Lo que mide ahí un widget de ese tamaño, en px: { x, y, w, h, z }.
+  function enLaPantalla(d, id, z) { var k = caja(d, d.movil ? 1 : 0, 0, 0, G.medidas(d, id)[z]); k.z = z; return k; }
   function solapas(p) {
     var g = p.appendChild(SK.el('div', 'segmentos ps-partes'));
     g.setAttribute('role', 'group'); g.setAttribute('aria-label', SK.t('Qué se ve en el panel'));
@@ -528,7 +539,7 @@
   }
   // Un acceso como se ve en el dispositivo: el ícono sobre su color.
   function cuadro(a) {
-    var n = SK.el('span', 'ps-ico' + (a.propio ? ' propio' : '')), i;
+    var n = SK.el('span', 'ps-ico' + (a.propio ? ' propio' : a.entero ? ' entero' : '')), i;
     function inicial() { return SK.texto('b', '', (a.name || '?').charAt(0).toUpperCase()); }
     if (!a.propio && a.color) n.style.background = a.color;
     if (a.icon) { i = n.appendChild(SK.el('img')); i.alt = ''; i.draggable = false; i.src = a.icon; i.addEventListener('error', function () { n.replaceChild(inicial(), i); }); }
@@ -565,13 +576,13 @@
   }
   // Uno que todavía no está: tamaño, estilo y la pieza para llevarlo a la pantalla.
   function nuevo(p, d) {
-    var id = O.sel, entra = cabe(d, id, O.nz), t = G.medidas(d, id)[O.nz], k = caja(d, d.movil ? 1 : 0, 0, 0, t), conEstilo = id === 'reloj' || id === 'mate', n, e;
+    var id = O.sel, entra = cabe(d, id, O.nz), k = enLaPantalla(d, id, O.nz), conEstilo = /^(reloj|mate|pomodoro|fotos)$/.test(id), n, e;
     cabeza(p, nombre(id), W[id][1]);
     tamanos(p, d, SK.t('Elegí el tamaño'), O.nz, function (z) { O.nz = z; decir(); }, function (c, z) {
       if (!cabe(d, id, z)) { c.className = 'no'; c.setAttribute('aria-label', SK.t('{0}, no entra', c.textContent)); }
       c.addEventListener('pointerdown', function (ev) { agarrar(ev, id, z); });
     });
-    API.estilos(p, id);
+    API.estilos(p, id, O.nz);
     n = p.appendChild(SK.el('div', 'ps-pieza' + (conEstilo ? ' chica' : '')));
     n.addEventListener('pointerdown', function (ev) { agarrar(ev, id, O.nz); });
     e = Math.min(272 / k.w, (angosta() ? 112 : conEstilo ? 128 : 186) / k.h, d.movil ? .93 : .62);
@@ -708,7 +719,7 @@
   }
   function pintar() {
     var d, foco, t, k, n;
-    if (!el.inicio || !el.inicio.clientWidth || O.arrastre) return;   // sin verse no se puede medir: se pinta al volver; arrastrando, al soltar
+    if (!el.inicio || !el.inicio.clientWidth || O.arrastre || O.ordena) return;   // sin verse no se puede medir: se pinta al volver; arrastrando, al soltar
     if (!SK.pc.accesos()) { el.texto.textContent = SK.t('Cargando…'); el.deshacer.hidden = true; return; }
     O.una = angosta();
     d = actual(O.dev);
@@ -732,7 +743,9 @@
   function olvidar() { O.sel = O.nz = O.cel = O.ed = null; O.msg = { b: SK.t('No se pudo guardar:'), t: SK.t('quedó como estaba.'), mal: true }; O.antes = { tablet: [], celular: [] }; }
 
   // api: { interfaz(), config(), cambiar(parche), estilos(caja, id), opciones(caja, id, acceso, d), discord(caja, como), cumple() }.
-  SK.organizador = { pintar: pintar, avisar: avisar, hacer: hacer, olvidar: olvidar, fijar: fijar, crear: function (raiz, api) {
+  // Para ordenar algo dentro del panel (pc-album.js): como seguir(), sin que un cambio que termina de guardarse lo redibuje por la mitad.
+  function seguirEnPanel(e, empezar, mover, fin) { seguir(e, function () { O.ordena = true; empezar(); }, mover, function (guardar) { O.ordena = false; fin(guardar); }); }
+  SK.organizador = { fotos: function () { return API.interfaz().fotos; }, seguir: seguirEnPanel, pintar: pintar, verPanel: verPanel, avisar: avisar, hacer: hacer, olvidar: olvidar, fijar: fijar, crear: function (raiz, api) {
     var p;
     API = api;
     el.inicio = raiz;
@@ -755,6 +768,7 @@
     document.addEventListener('keydown', function (e) {
       var a = document.activeElement;
       if (!raiz.clientWidth || O.arrastre || document.querySelector('dialog[open]') || (a && /^(INPUT|TEXTAREA)$/.test(a.tagName))) return;
+      if (e.key === 'Delete' && O.sel === 'fotos' && (SK.album.abierto(API.interfaz().fotos) || (a && a.closest('.ab-fotos')))) return;   // ahí borra fotos, no el widget
       if (e.key === 'Delete' && O.sel && G.donde(actual(O.dev), O.sel)) quitar(O.sel);
       else if (e.key === 'Escape' && (O.sel || O.cel)) soltar();
       else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'z' || e.key === 'Z')) deshacer(); else return;

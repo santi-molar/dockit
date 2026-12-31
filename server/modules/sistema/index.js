@@ -123,7 +123,7 @@ function crear(ctx) {
   async function estadoPc(res) {
     var total = os.totalmem(), free = os.freemem();
     var out = {
-      ok: true, version: ctx.version, platform: process.platform, accesos: apps.version(), config: ctx.config.version(),
+      ok: true, version: ctx.version, platform: process.platform, accesos: apps.version(), config: ctx.config.version(), bateria: ctx.bateria.version(),
       ram: { total: total, used: total - free, percent: Math.round((total - free) / total * 100) },
       cpu: null, gpu: null
     };
@@ -137,11 +137,12 @@ function crear(ctx) {
     json(res, 200, out);
   }
 
-  // ---------- Apagado / reinicio (acción fija validada) ----------
+  // ---------- Apagar, reiniciar y suspender (acción fija validada) ----------
   async function energia(req, res) {
     var b = await H.leerJson(req, 2048), a = b ? b.action : null;
-    if (a !== 'shutdown' && a !== 'restart') return json(res, 400, { error: 'bad_action' });
+    if (a !== 'shutdown' && a !== 'restart' && a !== 'suspend') return json(res, 400, { error: 'bad_action' });
     if (process.platform !== 'win32') return json(res, 503, { error: 'unsupported' });
+    if (a === 'suspend') { var r = await apps.launch({ type: 'accion', accion: 'suspender' }); return json(res, r.status, r.body); }   // igual que su acceso
     json(res, 200, { ok: true }); // primero la respuesta: la tablet no queda esperando
     usb.dormir(function () {
       try {
@@ -154,6 +155,7 @@ function crear(ctx) {
 
   // ---------- Accesos directos (apps/apps.json) ----------
   var apps = appsLib.create({ file: path.join(ctx.cfg.APPS, 'apps.json'), dir: path.join(ctx.cfg.APPS, 'iconos'), log: log });
+  ctx.figura = apps.figura;   // los avisos (modules/medios) usan los mismos íconos que los accesos
   async function iconoApp(req, res, u) {
     var r = await apps.icon(String(u.searchParams.get('id') || ''));
     if (!r) return json(res, 404, { error: 'not_found' });
@@ -258,7 +260,7 @@ function crear(ctx) {
       'GET /api/meta': function (req, res) { json(res, 200, { version: ctx.version, platform: process.platform }); }
     },
     calentar: function () { clima({ writeHead: function () { }, end: function () { } }).catch(function () { /* sin red */ }); },
-    alIniciar: function () { apps.list(); salirDeModoJuego(); }   // apps.list avisa en el registro si apps.json tiene problemas
+    alIniciar: function () { apps.list(); apps.ponerMarcas(); salirDeModoJuego(); }   // apps.list avisa en el registro si apps.json tiene problemas
   };
 }
 

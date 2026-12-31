@@ -15,6 +15,7 @@
   --track: #34333c;              /* pista vacía de deslizadores */
   --track-2: #3a3942;            /* pista sobre --surface-3 (pestaña de volumen, barra de Letra) */
   --anillo-libre: #2f2e37;       /* parte libre del anillo del pomodoro */
+  --anillo-pausa: #5b5966;       /* lo que falta, en pausa y en pantalla completa */
   --silenciado: #4a4955;         /* relleno de un deslizador silenciado (guía §4) */
   --scrim: rgba(0, 0, 0, .55);   /* oscurecido de los diálogos, hasta y = 700 */
 

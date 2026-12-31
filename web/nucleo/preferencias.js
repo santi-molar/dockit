@@ -1,4 +1,4 @@
-// Cómo se ve Dockit: tema de color, estilo del reloj, tamaño de la letra, avisos, suspensión, lugares de Inicio, tiempos del pomodoro y playlists de su widget. Se elige en la PC (/pc,
+// Cómo se ve Dockit: tema de color, estilo del reloj, tamaño de la letra, avisos, suspensión, lugares de Inicio, tiempos del pomodoro, fotos y playlists de su widget. Se elige en la PC (/pc,
 // Personalización y General) y es lo mismo para todos los dispositivos (server/config.js, interfaz).
 // Acá se guarda la última copia (localStorage sk.interfaz) y se aplica en el <head>, para dibujar bien desde el primer
 // cuadro. Cada respuesta de la PC trae la marca de lo que tiene (X-Interfaz, nucleo/api.js): si es otra, se vuelve a pedir.
@@ -35,7 +35,7 @@
       I = d;
       try { localStorage.setItem('sk.interfaz', JSON.stringify(d)); } catch (e) { /* dura hasta recargar */ }
       tema();
-      [['tema', 'tema'], ['mate', 'mate'], ['reloj', 'reloj'], ['relojClima', 'reloj'], ['discordAbre', 'widgets'], ['discord', 'widgets'], ['letra', 'letra'], ['avisos', 'avisos'], ['suspension', 'suspension'], ['inicio', 'widgets'], ['lugares', 'widgets'], ['directos', 'widgets'], ['celular', 'widgets'], ['ocultar', 'widgets'], ['pomodoro', 'pomodoro'], ['playlists', 'playlists']].forEach(function (x) {
+      [['tema', 'tema'], ['mate', 'mate'], ['reloj', 'reloj'], ['relojClima', 'reloj'], ['discordAbre', 'widgets'], ['discord', 'widgets'], ['letra', 'letra'], ['avisos', 'avisos'], ['suspension', 'suspension'], ['inicio', 'widgets'], ['lugares', 'widgets'], ['directos', 'widgets'], ['celular', 'widgets'], ['ocultar', 'widgets'], ['pomodoro', 'pomodoro'], ['fotos', 'fotos'], ['playlists', 'playlists']].forEach(function (x) {
         if (JSON.stringify(antes[x[0]]) !== JSON.stringify(d[x[0]])) SK.emit('preferencias', x[1]);
       });
     });

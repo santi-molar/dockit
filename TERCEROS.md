@@ -10,6 +10,7 @@ El instalador de Dockit incluye estos programas, bibliotecas e íconos. Los prog
 | Microsoft WebView2 SDK 1.0.4402.50 | Muestra la ventana | BSD de 3 cláusulas (`WebView2-LICENSE.txt` y `WebView2-NOTICE.txt`) | https://www.nuget.org/packages/Microsoft.Web.WebView2 |
 | Instalador de WebView2 Runtime | Solo si a Windows le falta WebView2 | Términos de Microsoft | https://developer.microsoft.com/microsoft-edge/webview2 |
 | Android Debug Bridge (adb) 37.0.1 | Conexión por cable USB | Apache 2.0 y otras (`adb/NOTICE.txt`) | https://android.googlesource.com/platform/packages/modules/adb |
+| HeadsetControl 4.4.0 | Batería de los auriculares con receptor | GPL 3.0 (`licencias/HeadsetControl-GPL-3.0.txt`) | https://github.com/Sapd/HeadsetControl/tree/4.4.0 |
 | LibreHardwareMonitorLib 0.9.6 | Temperaturas (opcional) | MPL 2.0 (`licencias/MPL-2.0.txt`) y las de sus componentes (`licencias/LibreHardwareMonitor-terceros.txt`) | https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/v0.9.6 |
 | RAMSPDToolkit, © Florian K. | Temperaturas (opcional) | MPL 2.0 (`licencias/MPL-2.0.txt`) | https://github.com/Blacktempel/RAMSPDToolkit |
 | DiskInfoToolkit, © Florian K. | Temperaturas (opcional) | MPL 2.0 (`licencias/MPL-2.0.txt`) | https://github.com/Blacktempel/DiskInfoToolkit |

@@ -14,14 +14,14 @@ function masNueva(a, b) {
   for (i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
   return false;
 }
-// La respuesta de GitHub → { version, archivo, url, tam, sha }, o null si no es más nueva o no trae un instalador válido.
+// La respuesta de GitHub → { version, archivo, url, tam, sha, notas }, o null si no es más nueva o no trae un instalador válido.
 function elegir(r, actual, nombre, descargas) {
   var v = r && masNueva(r.tag_name, actual) && partes(r.tag_name).join('.'), archivo = nombre + '-Setup-' + v + '.exe', a;
   if (!v || !Array.isArray(r.assets)) return null;
   a = r.assets.filter(function (x) { return x && x.name === archivo; })[0];
   if (!a || typeof a.browser_download_url !== 'string' || a.browser_download_url.indexOf(descargas) !== 0) return null;
   if (!/^sha256:[0-9a-f]{64}$/i.test(a.digest || '') || !(a.size > 0 && a.size <= TOPE)) return null;
-  return { version: v, archivo: archivo, url: a.browser_download_url, tam: a.size, sha: a.digest.slice(7).toLowerCase() };
+  return { version: v, archivo: archivo, url: a.browser_download_url, tam: a.size, sha: a.digest.slice(7).toLowerCase(), notas: require('./novedades').notas(r.body) };
 }
 
 function crear(ctx, activa, decir) {
@@ -30,7 +30,7 @@ function crear(ctx, activa, decir) {
   var fase = 'nada', nueva = null, bajado = 0, error = '', ultima = 0, buscando = null, tInstalar = 0;
 
   // fase: nada (todavía no se buscó) | buscando | aldia | hay | bajando | instalando. error: el motivo de la última falla.
-  function estado() { return { fase: fase, nueva: nueva ? nueva.version : null, tam: nueva ? nueva.tam : 0, avance: nueva && fase === 'bajando' ? Math.floor(bajado / nueva.tam * 100) : 0, error: error && TX.t(error) }; }
+  function estado() { return { fase: fase, nueva: nueva ? nueva.version : null, notas: nueva && nueva.notas, tam: nueva ? nueva.tam : 0, avance: nueva && fase === 'bajando' ? Math.floor(bajado / nueva.tam * 100) : 0, error: error && TX.t(error) }; }
 
   // manual: la pidió el usuario. Si falla la de todos los días, queda solo en el registro.
   function buscar(manual) {

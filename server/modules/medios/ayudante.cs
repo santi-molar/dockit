@@ -171,7 +171,7 @@ class Ayudante {
     foreach (var n in lista) {
       if (n.AppInfo == null || n.AppInfo.AppUserModelId.Replace('\\', '/').Replace("\"", "") != aumid) continue;   // como lo manda el servidor
       var info = n.AppInfo.DisplayInfo;
-      var r = info == null ? null : info.GetLogo(new Size(64, 64));
+      var r = info == null ? null : info.GetLogo(new Size(256, 256));
       if (r == null) return DelMenuInicio(n.AppInfo.AppUserModelId);   // los programas comunes (Chrome, Discord) no lo traen
       using (var f = R(r.OpenReadAsync())) {
         if (f.Size > 1024 * 1024) break;
@@ -201,7 +201,7 @@ class Ayudante {
     var iid = typeof(IShellItemImageFactory).GUID;
     if (SHCreateItemFromParsingName("shell:AppsFolder\\" + aumid, IntPtr.Zero, ref iid, out item) != 0) return "\"ok\":false,\"error\":\"sin logo\"";
     try {
-      if (item.GetImage(new TamSz { cx = 64, cy = 64 }, 4, out h) != 0) return "\"ok\":false,\"error\":\"sin logo\"";   // 4: solo el ícono
+      if (item.GetImage(new TamSz { cx = 256, cy = 256 }, 4, out h) != 0) return "\"ok\":false,\"error\":\"sin logo\"";   // 4: solo el ícono; grande, para separar bien el dibujo (sistema/silueta.cs)
       try {
         if (GetObject(h, Marshal.SizeOf(typeof(Dib)), out d) == 0 || d.bits != 32 || d.datos == IntPtr.Zero) return "\"ok\":false,\"error\":\"sin logo\"";
         // Los renglones vienen de abajo hacia arriba y con la transparencia ya aplicada al color.

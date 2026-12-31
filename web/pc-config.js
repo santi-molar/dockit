@@ -58,7 +58,7 @@
   }
   // Versión, actualizaciones, inicio con Windows y sensores. Mientras baja una actualización se mira dos veces por segundo.
   function instalacion(s, d) {
-    if (s === 200 && d) { I = d; pintar(); avance(); }
+    if (s === 200 && d) { I = d; pintar(); avance(); SK.novedades.pendientes(d.version, d.novedades); }
     clearTimeout(tAvance);
     if (I && I.actualizaciones && I.actualizaciones.fase === 'bajando') tAvance = setTimeout(function () { SK.lx('GET', '/api/instalacion', null, instalacion); }, 500);
   }
@@ -133,7 +133,9 @@
   }
   function acerca(b) {
     b.appendChild(SK.texto('h3', '', SK.t('Versión')));
-    b.appendChild(SK.texto('p', 'cfg-estado', C.version));
+    k = b.appendChild(SK.el('div', 'cfg-version'));
+    k.appendChild(SK.texto('p', 'cfg-estado', C.version));
+    clave(k.appendChild(boton('cfg-nov', SK.t('Novedades'), function () { SK.novedades.abrir(C.version); })), 'novedades');
     var a = I && I.actualizaciones, ocupado = a && /^(buscando|bajando|instalando)$/.test(a.fase), nota, k;
     if (!a) return;
     nota = a.fase === 'buscando' ? SK.t('Buscando actualizaciones…') : a.fase === 'aldia' ? SK.t('Es la última versión.') :
@@ -153,13 +155,16 @@
     if (a.error) b.appendChild(SK.texto('p', 'nota mal', a.error));
     k = b.appendChild(SK.el('div', 'acciones'));
     // Un solo botón, con la misma clave y sin deshabilitarlo del todo: así conserva el foco al pasar de un estado a otro.
-    k = clave(k.appendChild(boton(a.nueva ? 'boton principal' : 'boton', a.nueva ? SK.t('Actualizar') : SK.t('Buscar actualizaciones'), function () {
+    k.appendChild(clave(boton(a.nueva ? 'boton principal' : 'boton', a.nueva ? SK.t('Actualizar') : SK.t('Buscar actualizaciones'), ir), 'version'));
+    if (ocupado) k.firstChild.setAttribute('aria-disabled', 'true');
+    if (a.fase === 'hay' && a.notas && a.notas[SK.idioma].length) clave(k.appendChild(boton('boton', SK.t('Ver qué trae'), function () { SK.novedades.antes(a.nueva, C.version, a.notas[SK.idioma], ir); })), 'que-trae');
+    function ir() {
       if (ocupado) return;
+      ocupado = true;
       I.actualizaciones.fase = a.nueva ? 'bajando' : 'buscando'; I.actualizaciones.error = ''; pintar(true);
       if (a.nueva) pedir('actualizar', null, SK.t('No se pudo empezar la actualización'));
       else pedir('buscar', null, SK.t('No se pudo buscar actualizaciones'));
-    })), 'version');
-    if (ocupado) k.setAttribute('aria-disabled', 'true');
+    }
     interruptor(b, 'actualizaciones', SK.t('Buscar actualizaciones solo'), C.actualizaciones ? SK.t('Una vez por día. Te avisa y vos elegís cuándo instalar.') : SK.t('En pausa: no busca ni avisa hasta que lo vuelvas a prender.'), C.actualizaciones, fijo('actualizaciones'), function () { guardar({ actualizaciones: !C.actualizaciones }); });
   }
   function conWindows(b) {

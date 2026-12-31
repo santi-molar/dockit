@@ -15,18 +15,9 @@ function crear(ctx) {
     return async function (req, res) { var b = await H.leerJson(req, 65536); fin(res, b && typeof b === 'object' ? fn(b) : 'bad_note'); };
   }
   async function subir(req, res) {
-    var b = null, img;
-    try { b = await H.leerCrudo(req, 1048576); } catch (e) { /* demasiado grande */ }
-    img = b && A.subir(b);
+    var img = await A.recibir(req, 1048576);
     if (!img) return fin(res, 'bad_note');
     H.json(res, 200, { img: img });
-  }
-  function imagen(req, res, u) {
-    var b = A.imagen(u.searchParams.get('h'));
-    if (!b) return H.json(res, 404, { error: 'not_found' });
-    // El nombre sale del contenido: nunca cambia.
-    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': b.length, 'Cache-Control': 'private, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" });
-    res.end(b);
   }
   // La nota rápida, que manda la app de la PC. tablet: si ahí se ve, porque el widget está en Inicio.
   async function rapida(req, res) {
@@ -41,7 +32,7 @@ function crear(ctx) {
       var b = await H.leerJson(req, 256), r = await atajo.cambiar(b && b.teclas);
       H.json(res, r.error ? r.error === 'save_failed' ? 500 : r.error === 'busy' ? 409 : 400 : 200, r);
     },
-    'GET /api/notas/imagen': imagen,
+    'GET /api/notas/imagen': A.servir,
     'POST /api/notas/imagen': subir,
     'GET /api/notas': function (req, res) { H.json(res, 200, A.todo()); },
     'POST /api/notas': con(function (b) { return A.poner(b); }),

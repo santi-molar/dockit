@@ -63,11 +63,15 @@
 .movil .dialogo-acciones .btn { height: 48px; border-radius: 24px; }
 .movil .apps-tablet { max-height: none; overflow: visible; }
 .movil .toast { bottom: 84px; max-width: calc(100% - 88px); padding: 12px 18px; border-radius: 14px; font-size: 14px; }
-.movil .aviso { bottom: 76px; max-width: 440px; gap: 12px; padding: 8px 20px 8px 8px; border-radius: 24px; }
+.movil .aviso { bottom: 76px; max-width: 440px; padding: 8px 24px 8px 8px; }
+.movil .aviso-fig { width: 44px; height: 44px; }
+.movil .aviso-cuerpo { margin-left: 12px; }
 .movil .aviso-nombre { font-size: 15px; line-height: 21px; }
 .movil .aviso-texto { font-size: 14px; line-height: 20px; }
 .movil .oculta-musica:not(.asoma) .aviso { bottom: 32px; }
 .movil .sin-barras .aviso { bottom: auto; }
+.movil #app.con-fotos .aviso { --sale: -12px; right: 12px; top: 76px; bottom: auto; }
+.movil #app.con-pleno .aviso { --sale: -12px; right: 8px; top: 8px; bottom: auto; max-width: calc(50% - 136px); }   /* sin tapar el aro */
 .movil #app.con-ventana .aviso { --sale: -12px; top: 8px; bottom: auto; }   /* abajo taparía los botones de la ventana */
 
 /* Sin la PC: el dibujo a la izquierda y el texto al lado; apilado no entra. */
@@ -93,6 +97,7 @@
 .movil .inicio > .directo { border-radius: 24px; }
 .movil .directo img, .movil .directo svg { width: var(--ico); height: var(--ico); }
 .movil .directo .acceso-ico.propio img { border-radius: calc(var(--ico) * .27); }
+.movil .directo .acceso-ico.entero img { width: calc(var(--ico) * 1.14); height: calc(var(--ico) * 1.14); }
 .movil .acceso-inicial { font-size: calc(var(--ico) * .7); }
 
 .movil .cl-ahora { height: calc((100% - 16px) / 3); padding: 0 16px; }
@@ -131,6 +136,13 @@
 .movil .pcw-col em { width: 7px; height: 35px; margin: 7px 0 0; gap: 5px; }
 .movil .pcw-col small { display: none; }
 .movil .pcw-borde { left: 1px; top: 1px; right: 1px; bottom: 1px; border-width: 4px; border-radius: 23px; }
+.movil .wg-pc.grande { padding: 12px 12px 10px; }
+.movil .grande .pcg-datos { padding: 0 6px; }
+.movil .grande .pcw-col > span { font-size: 16px; line-height: 16px; }
+.movil .grande .pcw-col em { width: 12px; height: auto; gap: 5px; margin: 7px 0 5px; }
+.movil .grande .pcw-col small { display: block; font-size: 12px; line-height: 14px; }
+.movil .grande .pcw-col small + small { display: none; }
+.movil .pcg-apagar { height: 40px; margin-top: 8px; }
 .movil .pcp { padding: 11px 20px 12px; }
 .movil .pcp-cab { height: 36px; font-size: 18px; }
 .movil .pcp-cerrar { width: 36px; height: 36px; margin-right: -6px; }
@@ -153,6 +165,28 @@
 .movil .chico .mu-tapa { width: 38px; height: 38px; }
 .movil .chico .mu-tx { margin-left: 10px; }
 
+.movil .wg-bateria, .movil .bt-panel, .movil .wg-fotos { border-radius: 24px; }
+.movil .fts-nada { padding: 26px; font-size: 14px; line-height: 19px; }
+.movil .fts-x { right: 12px; top: 12px; }
+.movil .bt-uno { padding: 8px 9px 8px 10px; }
+.movil .bt-uno b { font-size: 26px; }
+.movil .bt-uno small { margin-top: 1px; font-size: 13px; }
+.movil .bt-h .bt-uno b { font-size: 30px; }
+.movil .bt-m .bt-uno { padding: 16px; }
+.movil .bt-m .bt-uno b { font-size: 64px; }
+.movil .bt-m .bt-uno small { font-size: 15px; }
+.movil .bt-columnas { padding: 7px 9px 9px; }
+.movil .bt-columnas > span + span { margin-left: 5px; }
+.movil .bt-columnas b { margin-bottom: 3px; font-size: 13px; line-height: 16px; }
+.movil .bt-tubo { padding-bottom: 5px; border-radius: 10px; }
+.movil .bt-filas { padding: 8px; }
+.movil .bt-fila { padding: 0 10px; border-radius: 16px; }
+.movil .bt-fila + .bt-fila { margin-top: 6px; }
+.movil .bt-fila > span { margin: 0 6px; font-size: 13px; }
+.movil .bt-fila b { font-size: 14px; }
+.movil .bt-filas.muchas .bt-fila { height: calc((100% - 24px) / 5); }
+.movil .bt-nada { font-size: 13px; line-height: 17px; }
+
 .movil .wg-mate { border-radius: 24px; }
 .movil .mate-gracias { left: 5px; top: 6px; padding: 1px 6px; font-size: 11px; line-height: 16px; }
 .movil .mate.grande .mate-gracias { left: 8px; top: 8px; padding: 2px 8px; border-radius: 9px 9px 2px 9px; font-size: 13px; line-height: 18px; }
@@ -169,6 +203,19 @@
 .movil .chico .pom-reloj { margin-top: 0; }
 .movil .chico .pom-tiempo { font-size: 25px; line-height: 30px; }
 .movil .oculta-musica .inicio:not(.angosto) .chico .pom-tiempo { font-size: 34px; }
+.movil .pleno { overflow: visible; box-shadow: 0 0 0 80px var(--bg); }   /* la franja de la cámara */
+.movil .pleno.entra { box-shadow: none; }
+.movil .pleno-aro { width: 328px; height: 328px; margin: -164px 0 0 -164px; }
+.movil .pleno-aro circle { stroke-width: 7; }
+.movil .pleno-num { padding-bottom: 16px; }
+.movil .pleno-num b { font-size: 128px; }
+.movil .pleno-num span { font-size: 18px; line-height: 22px; }
+.movil .pleno-ronda { margin-top: -118px; font-size: 15px; line-height: 20px; }
+.movil .pleno-botones { margin-top: 80px; }
+.movil .pleno-botones .btn { width: 52px; height: 48px; border-radius: 18px; }
+.movil .pleno-botones .pleno-play { width: 72px; margin-right: 10px; }
+.movil .pleno-volver { left: 8px; top: 8px; height: 48px; padding: 0 16px 0 12px; font-size: 15px; }
+.movil .pleno-mate { right: 20px; }
 .movil .chico .pom-play { width: 72px; margin: 0; }
 
 
@@ -209,6 +256,8 @@
 .movil .fila-valor { margin-top: 1px; font-size: 13px; }
 .movil .grupo { --r-fila: 20px; }
 .movil .equipo-accion { height: 64px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; padding: 0 16px; font-size: 15px; }
+.movil .energia-texto { margin: -8px 0 12px; font-size: 14px; }
+.movil .energia .btn { height: 104px; padding: 14px 16px; font-size: 16px; }
 .movil .equipo-nota { margin-top: 10px; font-size: 13px; }
 
 /* ---------- Spotify ---------- */

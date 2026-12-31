@@ -1,6 +1,6 @@
 'use strict';
 // Accesos rápidos configurables: lee y valida apps.json (relectura por fecha de modificación),
-// extrae y cachea íconos como silueta blanca (exe/.lnk con PowerShell, juegos de Steam, favicon de sitios) y lanza
+// extrae y cachea íconos (exe/.lnk con PowerShell, juegos de Steam, sitios) y lanza
 // las entradas que no son "builtin". La tablet solo manda el id: rutas, args y URLs nunca salen
 // de la PC. Sin dependencias: módulos nativos, PowerShell, reg, explorer y rundll32 del sistema.
 var TX = require('../../idioma');
@@ -22,6 +22,7 @@ var ICON = /^[^\\/:*?"<>|\u0000-\u001f]+\.(png|svg|jpe?g|ico)$/i, PROC = /^[A-Za
 var ICON_MIME = { '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.ico': 'image/x-icon' };
 var FAV_MAX = 262144, FILE_MAX = 1048576;
 // Apps de Microsoft Store (tipo "appx"): AppUserModelID "Familia_editor!App", como lo da Get-StartApps.
+var FONDO = /^(#[0-9a-f]{6})( color( #[0-9a-f]{6})?)?\s*$/;   // lo que deja silueta.cs junto al ícono
 var AUMID = /^[A-Za-z0-9.-]{1,100}_[a-z0-9]{13}![A-Za-z0-9._-]{1,100}$/;
 // Acciones de Windows (tipo "accion", GUIA-ESTILO.md §6): nombre por defecto, ícono de la interfaz y color.
 var ACCIONES = {
@@ -146,134 +147,33 @@ function sniff(b) {
   return null;
 }
 
-// Silueta blanca (estilo de los 4 de siempre): PowerShell + System.Drawing, sin dependencias.
-// SD_ICON_MODO=exe: ícono grande del .exe/.lnk con IShellItemImageFactory (si falla, ExtractAssociatedIcon de 32 px).
-// SD_ICON_MODO=img: imagen ya descargada/leída (Steam, favicon) en SD_ICON_SRC.
-// Si más del 85 % de los píxeles del contenido (recortado el margen transparente) es opaco (alfa >= 200)
-// no sirve como silueta: sale con 3 y la tablet muestra la inicial.
-// Si sirve: blanco conservando el alfa, recorte al contenido con margen chico y PNG de 128 x 128 centrado.
-// Cambiar ESTILO regenera todos los íconos automáticos cacheados.
-// blanco2: además de la silueta guarda el color dominante del ícono original (GUIA-ESTILO.md §9).
-var ESTILO = 'blanco2|';
-var CS_SILUETA = [
-  'using System; using System.IO; using System.Drawing; using System.Drawing.Drawing2D; using System.Drawing.Imaging; using System.Runtime.InteropServices;',
-  'public static class SdSilueta {',
-  '  [ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]',
-  '  interface IShellItemImageFactory { [PreserveSig] int GetImage(Tam size, int flags, out IntPtr phbm); }',
-  '  [StructLayout(LayoutKind.Sequential)] struct Tam { public int cx; public int cy; }',
-  '  [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]',
-  '  static extern void SHCreateItemFromParsingName(string path, IntPtr pbc, [MarshalAs(UnmanagedType.LPStruct)] Guid riid, [MarshalAs(UnmanagedType.Interface)] out IShellItemImageFactory ppv);',
-  '  [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr h);',
-  '  static int[] Pixeles(Bitmap b) {',
-  '    int w = b.Width, h = b.Height; int[] px = new int[w * h];',
-  '    BitmapData d = b.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);',
-  '    try { for (int y = 0; y < h; y++) Marshal.Copy(new IntPtr(d.Scan0.ToInt64() + (long)y * d.Stride), px, y * w, w); } finally { b.UnlockBits(d); }',
-  '    return px;',
-  '  }',
-  // El HBITMAP del shell trae alfa; FromHbitmap lo pierde, así que se copian los bytes crudos.
-  '  public static Bitmap DeShell(string ruta, int lado) {',
-  '    IShellItemImageFactory f; SHCreateItemFromParsingName(ruta, IntPtr.Zero, typeof(IShellItemImageFactory).GUID, out f);',
-  '    Tam t; t.cx = lado; t.cy = lado; IntPtr hb;',
-  '    if (f.GetImage(t, 4 | 1, out hb) != 0 || hb == IntPtr.Zero) return null;',
-  '    try {',
-  '      using (Bitmap b = Image.FromHbitmap(hb)) {',
-  '        if (Image.GetPixelFormatSize(b.PixelFormat) < 32) return null;',
-  '        BitmapData d = b.LockBits(new Rectangle(0, 0, b.Width, b.Height), ImageLockMode.ReadOnly, b.PixelFormat);',
-  '        try { using (Bitmap a = new Bitmap(d.Width, d.Height, d.Stride, PixelFormat.Format32bppArgb, d.Scan0)) {',
-  '          Bitmap r = new Bitmap(a.Width, a.Height, PixelFormat.Format32bppArgb);',
-  '          BitmapData o = r.LockBits(new Rectangle(0, 0, r.Width, r.Height), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);',
-  '          int[] px = Pixeles(a); bool alfa = false;',
-  '          for (int i = 0; i < px.Length; i++) if (((px[i] >> 24) & 255) != 0) { alfa = true; break; }',
-  '          for (int y = 0; y < r.Height; y++) Marshal.Copy(px, y * r.Width, new IntPtr(o.Scan0.ToInt64() + (long)y * o.Stride), r.Width);',
-  '          r.UnlockBits(o);',
-  '          if (!alfa) { r.Dispose(); return null; }',
-  '          return r;',
-  '        } } finally { b.UnlockBits(d); }',
-  '      }',
-  '    } finally { DeleteObject(hb); }',
-  '  }',
-  '  public static Bitmap DeArchivo(string ruta) {',
-  '    byte[] b = File.ReadAllBytes(ruta);',
-  '    if (b.Length > 4 && b[0] == 0 && b[1] == 0 && b[2] == 1 && b[3] == 0) {',
-  '      try { using (MemoryStream ms = new MemoryStream(b)) using (Icon i = new Icon(ms, 256, 256)) return i.ToBitmap(); } catch (Exception) { }',
-  '    }',
-  '    using (MemoryStream ms = new MemoryStream(b)) using (Image im = Image.FromStream(ms)) return new Bitmap(im);',
-  '  }',
-  // Color dominante: el tono (12 sectores) con más peso entre los píxeles saturados; si casi no hay color, el promedio.
-  '  public static string Dominante(int[] px) {',
-  '    double[] peso = new double[12], r = new double[12], g = new double[12], b = new double[12]; double tr = 0, tg = 0, tb = 0, tn = 0;',
-  '    foreach (int p in px) {',
-  '      if (((p >> 24) & 255) < 128) continue;',
-  '      int R = (p >> 16) & 255, G = (p >> 8) & 255, B = p & 255, mx = Math.Max(R, Math.Max(G, B)), mn = Math.Min(R, Math.Min(G, B));',
-  '      tr += R; tg += G; tb += B; tn++;',
-  '      if (mx - mn < 40 || mx < 50) continue;',
-  '      double d = mx - mn, s = d / 255.0, t = mx == R ? ((G - B) / d + 6) % 6 : mx == G ? (B - R) / d + 2 : (R - G) / d + 4;',
-  '      int k = ((int)(t * 2)) % 12; peso[k] += s; r[k] += R * s; g[k] += G * s; b[k] += B * s;',
-  '    }',
-  '    if (tn == 0) return "";',
-  '    int m = 0; for (int i = 1; i < 12; i++) if (peso[i] > peso[m]) m = i;',
-  '    if (peso[m] < tn * 0.05) return String.Format("#{0:x2}{1:x2}{2:x2}", (int)(tr / tn), (int)(tg / tn), (int)(tb / tn));',
-  '    return String.Format("#{0:x2}{1:x2}{2:x2}", (int)(r[m] / peso[m]), (int)(g[m] / peso[m]), (int)(b[m] / peso[m]));',
-  '  }',
-  // 0 = PNG generado; 3 = imagen opaca; 4 = imagen vacía. El color se guarda en dst + ".color" en todos los casos.
-  '  public static int Procesar(Bitmap src, string dst) {',
-  '    int w = src.Width, h = src.Height; if (w < 1 || h < 1) return 4;',
-  '    int[] px = Pixeles(src); int opacos = 0, x0 = w, y0 = h, x1 = -1, y1 = -1;',
-  '    try { File.WriteAllText(dst + ".color", Dominante(px)); } catch (Exception) { }',
-  '    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {',
-  '      if (((px[y * w + x] >> 24) & 255) > 16) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }',
-  '    }',
-  '    if (x1 < 0) return 4;',
-  '    int cw = x1 - x0 + 1, ch = y1 - y0 + 1;',
-  // La opacidad se mide dentro del contenido: un cuadrado opaco con margen transparente tampoco sirve.
-  '    for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) if (((px[y * w + x] >> 24) & 255) >= 200) opacos++;',
-  '    if ((double)opacos > 0.85 * cw * ch) return 3;',
-  '    int[] bl = new int[cw * ch];',
-  '    for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) bl[y * cw + x] = (px[(y + y0) * w + x + x0] & unchecked((int)0xff000000)) | 0xffffff;',
-  '    using (Bitmap c = new Bitmap(cw, ch, PixelFormat.Format32bppArgb)) using (Bitmap r = new Bitmap(128, 128, PixelFormat.Format32bppArgb)) {',
-  '      BitmapData d = c.LockBits(new Rectangle(0, 0, cw, ch), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);',
-  '      for (int y = 0; y < ch; y++) Marshal.Copy(bl, y * cw, new IntPtr(d.Scan0.ToInt64() + (long)y * d.Stride), cw);',
-  '      c.UnlockBits(d);',
-  '      double lado = Math.Max(cw, ch) * 1.08, esc = 128.0 / lado;',
-  '      float dw = (float)(cw * esc), dh = (float)(ch * esc);',
-  '      using (Graphics g = Graphics.FromImage(r)) using (ImageAttributes ia = new ImageAttributes()) {',
-  '        g.Clear(Color.Transparent); g.InterpolationMode = InterpolationMode.HighQualityBicubic;',
-  '        g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.CompositingQuality = CompositingQuality.HighQuality;',
-  '        ia.SetWrapMode(WrapMode.TileFlipXY);',
-  '        g.DrawImage(c, new Rectangle((int)Math.Round((128 - dw) / 2), (int)Math.Round((128 - dh) / 2), (int)Math.Round(dw), (int)Math.Round(dh)), 0, 0, cw, ch, GraphicsUnit.Pixel, ia);',
-  '      }',
-  '      r.Save(dst, ImageFormat.Png);',
-  '    }',
-  '    return 0;',
-  '  }',
-  '}'
-].join('\n');
-var PS_SILUETA = [
-  "$ErrorActionPreference = 'Stop'",
-  'try {',
-  '  Add-Type -AssemblyName System.Drawing',
-  "  Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'",
-  CS_SILUETA,
-  "'@",
-  '  $b = $null',
-  "  if ($env:SD_ICON_MODO -eq 'exe') {",
-  '    try { $b = [SdSilueta]::DeShell($env:SD_ICON_SRC, 256) } catch { $b = $null }',
-  '    if (-not $b) { $i = [System.Drawing.Icon]::ExtractAssociatedIcon($env:SD_ICON_SRC); if ($i) { $b = $i.ToBitmap(); $i.Dispose() } }',
-  '  } else { $b = [SdSilueta]::DeArchivo($env:SD_ICON_SRC) }',
-  '  if (-not $b) { exit 2 }',
-  '  $c = [SdSilueta]::Procesar($b, $env:SD_ICON_DST); $b.Dispose(); exit $c',
-  '} catch { exit 2 }'
-].join('\n');
-// Se pasa codificado (UTF-16LE en base64) para no depender de cómo se citan las comillas en la línea de comandos.
-var PS_SILUETA_B64 = Buffer.from(PS_SILUETA, 'utf16le').toString('base64');
+// El ícono automático lo arma PowerShell con System.Drawing (silueta.ps1 y silueta.cs, que explica cómo decide).
+// Cambiar ESTILO rehace todos los que están en la caché.
+var ESTILO = 'dibujo1|', PS_SILUETA = path.join(__dirname, 'silueta.ps1');
+var OSCURO = '#3f3d49';   // el fondo de los que son casi negros
 
-// o: { file, dir, log, platform, spawn, execFile, steamPath, faviconUrl }
+// El lado más grande de una imagen, por su cabecera: para quedarse con la mejor de un sitio. 0: no es una imagen que se pueda usar.
+function lado(b) {
+  var m = b && sniff(b), i, n = 0;
+  if (m === 'image/png' && b.length > 24) return Math.max(b.readUInt32BE(16), b.readUInt32BE(20));
+  if (m === 'image/gif' && b.length > 10) return Math.max(b.readUInt16LE(6), b.readUInt16LE(8));
+  if (m === 'image/bmp' && b.length > 26) return Math.max(Math.abs(b.readInt32LE(18)), Math.abs(b.readInt32LE(22)));
+  if (m === 'image/x-icon' && b.length > 6) { for (i = 0; i < b.readUInt16LE(4) && 8 + i * 16 <= b.length; i++) n = Math.max(n, b[6 + i * 16] || 256); return n; }
+  if (m === 'image/jpeg') {
+    for (i = 2; i + 9 < b.length && b[i] === 0xff; i += 2 + b.readUInt16BE(i + 2))
+      if (b[i + 1] >= 0xc0 && b[i + 1] <= 0xcf && [0xc4, 0xc8, 0xcc].indexOf(b[i + 1]) < 0) return Math.max(b.readUInt16BE(i + 5), b.readUInt16BE(i + 7));
+    return 1;
+  }
+  return 0;
+}
+
+// o: { file, dir, log, platform, spawn, execFile, steamPath, sitio }
 function create(o) {
   o = o || {};
   var log = o.log || function () { }, platform = o.platform || process.platform;
   var spawn = o.spawn || cp.spawn, execFile = o.execFile || cp.execFile;
   var dir = path.resolve(o.dir), cacheDir = path.join(dir, '.cache');
-  var faviconUrl = o.faviconUrl || function (host) { return 'https://' + host + '/favicon.ico'; };
+  var sitio = o.sitio || function (host) { return 'https://' + host; };
   var cur = DEFAULTS.map(copy), stamp = null, FAIL = {}, PEND = {}, WARNED = {}, STEAM = o.steamPath;
 
   function warn(m) { log('Accesos rápidos: ' + m); }
@@ -307,8 +207,7 @@ function create(o) {
     return st.isFile() ? { file: f, mtime: Math.round(st.mtimeMs) } : null;
   }
   // Clave del ícono automático: depende de la fuente, así que cambiar la ruta/appid/sitio lo regenera,
-  // y del estilo (ESTILO), así que los íconos a color cacheados antes se regeneran como silueta.
-  // La silueta necesita PowerShell: fuera de Windows no hay ícono automático (la tablet muestra la inicial).
+  // y del estilo (ESTILO). Necesita PowerShell: fuera de Windows no hay ícono automático (la tablet muestra la inicial).
   function autoKey(e) {
     if (platform !== 'win32') return null;
     if (e.type === 'exe') return ESTILO + 'exe|' + e.path.toLowerCase();
@@ -317,43 +216,44 @@ function create(o) {
     if (e.type === 'appx') return ESTILO + 'appx|' + e.aumid.toLowerCase();
     return null;   // accion y teclas: la tablet dibuja un ícono de la interfaz (glifo)
   }
-  // Color automático (sin "color" en apps.json): el dominante del ícono original, oscurecido si hace falta para que
-  // la silueta blanca se lea (luminancia relativa como mucho 0,3). Existe recién después de generar el ícono.
+  // Lo que decidió silueta.cs: { color: el fondo, entero: es el original, a color }. null hasta que se genera el ícono.
   function colorFile(k) { return path.join(cacheDir, sha(k).slice(0, 20) + '.color'); }
-  function autoColor(k) {
-    var c;
-    try { c = fs.readFileSync(colorFile(k), 'utf8').trim(); } catch (er) { return null; }
-    if (!/^#[0-9a-f]{6}$/.test(c)) return null;
-    return oscurecer(c);
+  function autoFondo(k) {
+    var m;
+    try { m = FONDO.exec(fs.readFileSync(colorFile(k), 'utf8')); } catch (er) { return null; }
+    return m && { color: oscurecer(m[1]), entero: !!m[2], manda: m[3] ? m[3].trim() : '' };
   }
-  // Baja el color hasta que una silueta blanca se lea; los casi negros pasan al gris de los accesos.
+  // Baja el color hasta que una silueta blanca se lea; los casi negros pasan a un gris.
   function oscurecer(c) {
     var n, rgb, i, l;
     n = parseInt(c.slice(1), 16); rgb = [n >> 16 & 255, n >> 8 & 255, n & 255];
     function lum(a) { return a.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce(function (s, v, j) { return s + v * [0.2126, 0.7152, 0.0722][j]; }, 0); }
-    if (lum(rgb) < 0.012) return GRAY;
+    if (lum(rgb) < 0.012) return OSCURO;
     for (i = 0; i < 12 && (l = lum(rgb)) > 0.3; i++) rgb = rgb.map(function (v) { return Math.round(v * 0.88); });
     return '#' + rgb.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join('');
   }
+  // Un símbolo no tiene color: va el del ícono del programa, si lo hay.
+  function sinColor(e) { return !!autoKey(e) && !(marcas.get(e.si) || {}).color; }
   // Color sin "color" en apps.json.
-  function colorAuto(e) {
-    var k = autoKey(e);
+  function colorAuto(e, fondo) {
     var m = e.si && e.si !== e.id && marcas.get(e.si);   // los símbolos no tienen color: queda el del acceso
-    return (m && m.color && oscurecer(m.color)) || BUILTIN_COLOR[e.id] || (e.accion && ACCIONES[e.accion].color) || (k && autoColor(k)) || GRAY;
+    return (m && m.color && oscurecer(m.color)) || BUILTIN_COLOR[e.id] || (e.accion && ACCIONES[e.accion].color) || (fondo && fondo.color) || GRAY;
   }
   function iconUrl(e, extra) { return '/api/apps/icon?id=' + encodeURIComponent(e.id) + '&v=' + sha(JSON.stringify(e) + '|' + extra).slice(0, 10); }
   // Lista para la tablet: sin rutas, args ni URLs de destino.
   function publicList() {
     return list().map(function (e) {
-      var ov = override(e), k = autoKey(e), icon = null;
+      var ov = override(e), k = autoKey(e), icon = null, fondo = null;
       if (e.icon && !ov && !e.si && !e.auto && !WARNED[e.id]) { WARNED[e.id] = 1; warn('"' + e.id + '": no se encontró ' + path.join(dir, e.icon) + '; se usa el ícono automático.'); }
-      if (e.si) icon = iconUrl(e, 'si');
+      if (e.si) { icon = iconUrl(e, 'si'); if (sinColor(e) && !FAIL[k]) fondo = autoFondo(k) || {}; }
       else if (ov) icon = iconUrl(e, ov.mtime);
       else if (e.type === 'builtin') icon = 'assets/logos/' + e.id + '.svg';
-      else if (k && !FAIL[k]) icon = iconUrl(e, '');
+      else if (k && !FAIL[k]) { icon = iconUrl(e, ESTILO); fondo = autoFondo(k) || {}; }
       // propio: un PNG propio en apps/iconos se muestra entero, sin silueta ni color de fondo (excepción de la guía §9).
-      var p = { id: e.id, name: nombreDe(e), type: e.type, color: e.color || colorAuto(e),
+      var p = { id: e.id, name: nombreDe(e), type: e.type, color: e.color || colorAuto(e, fondo),
         icon: icon, propio: !!(ov && /\.png$/i.test(ov.file)), favorito: !!e.favorito };
+      if (fondo && fondo.entero && !e.si) p.entero = true;   // el ícono va a color, no en blanco: un poco más grande
+      if (fondo && !fondo.color) p.falta = true;    // todavía no se generó: al llegar el ícono, hay que releer la lista
       // Acciones y atajos no tienen imagen: la tablet dibuja el ícono de la interfaz que corresponde.
       if (!icon && e.type === 'accion') p.glifo = ACCIONES[e.accion].glifo;
       if (!icon && e.type === 'teclas') p.glifo = 'teclado';
@@ -386,25 +286,24 @@ function create(o) {
   function store(k, b) {
     try { fs.mkdirSync(cacheDir, { recursive: true }); var f = path.join(cacheDir, sha(k).slice(0, 20)); fs.writeFileSync(f + '.tmp', b); fs.renameSync(f + '.tmp', f); } catch (e) { /* sin caché en disco: se sirve igual */ }
   }
-  // Corre PS_SILUETA sobre src (modo 'exe' o 'img'). Devuelve el PNG blanco o null (fallo → inicial).
+  // Corre PS_SILUETA sobre src (modo 'exe' o 'img'). Devuelve el PNG o null (fallo → inicial).
   function silhouette(k, src, modo, cb) {
     try { fs.mkdirSync(cacheDir, { recursive: true }); } catch (er) { return cb(null); }
     var dst = path.join(cacheDir, sha(k).slice(0, 20) + '.ps.png'), env = copy(process.env);
     env.SD_ICON_SRC = src; env.SD_ICON_DST = dst; env.SD_ICON_MODO = modo;
-    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', PS_SILUETA_B64],
+    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', PS_SILUETA],
       { windowsHide: true, timeout: 15000, env: env }, function (err) {
         var b = err ? null : readImg(dst, FILE_MAX), c = '';
         try { fs.unlinkSync(dst); } catch (er) { /* nada que borrar */ }
         try { c = fs.readFileSync(dst + '.color', 'utf8').trim(); fs.unlinkSync(dst + '.color'); } catch (er) { c = ''; }
-        if (/^#[0-9a-f]{6}$/.test(c)) { try { fs.writeFileSync(colorFile(k), c); } catch (er) { /* sin color: queda el gris */ } }
+        if (b && FONDO.test(c)) { try { fs.writeFileSync(colorFile(k), c); } catch (er) { /* sin color: queda el gris */ } }
         cb(b && sniff(b) === 'image/png' ? b : null);
       });
   }
   // Bytes ya obtenidos (Steam, favicon): pasan por un archivo temporal. SVG u otros formatos que
   // System.Drawing no lee → fallo (inicial).
   function silhouetteBytes(k, b, cb) {
-    var m = b && sniff(b);
-    if (!m || m === 'image/svg+xml' || m === 'image/webp') return cb(null);
+    if (!lado(b)) return cb(null);
     var src = path.join(cacheDir, sha(k).slice(0, 20) + '.src.tmp');
     try { fs.mkdirSync(cacheDir, { recursive: true }); fs.writeFileSync(src, b); } catch (er) { return cb(null); }
     silhouette(k, src, 'img', function (r) {
@@ -417,7 +316,7 @@ function create(o) {
     silhouette(autoKey(e), e.path, 'exe', cb);
   }
   // App de Microsoft Store: el logo sin fondo del paquete (logo-appx.ps1 da la ruta); el que da Windows por shell es
-  // el mosaico con fondo, que la silueta descarta por opaco.
+  // el mosaico, con el fondo de Windows.
   var PS_LOGO_APPX = path.join(__dirname, 'logo-appx.ps1');
   function fromAppx(e, cb) {
     execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', PS_LOGO_APPX],
@@ -465,12 +364,16 @@ function create(o) {
     rq.on('error', function () { done(null); });
     done.req = rq;
   }
+  // El más grande de los dos íconos que suelen tener los sitios. Sin servicios de terceros.
   function fromUrl(e, cb) {
-    var u, fin = false, t;
-    try { u = new URL(faviconUrl(e.host)); } catch (er) { return cb(null); }
-    function done(b) { if (fin) return; fin = true; clearTimeout(t); if (done.req) done.req.destroy(); cb(b && b.length && sniff(b) ? b : null); }
-    t = setTimeout(function () { done(null); }, 5000);
-    download(u, 3, done);
+    Promise.all(['/apple-touch-icon.png', '/favicon.ico'].map(function (f) {
+      return new Promise(function (ok) {
+        var fin = false, t;
+        function done(b) { if (fin) return; fin = true; clearTimeout(t); if (done.req) done.req.destroy(); ok(b); }
+        t = setTimeout(function () { done(null); }, 5000);
+        try { download(new URL(sitio(e.host) + f), 3, done); } catch (er) { done(null); }
+      });
+    })).then(function (l) { cb(lado(l[1]) > lado(l[0]) ? l[1] : l[0]); });
   }
   // Ícono de una entrada: override de apps/iconos/, caché en disco o extracción perezosa.
   // Devuelve { mime, buf } o null. Los fallos quedan en memoria hasta que cambie la entrada.
@@ -478,29 +381,67 @@ function create(o) {
     return new Promise(function (ok) {
       var e = get(id);
       if (!e) return ok(null);
-      if (e.si) return ok({ mime: 'image/svg+xml', buf: marcas.svg(e.si) });
+      if (e.si) {
+        var svg = { mime: 'image/svg+xml', buf: marcas.svg(e.si) };
+        if (!sinColor(e) || autoFondo(autoKey(e))) return ok(svg);
+        return generar(e, autoKey(e)).then(function () { ok(svg); });
+      }
       var ov = override(e);
       if (ov) {
         var ob = readImg(ov.file, FILE_MAX);
         return ok(ob ? { mime: ICON_MIME[path.extname(ov.file).toLowerCase()] || sniff(ob) || 'application/octet-stream', buf: ob } : null);
       }
       var k = autoKey(e);
-      if (!k || FAIL[k]) return ok(null);
-      var cf = path.join(cacheDir, sha(k).slice(0, 20)), cb0 = readImg(cf, FILE_MAX), m = cb0 && sniff(cb0);
-      if (m) return ok({ mime: m, buf: cb0 });
-      if (!PEND[k]) PEND[k] = new Promise(function (res) {
-        var fn = e.type === 'exe' ? fromExe : e.type === 'appx' ? fromAppx : e.type === 'steam' ? fromSteam : fromUrl;
-        // exe y appx ya devuelven la silueta; Steam y favicon devuelven la imagen original, que se convierte acá.
-        var fin = e.type === 'exe' || e.type === 'appx' ? res : function (b) { if (!b) return res(null); silhouetteBytes(k, b, res); };
-        try { fn(e, fin); } catch (er) { res(null); }
-      }).then(function (b) {
-        delete PEND[k];
-        if (!b || !sniff(b)) { FAIL[k] = 1; return null; }
-        store(k, b);
-        return b;
-      });
-      PEND[k].then(function (b) { ok(b ? { mime: sniff(b), buf: b } : null); });
+      if (!k) return ok(null);
+      generar(e, k).then(function (b) { ok(b ? { mime: sniff(b), buf: b } : null); });
     });
+  }
+  // El automático, de la caché o recién hecho. Promesa con el PNG o null.
+  function generar(e, k) {
+    if (FAIL[k]) return Promise.resolve(null);
+    var hecho = readImg(path.join(cacheDir, sha(k).slice(0, 20)), FILE_MAX);
+    if (hecho && sniff(hecho)) return Promise.resolve(hecho);
+    if (!PEND[k]) PEND[k] = new Promise(function (res) {
+      var fn = e.type === 'exe' ? fromExe : e.type === 'appx' ? fromAppx : e.type === 'steam' ? fromSteam : fromUrl;
+      // exe y appx ya devuelven el PNG; Steam y los sitios devuelven la imagen original, que se convierte acá.
+      var fin = e.type === 'exe' || e.type === 'appx' ? res : function (b) { if (!b) return res(null); silhouetteBytes(k, b, res); };
+      try { fn(e, fin); } catch (er) { res(null); }
+    }).then(function (b) {
+      delete PEND[k];
+      if (!b || !sniff(b)) { FAIL[k] = 1; return null; }
+      store(k, b);
+      return b;
+    });
+    return PEND[k];
+  }
+
+  // El dibujo y el color para un aviso (modules/medios), con lo mismo que los accesos: la marca, por el nombre de la app; si no, el dibujo
+  // separado de su fondo. b: el dibujo en blanco, o null (los que no se separan: va la inicial sobre el color que manda en su ícono).
+  // color: '' si no hay o si es casi negro. pedir(): promesa con los bytes del ícono que da Windows, o null; se llama una sola vez por app.
+  var SIN_FIGURA = {};
+  function figura(nombre, aumid, pedir) {
+    var m = nombre && (marcas.porNombre(nombre) || marcas.porNombre(nombre.replace(/^Microsoft /i, ''), true)), marca = m && { b: marcas.svg(m.slug), tipo: 'image/svg+xml', color: m.color ? vivo(m.color) : '' };
+    if (m && m.color || platform !== 'win32' || !aumid) return Promise.resolve(marca || null);
+    var k = ESTILO + 'aviso|' + aumid.toLowerCase(), b = autoFondo(k) && readImg(path.join(cacheDir, sha(k).slice(0, 20)), FILE_MAX);
+    function lista(b) {
+      var f = b && autoFondo(k), color = f ? vivo(f.entero ? f.manda : f.color) : '';
+      if (marca) { marca.color = color; return marca; }
+      return f ? { b: f.entero ? null : b, tipo: 'image/png', silueta: true, color: color } : null;
+    }
+    if (b) return Promise.resolve(lista(b));
+    if (SIN_FIGURA[k]) return Promise.resolve(lista(null));
+    if (!PEND[k]) PEND[k] = pedir().then(function (src) {
+      if (!src) return null;   // Windows no lo dio: con el próximo aviso se vuelve a pedir
+      return new Promise(function (res) { silhouetteBytes(k, src, res); }).then(function (r) { if (r) store(k, r); else SIN_FIGURA[k] = 1; return r; });
+    }).catch(function () { return null; }).then(function (r) { delete PEND[k]; return r; });
+    return PEND[k].then(lista);
+  }
+  // El color, si se distingue del fondo del aviso; los casi negros, '' (el dispositivo pone su gris).
+  function vivo(c) {
+    if (!c) return '';
+    c = oscurecer(c);
+    var n = parseInt(c.slice(1), 16), a = [n >> 16 & 255, n >> 8 & 255, n & 255], mayor = Math.max.apply(null, a);
+    return c === OSCURO || (mayor < 64 && mayor - Math.min.apply(null, a) < 48) ? '' : c;
   }
 
   // ---- lanzamiento (todos los tipos menos builtin: esos están en sistema/index.js) ----
@@ -748,6 +689,14 @@ function create(o) {
   // base (opcional): la version() con la que se leyó la lista; si cambió mientras tanto → 409, para no deshacer lo del otro lado.
   // La tablet y la PC pueden guardar a la vez: cada guardado espera al anterior, porque lee, espera a PowerShell y recién escribe.
   var FILA = Promise.resolve();
+  function escribir(raw) {
+    fs.mkdirSync(path.dirname(o.file), { recursive: true });
+    fs.writeFileSync(o.file + '.tmp', JSON.stringify(raw, null, 2) + '\n');
+    fs.renameSync(o.file + '.tmp', o.file);
+    stamp = null;   // releer aunque la fecha no cambie
+  }
+  // Si se llama como una marca, usa su ícono. Los números de los juegos son parte del nombre.
+  function marcaDe(a) { return ['exe', 'appx', 'steam', 'url'].indexOf(a.type) < 0 ? null : marcas.porNombre(a.name, a.type === 'steam'); }
   function save() {
     var a = arguments, p = FILA.then(function () { return guardar.apply(null, a); });
     FILA = p.catch(function () { /* el error lo ve quien lo pidió */ });
@@ -834,25 +783,40 @@ function create(o) {
     if (nuevas.length && validate({ apps: out }).length + nuevas.length > TOPE) return Promise.resolve({ status: 400, body: { error: 'too_many', reason: TX.t('El máximo es {0} accesos', TOPE) } });
     return Promise.all(nuevas.map(function (n) { return n.type === 'exe' ? (/\.exe$/i.test(n.path) ? Promise.resolve(PROC.test(path.win32.basename(n.path)) ? path.win32.basename(n.path) : null) : destino(n.path)) : Promise.resolve(null); })).then(function (procs) {
       nuevas.forEach(function (n, j) {
-        var m = n.type === 'accion' || n.type === 'teclas' ? null : marcas.porNombre(n.name);
+        var m = marcaDe(n);
         if (procs[j]) n.process = procs[j];
         if (m) n.si = m.slug;   // se llama igual que una marca: usa su ícono
       });
       raw.apps = out.concat(nuevas);
+      if (texto == null) raw.marcas = true;
       if (fav) raw.favoritos = fav.filter(function (id, k) { return fav.indexOf(id) === k; });
       else if (Array.isArray(raw.favoritos)) raw.favoritos = raw.favoritos.filter(function (id) { return !quitar[id]; });
       try {
-        fs.mkdirSync(path.dirname(o.file), { recursive: true });
-        fs.writeFileSync(o.file + '.tmp', JSON.stringify(raw, null, 2) + '\n');
-        fs.renameSync(o.file + '.tmp', o.file);
+        escribir(raw);
       } catch (er) { return { status: 500, body: { error: 'write_failed', detail: er.message } }; }
-      stamp = null;   // releer aunque la fecha no cambie
       return { status: 200, body: { ok: true, apps: publicList(), v: version() } };
     });
   }
 
-  return { list: list, get: get, publicList: publicList, icon: icon, launch: launch, installed: installed, tienda: tienda, save: save,
+  // A los accesos que ya estaban se les busca la marca una sola vez ("marcas": true en apps.json): no a los que tienen otro ícono ni a los
+  // que se pusieron en automático a mano.
+  function ponerMarcas() {
+    return FILA = FILA.then(function () {
+      var raw;
+      if (platform !== 'win32') return;
+      try { raw = JSON.parse(fs.readFileSync(o.file, 'utf8').replace(/^\uFEFF/, '')); } catch (er) { return; }
+      if (!raw || !Array.isArray(raw.apps) || raw.marcas) return;
+      raw.apps.forEach(function (a) {
+        var m = a && typeof a.name === 'string' && !a.icon && !a.si && a.auto !== true ? marcaDe(a) : null;
+        if (m) a.si = m.slug;
+      });
+      raw.marcas = true;
+      escribir(raw);
+    }).catch(function (er) { warn('no se pudieron buscar las marcas (' + er.message + ').'); });
+  }
+
+  return { list: list, get: get, ponerMarcas: ponerMarcas, publicList: publicList, icon: icon, figura: figura, launch: launch, installed: installed, tienda: tienda, save: save,
     detalle: detalle, version: version, examinar: examinar, subirIcono: subirIcono };
 }
 
-module.exports = { create: create, validate: validate, sniff: sniff, BUILTIN: BUILTIN, DEFAULTS: DEFAULTS, MAX: MAX, TOPE: TOPE };
+module.exports = { create: create, validate: validate, sniff: sniff, lado: lado, BUILTIN: BUILTIN, DEFAULTS: DEFAULTS, MAX: MAX, TOPE: TOPE };

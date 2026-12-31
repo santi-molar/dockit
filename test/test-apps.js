@@ -6,9 +6,10 @@ var fs = require('fs'), os = require('os'), path = require('path'), http = requi
 var appsLib = require('../server/modules/sistema/apps');
 var tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdapps-')), pass = 0, fail = 0;
 var PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a1c30000000049454e44ae426082', 'hex');
+var GRANDE = Buffer.from(PNG); GRANDE.writeUInt32BE(180, 16);   // dice medir 180: no se dibuja nunca
 
 function sha(s) { return crypto.createHash('sha1').update(String(s)).digest('hex').slice(0, 20); }
-function t(n, c) { if (c) { pass++; console.log('  OK   ' + n); } else { fail++; console.log('  FALLA ' + n); } }
+function t(n, c, x) { if (c) { pass++; console.log('  OK   ' + n); } else { fail++; console.log('  FALLA ' + n + (x === undefined ? '' : ': ' + x)); } }
 function write(f, o) { fs.writeFileSync(f, typeof o === 'string' ? o : JSON.stringify(o)); var d = new Date(Date.now() + (++write.n) * 2000); fs.utimesSync(f, d, d); }
 write.n = 0;
 
@@ -77,7 +78,8 @@ async function main() {
   fs.mkdirSync(path.join(steamDir, 'appcache', 'librarycache', '730'), { recursive: true });
   fs.writeFileSync(path.join(steamDir, 'appcache', 'librarycache', '730', 'a'.repeat(40) + '.jpg'), Buffer.from('ffd8ffe000104a464946', 'hex'));
   var fav = http.createServer(function (req, res) {
-    if (req.headers.host.indexOf('bien') === 0 || req.url === '/bien/favicon.ico') { res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(PNG); }
+    if (req.headers.host.indexOf('bien') === 0 || req.url === '/bien/favicon.ico' || req.url === '/grande/apple-touch-icon.png') { res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(/apple/.test(req.url) ? GRANDE : PNG); }
+    if (req.url === '/grande/favicon.ico') { res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(PNG); }
     if (req.url === '/svg/favicon.ico') { res.writeHead(200, { 'Content-Type': 'image/svg+xml' }); return res.end('<svg xmlns="http://www.w3.org/2000/svg"></svg>'); }
     if (req.url === '/redir/favicon.ico') { res.writeHead(302, { Location: '/bien/favicon.ico' }); return res.end(); }
     res.writeHead(200, { 'Content-Type': 'text/html' }); res.end('<html></html>');
@@ -86,7 +88,7 @@ async function main() {
   var A = appsLib.create({
     file: file, dir: dir, platform: 'win32', log: function (m) { logs.push(m); }, execFile: execFile, steamPath: steamDir,
     spawn: function (c, a, o) { spawned.push({ c: c, a: a, o: o }); return { on: function () { }, unref: function () { } }; },
-    faviconUrl: function (host) { return 'http://127.0.0.1:4031/' + host.split('.')[0] + '/favicon.ico'; }
+    sitio: function (host) { return 'http://127.0.0.1:4031/' + host.split('.')[0]; }
   });
   t('sin apps.json usa los 4 builtin y lo avisa', A.list().map(function (x) { return x.id; }).join() === 'discord,steam,valorant,spotify' && logs.some(function (m) { return /no existe/.test(m); }));
   write(file, '{ roto');
@@ -113,7 +115,7 @@ async function main() {
   pl = A.publicList();
   t('relee apps.json al cambiar la fecha de modificación', pl.length === 8 && pl[1].id === 'obs');
   var txt = JSON.stringify(pl);
-  t('la lista pública no expone rutas, args ni URLs', txt.indexOf('Prog') < 0 && txt.indexOf('--a') < 0 && txt.indexOf('buscar') < 0 && txt.indexOf('example') < 0 && pl.every(function (x) { return Object.keys(x).join() === 'id,name,type,color,icon,propio,favorito'; }));
+  t('la lista pública no expone rutas, args ni URLs', txt.indexOf('Prog') < 0 && txt.indexOf('--a') < 0 && txt.indexOf('buscar') < 0 && txt.indexOf('example') < 0 && pl.every(function (x) { return Object.keys(x).join() === 'id,name,type,color,icon,propio,favorito' + (x.falta ? ',falta' : ''); }) && pl[1].falta && !pl[0].falta);
   t('color por defecto gris y color propio', pl[1].color === '#2a2a2e' && pl[7].color === '#abcdef');
   t('íconos automáticos van por /api/apps/icon con versión', /^\/api\/apps\/icon\?id=obs&v=[0-9a-f]+$/.test(pl[1].icon));
 
@@ -123,13 +125,14 @@ async function main() {
   fs.writeFileSync(path.join(dir, '.cache', sha('exe|' + exe.toLowerCase())), Buffer.from('ffd8ffe000104a464946', 'hex'));
   var ic = await A.icon('obs');
   t('exe: silueta generada con PowerShell (PNG)', ic && ic.mime === 'image/png' && ic.buf.length === PNG.length);
-  t('exe: modo exe, -EncodedCommand y timeout de 15 s', psCalls.length === 1 && psCalls[0].modo === 'exe' && psCalls[0].src === exe &&
-    psCalls[0].args.indexOf('-EncodedCommand') >= 0 && psCalls[0].timeout === 15000);
-  t('clave de caché nueva (con estilo) distinta de la vieja', sha('blanco2|exe|' + exe.toLowerCase()) !== sha('exe|' + exe.toLowerCase()) &&
-    fs.existsSync(path.join(dir, '.cache', sha('blanco2|exe|' + exe.toLowerCase()))));
+  t('exe: modo exe, silueta.ps1 y timeout de 15 s', psCalls.length === 1 && psCalls[0].modo === 'exe' && psCalls[0].src === exe &&
+    /silueta\.ps1$/.test(psCalls[0].args.slice(-1)[0]) && psCalls[0].timeout === 15000);
+  t('clave de caché nueva (con estilo) distinta de la vieja', sha('dibujo1|exe|' + exe.toLowerCase()) !== sha('exe|' + exe.toLowerCase()) &&
+    fs.existsSync(path.join(dir, '.cache', sha('dibujo1|exe|' + exe.toLowerCase()))));
   t('no quedan temporales de PowerShell en la caché', fs.readdirSync(path.join(dir, '.cache')).every(function (n) { return !/\.(ps\.png|src\.tmp)$/.test(n) && !/\.ps\.png\.color$/.test(n); }));
   var obs = A.publicList().filter(function (x) { return x.id === 'obs'; })[0], libre = A.publicList().filter(function (x) { return x.id === 'libre'; })[0];
   t('sin color: usa el dominante del ícono, oscurecido si es muy claro', /^#[0-9a-f]{6}$/.test(obs.color) && obs.color !== '#2a2a2e' && obs.color !== '#ffee00' && libre.color === obs.color);
+  t('ya con su ícono no falta nada, y en blanco no va entero', !obs.falta && !obs.entero);
   t('PNG propio: se marca para mostrarlo entero; los automáticos no', A.publicList().filter(function (x) { return x.id === 'cs'; })[0].propio === true && obs.propio === false);
   var nps = execs.filter(function (c) { return c === 'powershell.exe'; }).length;
   ic = await A.icon('libre');
@@ -199,6 +202,20 @@ async function main() {
   t('favicon que no es imagen → null (sin PowerShell)', (await A.icon('web2')) === null && psCalls.length === nps);
   nps = psCalls.length;
   t('favicon SVG → null (sin PowerShell; la tablet muestra la inicial)', (await A.icon('web3')) === null && psCalls.length === nps);
+  write(file, { apps: [{ id: 'g', name: 'Grande', type: 'url', url: 'https://grande.example.com/' }] });
+  ic = null; var leido = null, tomar = execFile;
+  execFile = function (c, a, o2, cb) { leido = fs.readFileSync(o2.env.SD_ICON_SRC); tomar(c, a, o2, cb); };
+  var G2 = appsLib.create({ file: file, dir: path.join(tmp, 'g2'), platform: 'win32', execFile: execFile, sitio: function (h) { return 'http://127.0.0.1:4031/' + h.split('.')[0]; } });
+  ic = await G2.icon('g');
+  t('sitio: se queda con el ícono más grande de los dos', ic && leido && appsLib.lado(leido) === 180);
+  t('el lado de cada formato', appsLib.lado(Buffer.from('000001000200' + '1010000000000000' + '0000000000000000' + '0000000000000000' + '0000000000000000', 'hex')) === 256 && appsLib.lado(Buffer.from('ffd8ffe00004abcdffc0000b080030004003', 'hex')) === 64 && appsLib.lado(Buffer.from('<svg></svg>')) === 0 && appsLib.lado(null) === 0);
+  // La marca de los que ya estaban, una sola vez
+  write(file, { apps: [{ id: 'a', name: 'EA Updater', type: 'exe', path: 'C:\\a.exe' }, { id: 'b', name: 'Blender 4.5', type: 'exe', path: 'C:\\b.exe', auto: true }, { id: 'c', name: 'Spotify', type: 'exe', path: 'C:\\c.exe', icon: 'x.png', color: '#123456' }, { id: 'd', name: 'Photoshop 2026', type: 'exe', path: 'C:\\d.exe', color: '#123456' }, { id: 'e', name: 'Captura', type: 'accion', accion: 'captura' }] });
+  await G2.ponerMarcas();
+  g = JSON.parse(fs.readFileSync(file, 'utf8'));
+  t('a los que ya estaban se les busca la marca, menos a los que tienen otro ícono o van en automático a mano', g.marcas === true && g.apps.map(function (x) { return x.si || ''; }).join() === 'ea,,,tabler:brand-adobe-photoshop,' && g.apps[3].color === '#123456');
+  delete g.apps[0].si; write(file, g); await G2.ponerMarcas();
+  t('una sola vez', JSON.parse(fs.readFileSync(file, 'utf8')).apps[0].si === undefined);
   t('get de un id que ya no está → null', A.get('obs') === null);
 
   console.log('Edición desde la PC');
@@ -347,9 +364,51 @@ async function main() {
 
   t('no quedan temporales (nuevos)', !fs.existsSync(file4 + '.tmp'));
 
+  if (process.platform === 'win32') await dibujos(tmp);
   fav.close();
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* temporal */ }
   console.log('\n' + pass + ' OK, ' + fail + ' fallas');
   process.exit(fail ? 1 : 0);
+}
+// Cómo decide silueta.cs, con imágenes inventadas y el PowerShell de verdad.
+async function dibujos(tmp) {
+  console.log('El dibujo de cada ícono (silueta.cs)');
+  var zlib = require('zlib'), dir = path.join(tmp, 'dib');
+  fs.mkdirSync(dir);
+  function crc(b) { var c = -1, i, k; for (i = 0; i < b.length; i++) { c ^= b[i]; for (k = 0; k < 8; k++) c = c >>> 1 ^ (c & 1 ? 0xedb88320 : 0); } return ~c >>> 0; }
+  function parte(n, d) { var b = Buffer.alloc(12 + d.length); b.writeUInt32BE(d.length, 0); b.write(n, 4, 'latin1'); d.copy(b, 8); b.writeUInt32BE(crc(b.slice(4, 8 + d.length)), 8 + d.length); return b; }
+  function png(n, f) {   // f(x, y) → [r, g, b, a]
+    var d = Buffer.alloc(n * (n * 4 + 1)), h = Buffer.from([0, 0, 0, 0, 0, 0, 0, 0, 8, 6, 0, 0, 0]), x, y;
+    h.writeUInt32BE(n, 0); h.writeUInt32BE(n, 4);
+    for (y = 0; y < n; y++) for (x = 0; x < n; x++) Buffer.from(f(x, y)).copy(d, y * (n * 4 + 1) + 1 + x * 4);
+    return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), parte('IHDR', h), parte('IDAT', zlib.deflateSync(d)), parte('IEND', Buffer.alloc(0))]);
+  }
+  function r(x, y) { return Math.sqrt((x - 128) * (x - 128) + (y - 128) * (y - 128)); }
+  var NADA = [0, 0, 0, 0];
+  function correr(nombre, f) {
+    var src = path.join(dir, nombre + '.png'), dst = path.join(dir, nombre + '.out.png');
+    fs.writeFileSync(src, png(256, f));
+    return new Promise(function (ok) {
+      require('child_process').execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, '../server/modules/sistema/silueta.ps1')],
+        { windowsHide: true, timeout: 30000, env: Object.assign({}, process.env, { SD_ICON_MODO: 'img', SD_ICON_SRC: src, SD_ICON_DST: dst }) }, function (e) {
+          ok(e ? 'sale con ' + e.code : fs.existsSync(dst) && fs.readFileSync(dst + '.color', 'utf8'));
+        });
+    });
+  }
+  function azul(c) { return /^#(1[a-f]|2[0-3])5[6-9a-f][9a][0-9a-f]$/.test(c); }   // al achicar, el borde lo mueve apenas
+  var h = await Promise.all([
+    correr('disco', function (x, y) { return r(x, y) > 120 ? NADA : r(x, y) < 50 ? [255, 255, 255, 255] : [208, 0, 32, 255]; }),
+    correr('suelto', function (x, y) { return r(x, y) < 110 && r(x, y) > 88 ? [30, 90, 160, 255] : NADA; }),
+    correr('colores', function (x, y) { return x < 128 ? (y < 128 ? [240, 60, 40, 255] : [40, 160, 80, 255]) : y < 128 ? [250, 190, 20, 255] : [50, 110, 230, 255]; }),
+    correr('negro', function (x, y) { return r(x, y) < 50 ? [40, 200, 120, 255] : [8, 8, 10, 255]; }),
+    correr('vacio', function () { return NADA; }),
+    correr('marco', function (x, y) { return x < 2 || y < 2 || x > 253 || y > 253 ? [150, 150, 150, 255] : r(x, y) < 24 && r(x, y) > 16 ? [30, 90, 160, 255] : NADA; })
+  ]);
+  t('un disco con un dibujo blanco: el fondo es el del disco', h[0] === '#d00020', h[0]);
+  t('un solo color sobre transparente: la silueta', azul(h[1]), h[1]);
+  t('varios colores: el original, con el color que manda', /^#26252b color #[0-9a-f]{6}$/.test(h[2]), h[2]);
+  t('casi negro con un dibujo de color: va el del dibujo, oscurecido', /^#[0-9a-f]{6}$/.test(h[3]) && parseInt(h[3].slice(3, 5), 16) > parseInt(h[3].slice(1, 3), 16) + 60, h[3]);
+  t('vacío: sin ícono', h[4] === 'sale con 4', h[4]);
+  t('el marco gris de los chicos no cuenta', azul(h[5]), h[5]);
 }
 main().catch(function (e) { console.error(e); process.exit(1); });

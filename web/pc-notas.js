@@ -106,28 +106,8 @@
     O.sel = n.id; O.ed = true; O.antes = null; O.foco = k === 'lista' ? n.items[0].id : '';
     guardar(n, true); dibujar();
   }
-  // ---------- Imágenes: se achican acá, así ni la PC ni el dispositivo cargan una foto entera ----------
-  function usarImagen(f, listo) {
-    var i = new Image(), url = URL.createObjectURL(f);
-    function no() { URL.revokeObjectURL(url); SK.pc.avisar(SK.t('Dockit no puede abrir ese archivo como imagen')); }
-    i.onerror = no;
-    i.onload = function () {
-      var w = i.naturalWidth, h = i.naturalHeight, z = Math.min(1, LADO / Math.max(w, h)), c = document.createElement('canvas'), g = c.getContext('2d');
-      if (!w) return no();
-      c.width = Math.max(1, Math.round(w * z)); c.height = Math.max(1, Math.round(h * z));
-      g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);   // lo transparente queda blanco
-      g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      c.toBlob(function (b) {
-        if (!b) return no();
-        SK.pc.pedir('/api/notas/imagen', b, function (s, d) {
-          if (s === 200 && d && d.img) listo(d.img);
-          else SK.pc.avisar(d && d.reason ? d.reason : SK.t('Dockit no responde: fijate que esté abierto en la PC'));
-        });
-      }, 'image/jpeg', 0.85);
-    };
-    i.src = url;
-  }
+  // ---------- Imágenes ----------
+  function usarImagen(f, listo) { SK.pc.subirImagen(f, LADO, '/api/notas/imagen', function (img) { if (img) listo(img); }); }
   function agregarImagen(f, en) {
     usarImagen(f, function listo(img) { if (O.arrastra) setTimeout(function () { listo(img); }, 200); else crear('imagen', en, img); });   // no corta un trazo por la mitad
   }

@@ -2,7 +2,7 @@
 // Accesos (/api/apps), clima cada 10 min y estado de la PC cada 3 s.
 // Son widgets y accesos sueltos en una cuadrícula que se organiza desde la PC: nucleo/cuadricula.js dice dónde va cada uno y
 // colocar() los ubica. En el celular son dos páginas, que se pasan deslizando o tocando Inicio, y sus medidas están en celular.css.
-// Nada se consulta con la página oculta, en suspensión o fuera de Inicio.
+// Nada se consulta con la página oculta, en suspensión, fuera de Inicio o con el pomodoro o una foto en pantalla completa.
 (function () {
   'use strict';
   var SK = window.SK, E = SK.estado;
@@ -22,12 +22,13 @@
     SK.wgReloj.crear(caja('reloj'));
     crearClima(caja('clima'));
     SK.wgPc.crear(caja('pc'));
-    SK.pomodoro.crear(caja('pomodoro')); SK.wgSpotify.crear(caja('spotify')); SK.wgClaude.crear(caja('claude')); SK.wgUso.crear(caja('uso')); SK.wgNotas.crear(caja('notas')); SK.wgMate.crear(caja('mate'));
+    SK.pomodoro.crear(caja('pomodoro')); SK.wgSpotify.crear(caja('spotify')); SK.wgClaude.crear(caja('claude')); SK.wgUso.crear(caja('uso')); SK.wgNotas.crear(caja('notas')); SK.wgMate.crear(caja('mate')); SK.wgBateria.crear(caja('bateria')); SK.wgFotos.crear(caja('fotos'));
     colocar();
     pintarAccesos(leer('sk.accesos') || []);
     var c = leer('sk.clima');
     if (c && c.ok) pintarClima(c);
     SK.on('suspension', reanudar);
+    SK.on('pleno', function () { reanudar(); latir(); });
     SK.on('preferencias', function (k) { if (k === 'widgets' || k === 'reloj') colocar(); });
     document.addEventListener('visibilitychange', reanudar);
   }
@@ -39,7 +40,7 @@
   function ocultar() { I.visible = false; reanudar(); }
   // Arranca o frena los relojes según lo que se ve.
   function reanudar() {
-    var activo = I.visible && !document.hidden && !E.suspendido;
+    var activo = SK.widgets.visible();
     clearTimeout(I.pt); clearTimeout(I.ct); I.pt = I.ct = 0;
     if (!activo) return;
     if (I.pc) I.pt = setTimeout(estadoPc, SK.ENTRADA); else estadoPc();   // con datos a la vista, después de la animación
@@ -50,13 +51,12 @@
   // Cada uno va suelto en su casillero, de su color. Cuáles van y dónde se elige en la PC.
   function pintarAccesos(l) { I.lista = l; colocar(); }
   function icono(b, a) {
-    var ico = b.appendChild(SK.el('span', 'acceso-ico' + (a.propio ? ' propio' : ''))), img;
-    if (a.color === '#2a2a2e' && a.icon) I.gris = 1;   // color automático todavía sin calcular
+    var ico = b.appendChild(SK.el('span', 'acceso-ico' + (a.propio ? ' propio' : a.entero ? ' entero' : ''))), img;
     if (a.icon) {
       img = ico.appendChild(SK.el('img'));
       img.alt = '';
       img.addEventListener('error', inicial);
-      if (I.gris) img.addEventListener('load', colorListo);
+      if (a.falta) img.addEventListener('load', colorListo);   // el automático se está generando
       img.src = a.icon;
     } else if (a.glifo) ico.innerHTML = SK.icono(a.glifo, 44);   // acción de Windows o atajo de teclado
     else ico.appendChild(SK.texto('i', 'acceso-inicial', (a.name || '?').charAt(0).toUpperCase()));
@@ -94,11 +94,11 @@
     ico.textContent = '';
     ico.appendChild(SK.texto('i', 'acceso-inicial', (b._nombre || '?').charAt(0).toUpperCase()));
   }
-  // El color dominante se calcula junto con el ícono: cuando llega un ícono de un acceso gris, se relee la lista una vez.
+  // El color dominante se calcula junto con el ícono: cuando llega uno que faltaba, se relee la lista. Después de
+  // actualizar pueden faltar varios, que terminan de a uno: los que llegan juntos comparten la lectura.
   function colorListo() {
-    if (!I.gris) return;
-    I.gris = 0;
-    setTimeout(cargarAccesos, 2000);
+    clearTimeout(I.tIcono);
+    I.tIcono = setTimeout(cargarAccesos, 2000);
   }
   function cargarAccesos() {
     SK.lx('GET', '/api/apps', null, function (s, d) {
@@ -108,7 +108,6 @@
       if (f === I.firma) return;
       I.firma = f;
       guardar('sk.accesos', d.apps);
-      I.gris = 0;
       pintarAccesos(d.apps);
     });
   }
@@ -141,7 +140,7 @@
 
   // ---------- Widgets (GUIA-ESTILO.md §13) ----------
   // Los paneles se ven solo al usarlos: SK.widgets.poner(nombre, el) / quitar(nombre). Discord, donde se eligió en la PC o donde menos
-  // moleste (cuadricula.js, panel); el de la PC, sobre lugares libres si los hay (panelPc). Lo que tapan vuelve al cerrarlos.
+  // moleste (cuadricula.js, panel); el de la PC y el de la batería, sobre lugares libres si los hay (panelDe). Lo que tapan vuelve al cerrarlos.
   // En el celular, Discord completo ('columna') tapa todo el contenido.
   var W = [], C = {}, V = {};   // W: el panel abierto, uno solo; C: cajas de los widgets de Inicio; V: la última vista de cuadricula.js
   function caja(id) { return C[id] || (C[id] = el.raiz.appendChild(SK.el('div', 'wg wg-' + id))); }
@@ -149,25 +148,29 @@
     n.style.left = c.x + 'px'; n.style.top = c.y + 'px';
     n.style.width = c.w + 'px'; n.style.height = c.h + 'px';
   }
+  // El widget del panel abierto (wgPc, wgBateria), o null si no hay o es el de Discord.
+  function suyo() { return W.length ? { pc: SK.wgPc, bateria: SK.wgBateria }[W[0].nombre] || null : null; }
+  // Si se pasó de página, se lo sacó de Inicio o ya no lo lleva (la PC en 2 × 2), se cierra.
+  function sinWidget(l) { var x = SK.cuadricula.donde(l, W[0].nombre); return !x || !suyo().conPanel(x); }
   function colocar() {
-    var Q = SK.cuadricula, i, l, o, id, c, d, m, panel = null, pag, dePc;
+    var Q = SK.cuadricula, i, l, o, id, c, d, m, panel = null, pag, de;
     if (!el.raiz) return;
     i = SK.interfaz();
     o = SK.pref.ocultas();
-    dePc = !!W[0] && W[0].nombre === 'pc';
+    de = suyo();
     if (SK.movil) {
       l = Q.deCelular(i, I.lista || []);
       pag = pagina(l);
-      if (dePc && !Q.donde(l.p[pag], 'pc')) return SK.wgPc.cerrar();   // se pasó de página, o se lo sacó de Inicio
-      if (dePc) { panel = Q.panelPc(l.p[pag], I.lista || [], Q.CEL); m = Q.medidasCelular(o, SK.raiz().offsetWidth, Q.CEL); }
-      d = W.length && !dePc && pag >= 0 ? Q.abre(i, true, l.grande, pag) : null;
+      if (de && sinWidget(l.p[pag])) return de.cerrar();
+      if (de) { panel = Q.panelDe(W[0].nombre, l.p[pag], I.lista || [], Q.CEL); m = Q.medidasCelular(o, SK.raiz().offsetWidth, Q.CEL); }
+      d = W.length && !de && pag >= 0 ? Q.abre(i, true, l.grande, pag) : null;
       if (d) { panel = Q.panel(l.p[pag], I.lista || [], d); m = Q.medidasCelular(o, SK.raiz().offsetWidth, d.q); }
       V = Q.vistaCelular(l, o, SK.raiz().offsetWidth, panel, pag);
       el.raiz.classList.toggle('angosto', SK.raiz().offsetWidth < 740);
     } else {
       l = Q.de(i, I.lista || []);
-      if (dePc && !Q.donde(l, 'pc')) return SK.wgPc.cerrar();
-      if (W.length) { panel = dePc ? Q.panelPc(l, I.lista || []) : Q.panel(l, I.lista || [], Q.abre(i)); m = Q.medidas(o); }
+      if (de && sinWidget(l)) return de.cerrar();
+      if (W.length) { panel = de ? Q.panelDe(W[0].nombre, l, I.lista || []) : Q.panel(l, I.lista || [], Q.abre(i)); m = Q.medidas(o); }
       el.raiz.classList.toggle('ancha', o.lateral);
       el.raiz.classList.toggle('alta', o.musica);
       V = Q.vista(l, o, panel);
@@ -184,6 +187,9 @@
       C[id].classList.toggle('una-fila', c.z === 'f');
       if (id === 'reloj') SK.wgReloj.poner(c);
       if (id === 'mate') SK.wgMate.poner(c);
+      if (id === 'pc') SK.wgPc.poner(c);
+      if (id === 'bateria') SK.wgBateria.poner(c);
+      if (id === 'fotos') SK.wgFotos.poner(c);
       if (id === 'claude') SK.wgClaude.poner(c);
       if (id === 'uso') SK.wgUso.poner(c);
     }
@@ -193,8 +199,11 @@
       x.el.classList.toggle('una-fila', !!panel && panel.t[0] === 1);
       if (panel) ubicar(x.el, Q.en(m, panel.f, panel.c, panel.t)); else x.el.removeAttribute('style');
     });
-    // Los pusieron, los sacaron, o algo los tapó o los destapó.
-    SK.pomodoro.latir(); SK.wgSpotify.latir(); SK.wgClaude.latir(); SK.wgUso.latir(); SK.wgNotas.latir(); SK.wgMate.latir(); SK.wgPc.latir(); SK.discord.latir();
+    latir();
+  }
+  // Los pusieron, los sacaron, o algo los tapó o los destapó.
+  function latir() {
+    SK.pomodoro.latir(); SK.wgSpotify.latir(); SK.wgClaude.latir(); SK.wgUso.latir(); SK.wgNotas.latir(); SK.wgMate.latir(); SK.wgPc.latir(); SK.wgBateria.latir(); SK.wgFotos.latir(); SK.discord.latir();
   }
   // ---------- Páginas, en el celular ----------
   function crearPaginas() {
@@ -213,7 +222,7 @@
   // La página a la vista, de { grande, p }: con Discord en pantalla entera, ninguna (-1). Una vacía no se ve; la primera sí,
   // mientras no llegue la lista de accesos.
   function pagina(d) {
-    var todo = W.length && W[0].nombre !== 'pc' && !SK.cuadricula.abre(SK.interfaz(), true, d.grande, 0), hay = d.p.map(function (l, n) {
+    var todo = W.length && !suyo() && !SK.cuadricula.abre(SK.interfaz(), true, d.grande, 0), hay = d.p.map(function (l, n) {
       return (!n && !I.at && !(I.lista || []).length) || l.some(function (x) { return !SK.cuadricula.esAcceso(x.id) || I.lista.some(function (a) { return 'a:' + a.id === x.id; }); });
     });
     if (!hay[0] || !hay[1]) I.dos = false;
@@ -233,7 +242,7 @@
       var i;
       if (!el.raiz) return;
       for (i = 0; i < W.length; i++) if (W[i].nombre === nombre) return;   // ya está
-      if (W.length) { if (W[0].nombre === 'pc') SK.wgPc.cerrar(); else SK.discord.cerrar(); }   // uno solo a la vez
+      if (W.length) { (suyo() || SK.discord).cerrar(); }   // uno solo a la vez
       W.push({ nombre: nombre, el: w });
       w.classList.add('widget');
       if (w.parentNode !== el.raiz) el.raiz.appendChild(w);
@@ -244,12 +253,12 @@
       W = W.filter(function (x) {
         if (x.nombre !== nombre) return true;
         if (x.el.parentNode) x.el.parentNode.removeChild(x.el);
-        if (nombre === 'pc') SK.wgPc.cerrado();
+        if (nombre === 'pc') SK.wgPc.cerrado(); else if (nombre === 'bateria') SK.wgBateria.cerrado();
         return false;
       });
       if (W.length !== antes) colocar();
     },
-    visible: function () { return I.visible && !document.hidden && !E.suspendido; }
+    visible: function () { return I.visible && !document.hidden && !E.suspendido && !E.pleno; }   // pleno: el pomodoro o una foto tapan todo
   };
 
   // ---------- Clima ----------
@@ -311,7 +320,7 @@
       else sinClima();
       clearTimeout(I.ct);
       // Sin ubicación no se insiste: cuando se elija en la PC, el cambio de configuración (/api/pc/stats) lo vuelve a pedir.
-      if (I.visible && !document.hidden && !E.suspendido) I.ct = setTimeout(cargarClima, ok || sinUbicacion ? 600000 : 60000);
+      if (SK.widgets.visible()) I.ct = setTimeout(cargarClima, ok || sinUbicacion ? 600000 : 60000);
     });
   }
 
@@ -324,6 +333,7 @@
       if (s === 200 && d) {
         I.pc = d;
         SK.wgPc.datos(d);
+        SK.wgBateria.version(d.bateria);
         // La PC respondió y la grilla no se pudo cargar antes, o los accesos cambiaron desde la página de la PC.
         if (!I.at || (d.accesos && d.accesos !== I.version)) cargarAccesos();
         // La configuración cambió en la PC (la ubicación del clima, la app de Discord): se pide ya, sin esperar.
@@ -335,7 +345,7 @@
       }
       if (n !== I.seq) return;   // ya hay un pedido más nuevo que programa el siguiente
       clearTimeout(I.pt);
-      if (I.visible && !document.hidden && !E.suspendido) I.pt = setTimeout(estadoPc, 3000);
+      if (SK.widgets.visible()) I.pt = setTimeout(estadoPc, 3000);
     });
   }
   SK.pc.leer = estadoPc;   // la vista previa de /pc lo llama con cada cambio (pc-muestra.js)

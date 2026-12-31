@@ -7,7 +7,7 @@
 
   function pintar() {
     var R = SK.relojes, x, svg;
-    if (!el || !z) return;
+    if (!el || !z || SK.estado.pleno) return;
     x = R.datos(new Date(), SK.pref.relojClima() ? R.clima() : null);
     svg = (SK.movil ? R.celular : R.widget)(SK.pref.reloj(), z, x, ancho);
     // Las galletas llevan un número distinto en cada dibujo (clip-path): se compara sin él.
@@ -22,6 +22,7 @@
       el = raiz.appendChild(SK.el('button', 'btn rj'));
       SK.toquesReloj(el);
       SK.on('minuto', pintar);
+      SK.on('pleno', pintar);
       SK.on('clima', pintar);
       SK.on('preferencias', function (k) { if (k === 'reloj') pintar(); });
       // Oculto o sin la letra no se puede medir lo que entra.

@@ -1,5 +1,5 @@
 // «Se cortó la conexión con la PC»: a los 15 s sin respuesta tapa la pantalla. Mientras está, prueba cada 3 s; al volver la PC
-// lo dice un momento y todo sigue donde estaba. No aparece en suspensión ni sobre una ventana abierta (las apps de Android, por
+// lo dice un momento y todo sigue donde estaba. No aparece en suspensión, en pleno enfoque del pomodoro ni sobre una ventana abierta (las apps de Android, por
 // ejemplo), y si se cierra con la X no vuelve hasta el próximo corte. Con la página oculta o en suspensión casi no se consulta:
 // no se cuenta nada, y al volver se empieza de cero.
 (function () {
@@ -12,7 +12,7 @@
       // P: la pantalla a la vista { el, dibujo, titulo, texto, botones, probar, t }
 
     function dormida() { return document.hidden || SK.estado.suspendido; }
-    function toca() { return cortado && !cerrada && !dormida() && !SK.ventana.abierta(); }
+    function toca() { return cortado && !cerrada && !dormida() && !SK.ventana.hay() && !SK.avisosQuietos(); }
     function revisar() {
       if (toca()) { if (!P) mostrar(); } else if (P && !P.volvio) quitar();
     }
@@ -97,5 +97,6 @@
     // Un teclado físico no llega a lo que quedó debajo.
     document.addEventListener('keydown', function (e) { if (P && !P.el.contains(e.target)) { e.preventDefault(); e.stopPropagation(); P.el.focus(); } }, true);
     SK.on('ventana', revisar);
+    SK.on('pleno', revisar);
   };
 })();

@@ -9,13 +9,14 @@
   SK.sinPc(raiz);
 
   SK.ir('inicio');
+  SK.pomodoro.retomar();
   if (SK.suspension.recordada()) SK.suspender();   // se recargó estando suspendida (p. ej. reinicio del servidor de noche)
   SK.rep.verSesion();
   setTimeout(function () { SK.preparar(['letra', 'spotify']); }, 3000);
 
   // Service worker (web/sw.js): los archivos salen de su caché. Cuando hay una versión nueva se activa sola y la
-  // página recarga UNA vez, pero nunca con una ventana abierta o en Letra: espera.
-  function ocupada() { return SK.ventana.abierta() || /^(letra|control)$/.test(SK.pantallaActual()); }
+  // página recarga UNA vez, pero nunca con una ventana abierta, en Letra o en pleno enfoque del pomodoro: espera.
+  function ocupada() { return SK.ventana.hay() || SK.avisosQuietos() || SK.estado.pleno === 'fotos' || /^(letra|control)$/.test(SK.pantallaActual()); }
   try {
     if (navigator.serviceWorker) {
       var habia = !!navigator.serviceWorker.controller, recargando = false;
@@ -72,7 +73,7 @@
 
   // Borrar datos guardados (components/equipo.js): la interfaz y las copias de lo que está en la PC, para bajar todo de nuevo.
   // Queda lo que solo está en el dispositivo. Antes se confirma que la PC responda: sin ella no habría de dónde bajarlo.
-  var PROPIO = { 'sk.mate': 1, 'sk.pomodoro': 1, 'sk.equipo': 1, 'sk.idioma': 1 };
+  var PROPIO = { 'sk.mate': 1, 'sk.pomodoro': 1, 'sk.pleno': 1, 'sk.equipo': 1, 'sk.idioma': 1 };
   SK.borrarGuardado = function (cb) {
     SK.lx('GET', '/api/meta', null, function (s) {
       if (s !== 200) return cb(false);

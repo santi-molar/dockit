@@ -103,10 +103,15 @@
     'Volver al patio': 'Back to the courtyard',
     'Borrar': 'Clear',
     'Listo': 'Done',
+    'Novedades': 'What’s new', 'Qué hay de nuevo': 'What’s new', 'Otros cambios': 'Other changes', 'Versiones anteriores': 'Earlier versions', 'Arreglos de la {0}': 'Fixes in {0}', 'Lo nuevo de la {0}': 'New in {0}',
+    '¡Feliz año nuevo!': 'Happy New Year!', 'Probarlo': 'Try it', 'Probar: {0}': 'Try: {0}', 'Todas las versiones, en GitHub': 'All versions, on GitHub', 'No se pudieron leer las novedades': 'Couldn’t read what’s new',
+    'Ver qué trae': 'See what’s in it', 'Qué trae la {0}': 'What’s in {0}', 'Ahora tenés la {0}.': 'You have {0} now.',
     'Ver cómo queda': 'See how it looks',
     'Dónde se abre': 'Where it opens',
     'Editar en Accesos': 'Edit in Shortcuts',
     'Tiempos': 'Times',
+    'Pantalla completa al enfocarte': 'Full screen while you focus',
+    'Tapa Inicio y no muestra avisos hasta el descanso.': 'Covers Home and shows no notifications until the break.',
     'Hasta 4. Se ven en el tamaño ancho; sin elegir ninguna, aparecen las primeras de tu cuenta.': 'Up to 4. They show at the wide size; if you choose none, the first ones in your account appear.',
     'Ya hay 4 playlists: quitá una primero.': 'There are already 4 playlists: remove one first.',
     'Letra de las canciones': 'Song lyrics',
@@ -515,6 +520,18 @@
     'Gordo': 'Chunky',
     'Píldora': 'Pill',
     'Galleta': 'Cookie',
+    // Fotos
+    'Una foto, o varias que van pasando.': 'One photo, or several that take turns.',
+    'Forma': 'Shape', 'Cuadro': 'Square', 'Solo en 2 × 2': 'Only at 2 × 2',
+    '{0} de 20': '{0} of 20', 'Agregando {0} de {1}…': 'Adding {0} of {1}…',
+    'Agregar fotos': 'Add photos', 'Arrastrá fotos acá': 'Drag photos here', 'Elegir fotos': 'Choose photos',
+    '{0} guarda una copia más liviana. Tus originales no se tocan.': '{0} keeps a lighter copy. Your originals aren’t touched.',
+    'Entran hasta {0} fotos': 'Up to {0} photos fit', 'Se agregaron {0} fotos.': '{0} photos were added.', 'Se agregó la foto.': 'The photo was added.', 'Se borró la foto.': 'The photo was removed.',
+    'Tocá para elegir qué parte se ve, o arrastrá para ordenar': 'Tap to choose which part shows, or drag to reorder',
+    'Cambia cada': 'Changes every', '1 día': '1 day',
+    'Qué parte se ve': 'Which part shows', 'Arrastrá la foto dentro del cuadro.': 'Drag the photo inside the frame.',
+    'Foto {0} de {1}. Las flechas la mueven': 'Photo {0} of {1}. The arrow keys move it',
+    'Vale para todos los tamaños.': 'Applies to every size.', 'Esta foto entra entera.': 'This photo fits entirely.', 'Borrar foto': 'Remove photo',
     'Estilo del reloj': 'Clock style',
     // ---------- Notas ----------
     'El tablero de tu tablet': 'Your tablet’s board',
@@ -563,7 +580,10 @@
     'La nota rápida quedó sin atajo': 'The quick note has no shortcut now',
     'Ojo: en algunos teclados, Ctrl + Alt con una letra o un número escribe un símbolo, como la @. Con Shift es más raro.': 'Note: on some keyboards, Ctrl + Alt with a letter or number types a symbol, such as @. It’s less common with Shift.',
     'Una tecla y al menos dos entre Ctrl, Alt, Shift y Win, para no pisar los atajos de otros programas.': 'One key plus at least two of Ctrl, Alt, Shift and Win, so it doesn’t clash with other programs’ shortcuts.',
-    'Guardar': 'Save'
+    'Guardar': 'Save',
+    // Batería
+    'La de tus dispositivos inalámbricos.': 'For your wireless devices.', 'Auriculares': 'Headphones', 'Buscando…': 'Searching…', 'Apagado': 'Off', '{0} % · cargando': '{0}% · charging', 'Nombre de {0}': 'Name for {0}', 'Mostrar {0}': 'Show {0}',
+    'No todos los dispositivos informan su batería.': 'Not every device reports its battery.', 'No encontramos dispositivos que informen su batería.': 'We couldn’t find any devices that report their battery.'
   };
   for (k in T) m[k] = T[k];
 })();

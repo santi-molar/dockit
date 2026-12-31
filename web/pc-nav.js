@@ -30,6 +30,7 @@
     b.addEventListener('click', function () { location.replace('#' + s[0]); });   // sin sumar pasos a Atrás
     botones[s[0]] = b;
   });
+  SK.seccion = function (k) { return SECCIONES.filter(function (s) { return s[0] === k; })[0]; };
   SK.seccionNotas = function (si) {
     if (si === notas) return;
     notas = si;

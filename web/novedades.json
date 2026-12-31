@@ -1,0 +1,109 @@
+{
+  "versiones": [
+    {
+      "v": "0.8.0",
+      "novedades": [
+        { "dibujo": "pomodoro", "probar": "w:pomodoro",
+          "es": ["Pomodoro en pantalla completa", "Al enfocarte, solo el tiempo que falta."],
+          "en": ["Full-screen pomodoro", "While you focus, just the time left."] },
+        { "dibujo": "bateria", "probar": "w:bateria",
+          "es": ["La batería de tus dispositivos", "Los de Bluetooth, y varios auriculares y mouse con receptor."],
+          "en": ["Your devices’ battery", "Bluetooth ones, plus some headsets and mice with a dongle."] },
+        { "dibujo": "fotos", "probar": "w:fotos",
+          "es": ["Tus fotos en Inicio", "Una sola, o varias que van pasando."],
+          "en": ["Your photos on Home", "Just one, or several that take turns."] },
+        { "dibujo": "pc", "probar": "w:pc",
+          "es": ["La PC, más grande", "En 2 × 2, y también suspende y reinicia."],
+          "en": ["A bigger PC widget", "In 2 × 2, and it can sleep and restart the PC too."] },
+        { "dibujo": "mate",
+          "es": ["El mate te acompaña", "Lee mientras te enfocás y mira los avisos que llegan."],
+          "en": ["The mate keeps you company", "It reads while you focus and looks at incoming alerts."] }
+      ],
+      "otros": {
+        "es": [
+          "Los accesos encuentran solos un ícono mejor.",
+          "Los avisos son más redondeados, con el ícono de cada app en un círculo de su color.",
+          "Suspender, reiniciar y apagar la PC van en un mismo cartel: se abre manteniendo presionado su widget.",
+          "«Apagar la PC» queda en el engranaje solo si el widget de la PC no está en Inicio.",
+          "En el engranaje, «Suspender ahora» pasa a llamarse «Suspender Dockit».",
+          "Las novedades de cada versión se ven en la PC, en General."
+        ],
+        "en": [
+          "Shortcuts find a better icon on their own.",
+          "Alerts are rounder, with each app’s icon in a circle of its color.",
+          "Sleep, restart and shut down are now in one dialog: press and hold the PC widget to open it.",
+          "“Shut down the PC” stays under the gear only if the PC widget isn’t on Home.",
+          "Under the gear, “Sleep now” is now called “Put Dockit to sleep”.",
+          "What’s new in each version is on the PC, in General."
+        ]
+      }
+    },
+    {
+      "v": "0.7.0",
+      "otros": {
+        "es": [
+          "En Discord ves las personas del canal y les cambiás el volumen.",
+          "Los widgets se arrastran y los demás se corren solos.",
+          "Podés guardar tus diseños de Inicio con un nombre.",
+          "Un video ya no le saca el lugar a Spotify."
+        ],
+        "en": [
+          "On Discord you can see who’s in the channel and change their volume.",
+          "Drag widgets and the others move out of the way.",
+          "You can save your Home layouts with a name.",
+          "A video no longer takes over from Spotify."
+        ]
+      }
+    },
+    {
+      "v": "0.6.0",
+      "arreglos": [
+        { "v": "0.6.2", "es": ["El acceso de Spotify abre su pantalla también con la versión de la Microsoft Store."], "en": ["The Spotify shortcut opens its screen with the Microsoft Store version too."] },
+        { "v": "0.6.1", "es": ["El acceso de Spotify abre su pantalla aunque el programa ya esté abierto en la PC."], "en": ["The Spotify shortcut opens its screen even if the app is already open on the PC."] }
+      ],
+      "otros": {
+        "es": [
+          "Inicio es una cuadrícula: elegís qué va, dónde y de qué tamaño.",
+          "Dos widgets de Claude Code: los chats y el uso.",
+          "El mate, un compañero en píxeles.",
+          "La letra lleva el color de la tapa."
+        ],
+        "en": [
+          "Home is a grid: choose what goes on it, where and how big.",
+          "Two Claude Code widgets: chats and usage.",
+          "The mate, a pixel companion.",
+          "Lyrics take the color of the cover."
+        ]
+      }
+    },
+    {
+      "v": "0.5.0",
+      "otros": {
+        "es": [
+          "La tablet o el celular, como mouse y teclado de la PC.",
+          "Se pueden ocultar las barras de Inicio.",
+          "Elegís cuándo se suspende la pantalla."
+        ],
+        "en": [
+          "Your tablet or phone as a mouse and keyboard for the PC.",
+          "You can hide the bars on Home.",
+          "You choose when the screen goes to sleep."
+        ]
+      }
+    },
+    {
+      "v": "0.4.0",
+      "otros": {
+        "es": ["Notas: textos, tareas, fotos y dibujos.", "Nota rápida desde cualquier programa."],
+        "en": ["Notes: text, to-dos, photos and drawings.", "Quick note from any program."]
+      }
+    },
+    {
+      "v": "0.3.0",
+      "otros": {
+        "es": ["Si se corta la conexión con la PC, una pantalla lo dice y reintenta sola.", "Los avisos de programas como Chrome muestran su ícono."],
+        "en": ["If the connection to the PC drops, a screen says so and retries on its own.", "Alerts from programs like Chrome show their icon."]
+      }
+    }
+  ]
+}

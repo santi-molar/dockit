@@ -15,10 +15,10 @@ function crear(ctx) {
   function leer(f) { try { return fs.readFileSync(f, 'utf8').trim(); } catch (e) { return ''; } }
   // null (no hay nada que hacer), 'instalar' o 'actualizar'.
   function sensores() { var trae = INSTALADO && leer(SENSORES), hay = trae && leer(PUESTOS); return !trae || hay === trae ? null : hay ? 'actualizar' : 'instalar'; }
-  // inicio: null si no se maneja desde acá.
+  // novedades: las versiones que falta contar. inicio: null si no se maneja desde acá.
   async function estado() {
     return {
-      version: ctx.version, actualizaciones: INSTALADO ? act.estado() : null, inicio: inicio ? await inicio.leer() : null,
+      version: ctx.version, novedades: ctx.novedades.pendientes(), actualizaciones: INSTALADO ? act.estado() : null, inicio: inicio ? await inicio.leer() : null,
       sensores: sensores()
     };
   }
@@ -29,6 +29,7 @@ function crear(ctx) {
     alIniciar: act.vigilar,
     rutas: {
       'GET /api/instalacion': function (req, res) { return responder(res); },
+      'POST /api/instalacion/vistas': function (req, res) { ctx.novedades.anotar(); return responder(res); },
       'POST /api/instalacion/buscar': async function (req, res) { if (!soloInstalado(res)) return; await act.buscar(true); await responder(res); },
       'POST /api/instalacion/actualizar': async function (req, res) {
         if (!soloInstalado(res)) return;

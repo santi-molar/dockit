@@ -1,10 +1,10 @@
-// La PC: widget de 1 × 1 de Inicio (docs/PLAN-0.6.0.md, etapa 13). La temperatura en el número y el uso en la barra, de la CPU y la GPU.
-// Tocarlo abre un panel con los detalles y la RAM, donde menos moleste (cuadricula.js, panelPc); mantenerlo presionado 1 s, el cartel
-// para apagar. Con teclado no se puede mantener presionado: para eso está en el engranaje. Los datos los pide inicio.js.
+// La PC en Inicio. La temperatura en el número y el uso en la barra. En 1 × 1, la CPU y la GPU: tocarlo abre un panel con los detalles y la
+// RAM, donde menos moleste (cuadricula.js, panelDe), y mantenerlo presionado 1 s, las opciones (suspender, reiniciar y apagar). En 2 × 2, las
+// tres con el uso y un botón para las opciones. Los datos los pide inicio.js.
 (function () {
   'use strict';
-  var SK = window.SK, el = {}, d = null, abierto = false;
-  var CARGA_MS = 1000, TOQUE_MS = 350, ESPERA_MS = 120, MUEVE = 12, CALOR = 85;   // ESPERA_MS: un toque corto no llega a ponerse rojo
+  var SK = window.SK, el = {}, d = null, abierto = false, z = '';   // z: el tamaño (cuadricula.js)
+  var CARGA_MS = 1000, TOQUE_MS = 350, ESPERA_MS = 120, DOBLE_MS = 400, MUEVE = 12, CALOR = 85;   // ESPERA_MS: un toque corto no llega a ponerse rojo
 
   // [nombre, uso, temperatura, lo que va al lado del nombre en el panel]
   function partes() {
@@ -18,20 +18,25 @@
   function dicho(x) { return x.n + ': ' + (x.v == null ? SK.t('sin datos') : x.v + ' %') + (x.t == null ? '' : ', ' + SK.t('{0} grados', x.t)); }
 
   function pintar() {
-    var l = partes(), alto = SK.movil ? 35 : 60, ancho = SK.movil ? 7 : 12, k = JSON.stringify(l);
+    var l = partes(), k = JSON.stringify(l);
+    if (!z) return;
     if (k !== el.k) {
       el.k = k;
-      el.boton.setAttribute('aria-label', SK.t('PC. {0}. Tocar para ver los detalles; mantener presionado para apagar', dicho(l[0]) + '. ' + dicho(l[1])));
-      l.slice(0, 2).forEach(function (x, i) {
-        var c = el.cols[i], h = x.v == null ? 0 : Math.max(ancho, Math.round(alto * x.v / 100));
-        c.classList.toggle('calor', x.calor);
-        c.children[0].textContent = x.dato || uso(x);   // sin el lector de temperaturas, el uso
-        c.querySelector('i').style.display = h && alto - h <= 10 ? 'none' : '';   // lo libre no entra
-        c.querySelector('b').style.height = h + 'px';
-        c.querySelector('b').style.display = h ? '' : 'none';
-      });
+      if (z === 'd') el.datos.setAttribute('aria-label', l.map(function (x, i) { return dicho(x) + (i === 2 && x.dato ? ', ' + x.dato : ''); }).join('. '));
+      else el.boton.setAttribute('aria-label', SK.t('PC. {0}. Tocar para ver los detalles; mantener presionado para apagar, suspender o reiniciar', dicho(l[0]) + '. ' + dicho(l[1])));
+      el.cols.forEach(function (c, i) { columna(c, l[i], i); });
     }
     if (abierto) pintarPanel(l);
+  }
+  // En 1 × 1 el alto de la barra es fijo; en 2 × 2 es el que quede (.alta lo agranda).
+  function columna(c, x, i) {
+    var alto = SK.movil ? 35 : 60, ancho = z === 'd' ? (SK.movil ? 12 : 22) : SK.movil ? 7 : 12, h = x.v ? Math.max(ancho, Math.round(alto * x.v / 100)) : 0, usado = c.querySelector('b');
+    c.classList.toggle('calor', x.calor);
+    c.children[0].textContent = x.t == null ? uso(x) : x.t + '°';   // sin el lector de temperaturas, el uso
+    c.querySelector('i').style.display = (z === 'd' ? x.v > 93 : h && alto - h <= 10) ? 'none' : '';   // lo libre no entra
+    usado.style.height = z === 'd' ? 'max(' + ancho + 'px, calc(' + x.v + '% - ' + (SK.movil ? 2.5 : 3.5) + 'px))' : h + 'px';
+    usado.style.display = h ? '' : 'none';
+    if (z === 'd') c.children[3].textContent = i === 2 ? x.dato : x.t == null ? '' : uso(x);
   }
 
   // ---------- Panel ----------
@@ -46,6 +51,10 @@
       f.setAttribute('role', 'img');
       return f;
     });
+    // Con teclado o lector de pantalla no se puede mantener presionado: a la vista, solo cuando se llega con el teclado.
+    b = w.appendChild(SK.el('button', 'btn pcp-opciones', SK.icono('apagar', 24)));
+    b.appendChild(SK.texto('span', '', SK.t('Apagar, suspender o reiniciar')));
+    b.addEventListener('click', opciones);
   }
   // La barra ondulada, quieta: lo usado en ondas y lo libre recto.
   function onda(v, w) {
@@ -74,7 +83,7 @@
   }
   function cerrar() { SK.widgets.quitar('pc'); }
 
-  // ---------- Mantener presionado: apagar ----------
+  // ---------- Mantener presionado: las opciones ----------
   // El casillero se ve como un acceso rojo mientras el borde se completa. Soltar antes, o moverse, no hace nada.
   function tocar(b) {
     var t = 0, rojo = 0, desde = 0, x, y;
@@ -84,7 +93,7 @@
       soltar();
       desde = Date.now(); x = e.clientX; y = e.clientY;
       rojo = setTimeout(function () { b.classList.add('cargando'); }, ESPERA_MS);
-      t = setTimeout(function () { soltar(); SK.pc.apagar(); }, CARGA_MS);
+      t = setTimeout(function () { soltar(); opciones(); }, CARGA_MS);
     });
     b.addEventListener('pointermove', function (e) { if (t && Math.abs(e.clientX - x) + Math.abs(e.clientY - y) > MUEVE) { soltar(); desde = 0; } });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { b.addEventListener(n, soltar); });
@@ -92,37 +101,57 @@
     // detail 0: con teclado o lector de pantalla.
     b.addEventListener('click', function (e) { if (e.detail && Date.now() - desde > TOQUE_MS) return; if (abierto) cerrar(); else abrir(); });
   }
-  function confirmarApagado() {
-    var ocupado = false;
-    function energia(accion) {
-      if (ocupado) return;
-      ocupado = true;
-      SK.lx('POST', '/api/pc/power', { action: accion }, function (s) {
-        ocupado = false;
-        if (s === 200) return SK.toast(accion === 'restart' ? SK.t('Reiniciando la PC…') : SK.t('Apagando la PC…'));
-        SK.toast(s === 503 ? SK.t('Apagar la PC solo funciona en Windows') : s === 0 || s === 403 ? SK.msg(s) : accion === 'restart' ? SK.t('No se pudo reiniciar la PC') : SK.t('No se pudo apagar la PC'));
+  // Suspender, reiniciar y apagar: tocar una la hace en el momento, sin otra pregunta. También desde el engranaje (components/equipo.js).
+  function opciones() {
+    var c = SK.el('div'), g, dlg, desde = Date.now(), ocupado = false;
+    c.appendChild(SK.texto('p', 'energia-texto', SK.t('Reiniciar y apagar cierran todas las aplicaciones abiertas.')));
+    g = c.appendChild(SK.el('div', 'energia'));
+    [['suspend', 'luna', SK.t('Suspender'), SK.t('Suspendiendo la PC…'), SK.t('No se pudo suspender la PC')], ['restart', 'reiniciar', SK.t('Reiniciar'), SK.t('Reiniciando la PC…'), SK.t('No se pudo reiniciar la PC')],
+      ['shutdown', 'apagar', SK.t('Apagar'), SK.t('Apagando la PC…'), SK.t('No se pudo apagar la PC')]].forEach(function (x) {
+      var b = g.appendChild(SK.el('button', 'btn energia-' + x[0], SK.icono(x[1], SK.movil ? 26 : 32)));
+      b.appendChild(SK.texto('span', '', x[2]));
+      b.addEventListener('click', function (e) {
+        if (ocupado || (e.detail && Date.now() - desde < DOBLE_MS)) return;   // el segundo toque de un doble no elige
+        ocupado = true;
+        dlg.cerrar();
+        SK.lx('POST', '/api/pc/power', { action: x[0] }, function (s) {
+          SK.toast(s === 200 ? x[3] : s === 503 ? SK.t('Apagar la PC solo funciona en Windows') : s === 0 || s === 403 ? SK.msg(s) : x[4]);
+        });
       });
-    }
-    SK.dialogo({ titulo: SK.t('¿Apagar la PC?'), ancho: 520, cuerpo: SK.t('Se cierran todas las aplicaciones abiertas y {0} pierde la conexión.', SK.equipo),
-      acciones: [{ tipo: 'contorno', texto: SK.t('Reiniciar'), accion: function () { energia('restart'); } },
-        { tipo: 'peligro', texto: SK.t('Apagar'), accion: function () { energia('shutdown'); } }] });
+    });
+    dlg = SK.dialogo({ titulo: SK.t('¿Qué hacemos con la PC?'), ancho: SK.movil ? 560 : 640, cuerpo: c });
   }
-  SK.pc = { apagar: confirmarApagado };   // también desde el engranaje (components/equipo.js)
+  SK.pc = { opciones: opciones };
 
-  // Los llama inicio.js: crear, con la caja del widget; datos, con cada lectura (null: la PC no responde);
-  // latir, cuando algo cambió de lugar; cerrado, al sacar el panel.
-  SK.wgPc = {
-    crear: function (raiz) {
-      var col = '<span class="pcw-col"><span></span><em><i></i><b></b></em><small></small></span>';
-      el.boton = raiz.appendChild(SK.el('button', 'btn pcw', '<span class="pcw-datos">' + col + col + '</span><span class="pcw-apagar"><span class="pcw-borde"></span><span class="pcw-tapa"><i></i></span><span class="pcw-tapa izq"><i></i></span>' + SK.icono('apagar', SK.movil ? 38 : 66, 2.4) + '</span>'));
-      el.cols = [].slice.call(el.boton.querySelectorAll('.pcw-col'));
-      ['CPU', 'GPU'].forEach(function (n, i) { el.cols[i].lastChild.textContent = n; });
+  // ---------- Los dos tamaños ----------
+  function armar() {
+    var col = '<span class="pcw-col"><span></span><em><i></i><b></b></em><small></small>', b;
+    el.raiz.textContent = ''; el.k = '';
+    el.raiz.classList.toggle('grande', z === 'd');
+    if (z === 'd') {
+      el.datos = el.raiz.appendChild(SK.el('div', 'pcg-datos', [col, col, col].join('<small></small></span>') + '<small></small></span>'));
+      el.datos.setAttribute('role', 'img');
+      b = el.raiz.appendChild(SK.el('button', 'btn pcg-apagar', SK.icono('apagar', SK.movil ? 24 : 30)));
+      b.setAttribute('aria-label', SK.t('Apagar, suspender o reiniciar'));
+      b.addEventListener('click', opciones);
+    } else {
+      el.boton = el.raiz.appendChild(SK.el('button', 'btn pcw', '<span class="pcw-datos">' + col + '</span>' + col + '</span></span><span class="pcw-apagar"><span class="pcw-borde"></span><span class="pcw-tapa"><i></i></span><span class="pcw-tapa izq"><i></i></span>' + SK.icono('apagar', SK.movil ? 38 : 66, 2.4) + '</span>'));
       el.boton.setAttribute('aria-expanded', 'false');
       tocar(el.boton);
-      pintar();
-    },
+    }
+    el.cols = [].slice.call(el.raiz.querySelectorAll('.pcw-col'));
+    el.cols.forEach(function (c, i) { c.children[2].textContent = ['CPU', 'GPU', 'RAM'][i]; });
+    pintar();
+  }
+
+  // Los llama inicio.js: crear, con la caja del widget; poner, con su lugar; datos, con cada lectura (null: la PC no responde);
+  // latir, cuando algo cambió de lugar; cerrado, al sacar el panel.
+  SK.wgPc = {
+    crear: function (raiz) { el.raiz = raiz; },
+    poner: function (c) { if (c.z !== z) { z = c.z; armar(); } },
     datos: function (x) { d = x; pintar(); },
     latir: function () { if (abierto) pintar(); },
+    conPanel: function (x) { return x.z === 'u'; },
     cerrar: cerrar,
     cerrado: function () { abierto = false; el.boton.setAttribute('aria-expanded', 'false'); }
   };

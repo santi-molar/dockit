@@ -72,6 +72,14 @@
     if (solapa === 'inicio') SK.organizador.pintar(); else aspecto();
   }
 
+  // «Probarlo», en las novedades: el panel del widget, en Personalización › Inicio.
+  SK.mostrarWidget = function (id) {
+    location.replace('#personalizacion');
+    if (!I || !SK.pc.accesos()) return;
+    solapa = 'inicio';
+    setTimeout(function () { pintar(); SK.organizador.verPanel(id); }, 0);   // con la sección ya a la vista
+  };
+
   // ---------- Piezas ----------
   function boton(caja, clase, texto, k, si, fn) {
     var b = caja.appendChild(SK.texto('button', clase, texto));
@@ -110,9 +118,12 @@
   }
 
   // ---------- Lo de cada widget, en el panel de Inicio ----------
-  function conMate(x) { var n = {}; Object.keys(I.mate).forEach(function (k) { n[k] = k in x ? x[k] : I.mate[k]; }); return n; }
-  // Lo que se elige también antes de agregarlo: el estilo del reloj y el lugar y el cuero del mate.
-  function estilos(p, id) {
+  function con(de, x) { var n = {}; [de, x].forEach(function (o) { Object.keys(o).forEach(function (k) { n[k] = o[k]; }); }); return n; }
+  function conMate(x) { return con(I.mate, x); }
+  function conPomodoro(x) { return con(I.pomodoro, x); }
+  // Lo que se elige también antes de agregarlo: el estilo del reloj, el lugar y el cuero del mate, el pomodoro en pantalla completa y las
+  // fotos. z: el tamaño.
+  function estilos(p, id, z) {
     var g, hacer = SK.organizador.hacer;
     if (id === 'reloj') {
       p.appendChild(SK.texto('h3', '', SK.t('Estilo')));
@@ -120,6 +131,8 @@
       p.appendChild(SK.texto('p', 'nota', SK.t('También es el de la suspensión, en grande.')));
       llave(p, SK.t('Mostrar el clima'), '', 'reloj-clima', I.relojClima, function () { hacer({ relojClima: !I.relojClima }); });
     }
+    if (id === 'pomodoro') llave(p, SK.t('Pantalla completa al enfocarte'), SK.t('Tapa Inicio y no muestra avisos hasta el descanso.'), 'pom-pleno', !!I.pomodoro.pleno, function () { hacer({ pomodoro: conPomodoro({ pleno: !I.pomodoro.pleno }) }); });
+    if (id === 'fotos') SK.album.dibujar(p, { f: I.fotos, z: z, chips: chips });
     if (id !== 'mate') return;
     p.appendChild(SK.texto('h3', '', SK.t('Lugar')));
     g = p.appendChild(SK.el('div', 'ps-mate'));
@@ -140,8 +153,10 @@
   }
   function opciones(p, id, a, d) {
     if (id === 'reloj') estilos(p, id);
+    if (id === 'fotos') estilos(p, id, SK.organizar.donde(d, id).x.z);
     if (id === 'pomodoro') pomodoro(p);
     if (id === 'mate') mate(p); else cal.abierto = false;
+    if (id === 'bateria') bateria(p); else bt.ed = null;
     if (id === 'spotify' && !d.movil) playlists(p);
     if (id === 'clima') ir(p, SK.t('Cambiar la ciudad'), 'general');
     if (id === 'notas') ir(p, SK.t('Ir a Notas'), 'notas');
@@ -217,19 +232,68 @@
     }
     boton(g, 'boton', SK.t('Listo'), 'cumple', null, function () { cal.abierto = false; pintar(); });
   }
-  // Tres combinaciones y, abajo, cada tiempo.
+  // Los dispositivos que se vieron: cuáles se muestran y con qué nombre. No van en la configuración: los guarda modules/bateria.
+  // l: la lista de la PC; at: cuándo se pidió; ed: el que se está nombrando, { id, n }.
+  var bt = { l: null, at: 0, ed: null, pide: false };
+  function bateria(p) {
+    p.appendChild(SK.texto('h3', '', SK.t('Dispositivos')));
+    if (Date.now() - bt.at > 60000) pedirBateria();
+    if (!bt.l) { p.appendChild(SK.texto('p', 'nota ps-bt-nota', SK.t('Buscando…'))); return; }
+    bt.l.forEach(function (x) {
+      var f = p.appendChild(SK.el('div', 'ps-bt')), ed = bt.ed && bt.ed.id === x.id, t, b, estado = x.p === null ? SK.t('Apagado') : x.c ? SK.t('{0} % · cargando', x.p) : x.p + ' %';
+      f.innerHTML = SK.icono(x.t || 'bateria', 26);
+      if (ed) {
+        t = f.appendChild(SK.el('input'));
+        t.type = 'text'; t.maxLength = 24; t.value = bt.ed.n; t.placeholder = x.n; t.autocomplete = 'off'; t.spellcheck = false;
+        t.setAttribute('aria-label', SK.t('Nombre de {0}', x.n)); t.setAttribute('data-clave', 'bt-nombre');
+        t.addEventListener('input', function () { bt.ed.n = t.value; });
+        t.addEventListener('keydown', function (e) { if (e.key === 'Enter') listo(); else if (e.key === 'Escape') { e.stopPropagation(); bt.ed = null; pintar(); } });
+      } else {
+        t = f.appendChild(SK.el('div'));
+        t.appendChild(SK.texto('b', 'recorte', x.n));
+        t.appendChild(SK.texto('small', '', estado));
+      }
+      function listo() { var n = bt.ed.n.trim(); bt.ed = null; pintar(); if (n !== x.propio) cambiarBateria({ id: x.id, nombre: n }); }
+      b = boton(f, 'ps-lapiz' + (ed ? ' si' : ''), '', 'bt-lapiz-' + x.id, null, function () {
+        if (ed) return listo();
+        bt.ed = { id: x.id, n: x.propio || x.n }; pintar();
+        t = raiz.querySelector('[data-clave="bt-nombre"]'); if (t) { t.focus(); t.select(); }
+      });
+      b.innerHTML = SK.icono(ed ? 'tilde' : 'lapiz', 20);
+      b.setAttribute('aria-label', ed ? SK.t('Listo') : SK.t('Cambiar el nombre de {0}', x.n)); b.title = b.getAttribute('aria-label');
+      b = boton(f, 'interruptor', '', 'bt-si-' + x.id, null, function () { cambiarBateria({ id: x.id, si: !x.si }); });
+      b.appendChild(SK.el('i'));
+      b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', x.si ? 'true' : 'false'); b.setAttribute('aria-label', SK.t('Mostrar {0}', x.n));
+    });
+    p.appendChild(SK.texto('p', 'nota ps-bt-nota', bt.l.length ? SK.t('No todos los dispositivos informan su batería.') : SK.t('No encontramos dispositivos que informen su batería.')));
+  }
+  function tomarBateria(s, d) { if (s === 200 && d && d.l && (d.puesto || d.l.length)) { bt.l = d.l; if (d.puesto) bt.at = Date.now(); } }
+  function pedirBateria() {
+    if (bt.pide) return;
+    bt.pide = true;
+    SK.lx('GET', '/api/bateria/dispositivos', null, function (s, d) {
+      var antes = JSON.stringify(bt.l);
+      bt.pide = false;
+      bt.at = Date.now() - 58000;   // si falló, o si el widget todavía se está guardando, en 2 segundos
+      tomarBateria(s, d);
+      if (!d || !d.puesto) setTimeout(function () { if (raiz.querySelector('.ps-bt-nota')) pintar(); }, 2100);
+      if (antes !== JSON.stringify(bt.l)) pintar();
+    });
+  }
+  function cambiarBateria(x) { SK.lx('POST', '/api/bateria/dispositivos', x, function (s, d) { tomarBateria(s, d); if (s !== 200) SK.organizador.avisar(SK.msg(s)); else pintar(); }); }
+  // Tres combinaciones, cada tiempo y la pantalla completa.
   function pomodoro(p) {
     var P = I.pomodoro;
     p.appendChild(SK.texto('h3', '', SK.t('Tiempos')));
-    chips(p, SK.t('Tiempos'), 'pom', [['25-5', '25 / 5'], ['50-10', '50 / 10'], ['15-3', '15 / 3']], P.foco + '-' + P.corto, function (v) { v = v.split('-'); cambiar({ pomodoro: { foco: +v[0], corto: +v[1], rondas: P.rondas } }); });
+    chips(p, SK.t('Tiempos'), 'pom', [['25-5', '25 / 5'], ['50-10', '50 / 10'], ['15-3', '15 / 3']], P.foco + '-' + P.corto, function (v) { v = v.split('-'); cambiar({ pomodoro: conPomodoro({ foco: +v[0], corto: +v[1] }) }); });
     [['foco', SK.t('Enfoque'), 5, 90, 5], ['corto', SK.t('Descanso'), 1, 30, 1], ['rondas', SK.t('Rondas'), 1, 8, 1]].forEach(function (x) {
       var n = fila(p, x[1]).appendChild(SK.el('div', 'ps-numero')), v = P[x[0]], dice = x[1] + ', ' + v;
       function paso(signo, texto, hasta) {
         var b = boton(n, '', signo, 'pom-' + x[0] + signo, null, function () {
-          var o = { foco: P.foco, corto: P.corto, rondas: P.rondas };
+          var o = {};
           if (hasta === v) return;
           o[x[0]] = hasta;
-          cambiar({ pomodoro: o });
+          cambiar({ pomodoro: conPomodoro(o) });
         });
         b.setAttribute('aria-label', texto);
         b.setAttribute('aria-disabled', hasta === v ? 'true' : 'false');   // sin disabled: conserva el foco
@@ -239,6 +303,7 @@
       n.appendChild(SK.texto('b', '', x[0] === 'rondas' ? v : v + ' min'));
       paso('+', SK.t('Más: {0}', dice), Math.min(x[3], Math.floor(v / x[4]) * x[4] + x[4]));
     });
+    estilos(p, 'pomodoro');
   }
   // Hasta 4, en el orden en que se eligen.
   function playlists(p) {

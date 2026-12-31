@@ -15,10 +15,10 @@ function log() { console.log(new Date().toLocaleTimeString() + ' ' + [].slice.ca
 ajustes.init(cfg.DATOS);
 config.init(cfg.DATOS);
 app.iniciar();
-var ctx = { cfg: cfg, log: log, ajustes: ajustes, config: config, version: VERSION };
+var ctx = { cfg: cfg, log: log, ajustes: ajustes, config: config, version: VERSION, novedades: require('./modules/instalacion/novedades').crear(cfg.DATOS, cfg.WEB, VERSION, log) };
 var spotify = require('./modules/spotify').crear(ctx);
 var sistema = require('./modules/sistema').crear(ctx);
-var MODULOS = [spotify, sistema].concat(['audio', 'wifi', 'configuracion', 'medios', 'discord', 'claude', 'notas', 'control', 'instalacion'].map(function (n) { return require('./modules/' + n).crear(ctx); }));
+var MODULOS = [spotify, sistema].concat(['audio', 'wifi', 'configuracion', 'medios', 'discord', 'claude', 'notas', 'fotos', 'bateria', 'control', 'instalacion'].map(function (n) { return require('./modules/' + n).crear(ctx); }));
 
 var RUTAS = {}, PREFIJOS = [], CANALES = {};
 MODULOS.forEach(function (m) {
@@ -39,7 +39,7 @@ function calentar() {
 }
 
 // ---------- Estáticos (web/) con gzip y ETag ----------
-var MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon' };
+var MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon' };
 var GZEXT = { '.html': 1, '.js': 1, '.css': 1, '.json': 1, '.svg': 1 }, GZ = new Map(), GZMAX = 120;
 function quiereGz(req) { return /\bgzip\b/i.test(req.headers['accept-encoding'] || ''); }
 function gzBuf(key, f, cb) {
@@ -59,7 +59,7 @@ var juntos = require('./juntos').crear(cfg.WEB);   // el código y los estilos d
 // /sw.js se sirve con la lista de archivos de web/ y una versión que es el hash de su contenido: si cambia
 // cualquier archivo, cambia sw.js y la tablet baja la versión nueva sola (recarga una vez, ver arranque.js).
 // La firma (tamaño y fecha de cada archivo) evita releerlos todos en cada pedido.
-var SW = { firma: null, cuerpo: null, etiqueta: '' }, SIN_SW = { '/sw.js': 1, '/canal.html': 1, '/reset.html': 1, '/pc.html': 1, '/pc.css': 1, '/pc.js': 1, '/pc-wifi.js': 1, '/pc-config.js': 1, '/pc-cuadricula.js': 1, '/pc-fotos.js': 1, '/pc-miniaturas.js': 1, '/pc-organizar.js': 1, '/pc-muestra.html': 1, '/pc-muestra.js': 1, '/pc-personalizacion.js': 1, '/pc-nav.js': 1, '/pc-usb.js': 1, '/pc-qr.js': 1, '/pc-reloj.js': 1, '/pc-notas.js': 1, '/idiomas/pc-en.js': 1, '/assets/fuentes/OFL.txt': 1, '/assets/fuentes/OFL-Outfit.txt': 1, '/assets/fuentes/OFL-JetBrainsMono.txt': 1, '/assets/fuentes/outfit-latin.woff2': 1 };
+var SW = { firma: null, cuerpo: null, etiqueta: '' }, SIN_SW = { '/sw.js': 1, '/canal.html': 1, '/reset.html': 1, '/pc.html': 1, '/pc.css': 1, '/pc.js': 1, '/pc-wifi.js': 1, '/pc-config.js': 1, '/pc-cuadricula.js': 1, '/pc-fotos.js': 1, '/pc-album.js': 1, '/pc-miniaturas.js': 1, '/pc-organizar.js': 1, '/pc-muestra.html': 1, '/pc-muestra.js': 1, '/pc-personalizacion.js': 1, '/pc-nav.js': 1, '/pc-usb.js': 1, '/pc-qr.js': 1, '/pc-reloj.js': 1, '/pc-notas.js': 1, '/pc-novedades.js': 1, '/novedades.json': 1, '/assets/feliz-2027.gif': 1, '/idiomas/pc-en.js': 1, '/assets/fuentes/OFL.txt': 1, '/assets/fuentes/OFL-Outfit.txt': 1, '/assets/fuentes/OFL-JetBrainsMono.txt': 1, '/assets/fuentes/outfit-latin.woff2': 1 };
 function listarWeb(dir, base, a) {
   fs.readdirSync(dir).forEach(function (n) {
     var f = path.join(dir, n), st = fs.statSync(f), u = base + '/' + n;

@@ -12,6 +12,7 @@
     if (html != null) e.innerHTML = html;
     return e;
   };
+  SK.inicial = function (n) { var m = /[\uD800-\uDBFF][\uDC00-\uDFFF]|\S/.exec(n); return m ? m[0].toUpperCase() : '?'; };   // la primera letra de un nombre (o su emoji)
   SK.texto = function (tag, clase, txt) {
     var e = SK.el(tag, clase);
     e.textContent = txt == null ? '' : String(txt);

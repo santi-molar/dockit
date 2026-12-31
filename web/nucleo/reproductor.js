@@ -163,7 +163,7 @@
   function retomar() {
     frenar();
     if (document.hidden) return;
-    if (E.suspendido) lento(); else arrancar();
+    if (E.suspendido || E.pleno) lento(); else arrancar();
   }
   document.addEventListener('visibilitychange', retomar);
 
@@ -295,8 +295,9 @@
     V.t = setTimeout(function () { V.pend = 0; mandarVol(V.v); }, 100);
   };
 
-  // Suspensión: solo el sondeo lento. Al volver, se pide el estado enseguida.
+  // Suspensión y pomodoro en pantalla completa: solo el sondeo lento. Al volver, se pide el estado enseguida.
   SK.on('suspension', retomar);
+  SK.on('pleno', retomar);
 
   SK.imagen = function (o, ancho) {
     var a = (o && (o.images || (o.album && o.album.images))) || [], r = a[0], i;

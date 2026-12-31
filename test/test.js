@@ -150,6 +150,9 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     await call('POST', '/api/config', J({ interfaz: { inicio: { tablet: null, celular: null } } }));
     r = await call('POST', '/api/config', J({ interfaz: { pomodoro: { foco: 200, corto: 5, rondas: 4 } } })); t('pomodoro fuera de rango → 400', r.s === 400);
     r = await call('POST', '/api/config', J({ interfaz: { pomodoro: { foco: 50, corto: 10, rondas: 2, otro: 1 } } })); t('tiempos del pomodoro', r.s === 200 && JSON.stringify(r.j.interfaz.pomodoro) === '{"foco":50,"corto":10,"rondas":2}');
+    t('la pantalla completa del pomodoro, apagada de fábrica', iu.pomodoro.pleno === false);
+    r = await call('POST', '/api/config', J({ interfaz: { pomodoro: { foco: 50, corto: 10, rondas: 2, pleno: true } } })); t('y se guarda', r.s === 200 && r.j.interfaz.pomodoro.pleno === true);
+    r = await call('POST', '/api/config', J({ interfaz: { pomodoro: { foco: 50, corto: 10, rondas: 2, pleno: 'si' } } })); t('si no es sí o no → 400', r.s === 400);
     await call('POST', '/api/config', J({ interfaz: { pomodoro: iu.pomodoro } }));
     r = await call('POST', '/api/config', J({ interfaz: { celular: { p: [['dir1'], ['claude', 'spotify']], dir1: 'abcdefghijklmno'.split(''), dir2: [], otro: 1 } } })); t('Inicio del celular: páginas en su orden y hasta 15 accesos', r.s === 200 && JSON.stringify(r.j.interfaz.celular.p) === '[["dir1"],["claude","spotify"]]' && r.j.interfaz.celular.dir1.length === 15 && !('otro' in r.j.interfaz.celular));
     r = await Promise.all([{ p: [['pc'], []], dir1: [], dir2: [] }, { p: [['claude'], ['claude']], dir1: [], dir2: [] }, { p: [[], []], dir1: 'abcdefghijklmnop'.split(''), dir2: [] }, { p: [[], []], dir1: ['../x'], dir2: [] }, ['claude'], 'claude', null].map(function (x) { return call('POST', '/api/config', J({ interfaz: { celular: x } })); })); t('uno desconocido, repetido o de otra forma → 400', r.every(function (x) { return x.s === 400; }));
@@ -349,10 +352,13 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     r = await call('GET', '/api/notificaciones?desde=' + nt.id); t('con desde = la última, no se repite', r.j.items.length === 0);
     await sleep(1100); r = await call('GET', '/api/notificaciones?desde=0'); t('la misma notificación no se cuenta dos veces', r.j.items.length === 1);
     var habia = med().notif;
-    ponerMed({ notif: [] }); r = await call('GET', '/api/notificaciones/logo?a=' + nt.logo);
-    ponerMed({ notif: habia }); var otra = await call('GET', '/api/notificaciones/logo?a=' + nt.logo);
-    t('si el ícono no se pudo leer una vez, se vuelve a pedir', r.s === 404 && otra.s === 200);
-    r = await call('GET', '/api/notificaciones/logo?a=' + nt.logo); t('ícono de la app de la notificación', r.s === 200 && r.h['content-type'] === 'image/png');
+    r = await call('GET', '/api/notificaciones/logo?a=' + nt.logo); t('la app es una marca: su dibujo y su color', r.s === 200 && r.h['content-type'] === 'image/svg+xml' && /^#[0-9a-f]{6}$/.test(nt.color) && !nt.silueta);
+    async function llega(nid, app, aumid) { ponerMed({ notif: med().notif.concat([{ nid: nid, app: app, aumid: aumid, titulo: 'x', texto: '', t: Date.now() }]) }); await sleep(1100); var x = (await call('GET', '/api/notificaciones?desde=0')).j.items; return x[x.length - 1]; }
+    var a1, a2, t0 = Date.now();
+    a1 = await llega(8, 'Programa Raro', 'raro.exe'); t('separar el dibujo tarda: el aviso espera como mucho 1 s', a1.titulo === 'x' && Date.now() - t0 < 3500 && !a1.logo, JSON.stringify(a1));
+    if (process.platform === 'win32') { await sleep(6000); a2 = await llega(9, 'Programa Raro', 'raro.exe'); t('la próxima ya lo tiene: no se separa, va la inicial sobre el color de su ícono', a2.id === a1.id + 1 && !a2.logo && /^#[0-9a-f]{6}$/.test(a2.color), JSON.stringify(a2)); }
+    a1 = await llega(10, '', ''); t('sin nombre ni ícono: sale igual', a1.app === '' && a1.logo === '' && a1.color === '');
+    ponerMed({ notif: habia });
     r = await call('GET', '/api/notificaciones/logo?a=ffffffffffffffff'); t('ícono de una app desconocida → 404', r.s === 404);
     t('por WiFi: lo que suena siempre; las notificaciones, con permiso', !permisos.negar('GET', '/api/medios', {}) && !permisos.negar('POST', '/api/medios/accion', {}) && !!permisos.negar('GET', '/api/notificaciones/logo', {}) && !permisos.negar('GET', '/api/notificaciones/logo', { notificaciones: true }));
     ponerMed({ acceso: 'Denied' }); await sleep(1100);

@@ -1,6 +1,6 @@
 // Ventana del engranaje: lo que solo se puede hacer desde el dispositivo (pantalla de inicio de Android, vincular por
 // WiFi, recargar la interfaz, borrar lo guardado, suspenderlo) y la versión. Todo lo demás se configura en la app de la PC (/pc).
-// Apagar la PC está siempre: el widget se mantiene presionado, y con teclado o lector de pantalla no se puede.
+// Apagar la PC está solo si su widget no está en Inicio.
 (function () {
   'use strict';
   var SK = window.SK, V = null;   // V: { cuerpo, dlg } con la ventana abierta
@@ -18,7 +18,7 @@
     c.textContent = '';
     c.appendChild(acciones());
     c.appendChild(SK.grupo([
-      SK.fila({ titulo: SK.t('Suspender ahora'), valor: SK.t('Muestra la hora en grande. Se sale con un toque'), accion: function () { SK.suspender(); } })
+      SK.fila({ titulo: SK.t('Suspender Dockit'), valor: SK.t('Muestra la hora en grande. Se sale con un toque'), accion: function () { SK.suspender(); } })
     ].concat(android(), [
       SK.fila({ titulo: SK.t('Recargar interfaz'), valor: SK.t('Si algo se ve mal o dejó de responder'), accion: function () {
         SK.ventana.cerrar();
@@ -29,7 +29,6 @@
         SK.ventana.cerrar();
         SK.borrarGuardado(function (si) { SK.toast(si ? SK.t('Bajando todo de nuevo…') : SK.t('Sin conexión con la PC')); });
       } }),
-      SK.fila({ titulo: SK.t('Apagar la PC'), valor: SK.t('También se puede reiniciar'), flecha: true, accion: SK.pc.apagar }),
       version
     ])));
     c.appendChild(SK.texto('p', 'equipo-nota', SK.t('Las conexiones, los colores, los widgets y todo lo demás se configuran en Dockit, en la PC.')));
@@ -46,11 +45,16 @@
       }, function () {});
     });
   }
-  // El botón de arriba.
+  // Los botones de arriba.
   function acciones() {
-    var g = SK.el('div', 'equipo-acciones'), b = g.appendChild(SK.el('button', 'btn equipo-accion', SK.icono('mouse', 28)));
-    b.appendChild(SK.texto('span', '', SK.t('Control remoto')));
-    b.addEventListener('click', function () { SK.ir('control'); });
+    var g = SK.el('div', 'equipo-acciones');
+    function uno(clase, icono, texto, fn) {
+      var b = g.appendChild(SK.el('button', 'btn equipo-accion' + clase, SK.icono(icono, 28)));
+      b.appendChild(SK.texto('span', '', texto));
+      b.addEventListener('click', fn);
+    }
+    uno('', 'mouse', SK.t('Control remoto'), function () { SK.ir('control'); });
+    if (!SK.cuadricula.fijo('pc')) uno(' peligro', 'apagar', SK.t('Apagar la PC'), SK.pc.opciones);
     return g;
   }
   // Solo en la app: pantalla de inicio de Android y vincular por WiFi.

@@ -155,7 +155,7 @@
       }
     }
     cara.style.background = 'var(--' + (b._ok ? 'surface' : c) + ')'; cara.style.color = 'var(--on-' + c + ')';
-    texto(cara.firstChild, inicial(p.n));
+    texto(cara.firstChild, SK.inicial(p.n));
     texto(b.lastChild, p.n);
     cara.classList.toggle('habla', !!p.h && !ap);
     cara.classList.toggle('callada', ap);
@@ -164,7 +164,6 @@
     b.setAttribute('aria-pressed', D.sel === p.id ? 'true' : 'false');
     b.setAttribute('aria-label', ap ? SK.t('{0}, silenciado para vos', p.n) : SK.t('{0}, volumen {1} %', p.n, suyo(p).v));
   }
-  function inicial(n) { var m = /[\uD800-\uDBFF][\uDC00-\uDFFF]|\S/.exec(n); return m ? m[0].toUpperCase() : '?'; }
   function texto(n, t) { if (n.textContent !== t) n.textContent = t; }
   function suyo(p) { return D.mio[p.id] || p; }
   function pintarGente() {

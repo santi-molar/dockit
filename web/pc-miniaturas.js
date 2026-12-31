@@ -20,16 +20,22 @@
       return svg(258, 300, fondo('var(--clima-sol)') + t(20, 84, 72, 'var(--on-clima-sol)', '27°') + '<g color="var(--clima-sol-forma)" transform="translate(158 22)">' + SK.formaClima('sol', 80) + '</g>' +
         t(20, 136, 19, 'var(--on-clima-sol)', SK.t('Despejado')) + r(18, 180, 222, 100, 20, 'var(--clima-sol-barra)') + [26, 23, 21].map(function (g, n) { return t(56 + n * 74, 238, 20, 'var(--on-clima-sol)', g + '°', 'middle'); }).join(''));
     },
-    // De un casillero, como el mate.
     pc: function () {
-      return svg(143, 167, r(0, 0, 143, 167, 28, 'var(--surface)') + [['48°', 'CPU', 26], ['41°', 'GPU', 12]].map(function (x, n) {
-        var cx = 46 + n * 51, h = x[2] * .6;
-        return t(cx, 45, 22, TX, x[0], 'middle') + r(cx - 6, 58, 12, 54 - h, 6, 'var(--track)') + r(cx - 6, 118 - h, 12, h, 6, 'var(--primary)') + t(cx, 138, 13, T3, x[1], 'middle');
-      }).join(''));
+      return svg(258, 300, fondo('var(--surface)') + [['48°', 'CPU', 26], ['41°', 'GPU', 20], ['52%', 'RAM', 52]].map(function (x, n) {
+        var cx = 56 + n * 73, h = x[2] * 1.2;
+        return t(cx, 46, 28, TX, x[0], 'middle') + r(cx - 11, 62, 22, 113 - h, 11, 'var(--track)') + r(cx - 11, 182 - h, 22, h, 11, 'var(--primary)') + t(cx, 208, 16, T3, x[1], 'middle');
+      }).join('') + r(20, 228, 218, 52, 26, 'var(--danger-container)') + ico('apagar', 115, 240, 28, 'var(--danger)'));
     },
     spotify: function () {
       return svg(258, 300, fondo('var(--surface)') + t(20, 42, 18, TX, SK.t('A continuación')) + [['Mareas', 'azul'], ['Ruta 2', 'rosa'], [SK.t('Sin apuro'), 'amarillo'], ['Terraza', 'verde']].map(function (x, n) {
         return r(20, 66 + n * 56, 44, 44, 10, 'var(--' + x[1] + ')') + t(76, 94 + n * 56, 17, TX, x[0]);
+      }).join(''));
+    },
+    bateria: function () {
+      return svg(258, 300, fondo('var(--surface)') + [[50, 'buds'], [62, 'mouse'], [73, 'teclado']].map(function (x, n) {
+        var y = 20 + n * 90;
+        return '<clipPath id="bt-mini' + n + '"><rect x="20" y="' + y + '" width="218" height="80" rx="24"/></clipPath><g clip-path="url(#bt-mini' + n + ')">' + r(20, y, 218, 80, 0, 'var(--surface-3)') + r(20, y, 2.18 * x[0], 80, 0, 'var(--primary-container)') + '</g>' +
+          ico(x[1], 40, y + 21, 38, 'var(--on-primary-container)') + t(218, y + 50, 28, 'var(--on-primary-container)', x[0] + '%', 'end');
       }).join(''));
     },
     // Los de Claude, con los colores de su terminal (styles/claude.css), que no siguen el tema.
@@ -40,6 +46,10 @@
     uso: function () {
       return svg(258, 300, fondo('#1a1816') + t(22, 42, 18, '#a39b90', SK.t('tokens hoy')) + '<path fill="#d97757" d="M22 60h30v8H22zM22 92h30v8H22zM22 60h8v40h-8zM60 60h8v40h-8zM60 60h30v8H60zM82 60h8v40h-8zM60 92h30v8H60zM98 60h8v40h-8zM106 76h8v8h-8zM114 60h8v16h-8zM114 84h8v16h-8z"/>' +
         [4, 6, 2, 0, 5, 1, 8].map(function (n, i) { var o = '', k; for (k = 0; k < 8; k++) o += r(22 + i * 31, 262 - k * 17, 26, 13, 0, k < n ? (i === 6 ? '#d97757' : '#8a4a35') : '#24201d'); return o; }).join(''));
+    },
+    fotos: function () {
+      return '<svg viewBox="0 0 258 300" aria-hidden="true"><clipPath id="ft-mini"><rect width="258" height="300" rx="32"/></clipPath><g clip-path="url(#ft-mini)">' + r(0, 0, 258, 300, 0, 'var(--azul)') + c(188, 78, 26, '#fff0c9') +
+        '<path fill="var(--primary)" d="M0 214 82 112l58 72 44-46 74 82v80H0z"/><path fill="var(--primary-container)" d="M0 252q70-46 140-16t118-10v74H0z"/></g></svg>';
     },
     notas: function () {
       var k = SK.notas.COLORES.amarillo;

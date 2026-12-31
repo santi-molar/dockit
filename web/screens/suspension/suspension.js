@@ -79,10 +79,12 @@
     S.t = setTimeout(function () {
       if (E.suspendido) return;
       if (document.hidden) return reiniciar(60000);
+      if (SK.avisosQuietos()) return;   // el pomodoro, en pantalla completa: se vuelve a contar al pausarlo o al salir
       SK.suspender();
     }, typeof espera === 'number' ? espera : SK.pref.suspension() * 60000);
   }
   ['touchstart', 'mousedown', 'keydown'].forEach(function (n) { document.addEventListener(n, function () { reiniciar(); }, { passive: true }); });
   SK.on('preferencias', function (k) { if (k === 'suspension') reiniciar(); });
+  SK.on('pleno', function () { reiniciar(); });
   reiniciar();
 })();

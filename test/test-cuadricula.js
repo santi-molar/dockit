@@ -139,12 +139,13 @@ t('y la otra página queda como está', vc.notas.z === 'g' && vc.notas.p === 1);
 })();
 
 console.log('El panel de la PC');
-function pdp(l, ac, q) { var p = Q.panelPc(l, ac || [], q); return [p.f, p.c, p.t]; }
+function pdp(l, ac, q) { var p = Q.panelDe('pc', l, ac || [], q); return [p.f, p.c, p.t]; }
 es('en lugares libres, al lado', pdp([{ id: 'clima', f: 0, c: 0, z: 'a' }, { id: 'pc', f: 2, c: 0, z: 'u' }]), [2, 1, [2, 2]]);
 es('sin lugares libres, tapa un widget entero y no accesos', pdp([{ id: 'pc', f: 0, c: 0, z: 'u' }, { id: 'notas', f: 2, c: 6, z: 'm' }].concat(A.slice(0, 20).map(function (a, i) { return { id: 'a:' + a.id, f: Math.floor((i + 1) / 8), c: (i + 1) % 8, z: 'u' }; }).filter(function (x) { return !(x.f > 1 && x.c > 5); }), [{ id: 'spotify', f: 2, c: 4, z: 'm' }].slice(1)), A), [2, 4, [2, 2]]);
 es('en el celular, 3 × 3', pdp([{ id: 'pc', f: 0, c: 0, z: 'u' }], [], Q.CEL), [0, 1, [3, 3]]);
-t('nunca tapa su casillero', [0, 1, 2, 3].every(function (f) { return [0, 1, 2, 3, 4, 5, 6, 7].every(function (c) { var y = { id: 'pc', f: f, c: c, z: 'u' }; return !Q.toca(y, Q.panelPc([y], []), Q.TABLET) && (f > 2 || !Q.toca(y, Q.panelPc([y], [], Q.CEL), Q.CEL)); }); }));
+t('nunca tapa su casillero', [0, 1, 2, 3].every(function (f) { return [0, 1, 2, 3, 4, 5, 6, 7].every(function (c) { var y = { id: 'pc', f: f, c: c, z: 'u' }; return !Q.toca(y, Q.panelDe('pc', [y], []), Q.TABLET) && (f > 2 || !Q.toca(y, Q.panelDe('pc', [y], [], Q.CEL), Q.CEL)); }); }));
 es('uno guardado con los tamaños de antes queda en su primer casillero', Q.alDia([{ id: 'pc', f: 2, c: 4, z: 'a' }, { id: 'mate', f: 0, c: 0, z: 'u' }]), [{ id: 'pc', f: 2, c: 4, z: 'u' }, { id: 'mate', f: 0, c: 0, z: 'u' }]);
+es('el 2 × 2 nuevo queda como está, en los dos', [Q.alDia([{ id: 'pc', f: 2, c: 4, z: 'd' }])[0].z, Q.valida([{ id: 'pc', f: 2, c: 4, z: 'd' }]), Q.valida([{ id: 'pc', f: 1, c: 6, z: 'd' }], Q.CEL)], ['d', true, true]);
 t('y lo mismo con la copia que guarda el dispositivo', Q.de({ inicio: { tablet: [{ id: 'pc', f: 2, c: 4, z: 'a' }] } }, A)[0].z === 'u' && Q.deCelular({ inicio: { celular: { grande: false, normal: [[{ id: 'pc', f: 0, c: 4, z: 'm' }], []], grandes: null } } }, A).p[0][0].z === 'u');
 
 console.log('En el celular');
@@ -197,7 +198,7 @@ function sola(d) { return d && dibujo(d.p[0]); }
 r = G.quitar(T, 'clima');
 es('quitar deja el lugar libre y no toca la anterior', [sola(r), sola(T)], ['1234.... 5678.... 9abcSSSS RRRRSSSS', '1234CCCC 5678CCCC 9abcSSSS RRRRSSSS']);
 es('tamaños de más grande a más chico', [G.tamanos(T, 'clima'), G.tamanos(M, 'clima'), G.tamanos(T, 'a:p1')], [['a', 'm', 'f'], ['g', 'm', 'f'], ['u']]);
-es('al agregar: 2 × 2, el reloj 1 × 4 y la PC uno', ['notas', 'reloj', 'pc', 'mate', 'a:p1'].map(function (id) { return G.preferidos(T, id)[0]; }), ['m', 'a', 'u', 'm', 'u']);
+es('al agregar: 2 × 2, y el reloj 1 × 4', ['notas', 'reloj', 'pc', 'mate', 'a:p1'].map(function (id) { return G.preferidos(T, id)[0]; }), ['m', 'a', 'd', 'm', 'u']);
 es('uno nuevo va al primer lugar libre', sola(G.mejor(r, 'notas', 'm')), '1234NN.. 5678NN.. 9abcSSSS RRRRSSSS');
 es('o donde se eligió', sola(G.mejor(r, 'notas', 'm', { p: 0, f: 1, c: 7 })), '1234..NN 5678..NN 9abcSSSS RRRRSSSS');
 es('sin casilleros que alcancen, nada', G.mejor(T, 'notas', 'm'), null);
@@ -224,7 +225,7 @@ function tam(d, menos) { return JSON.stringify(todos(d).filter(function (x) { re
   d = inicio;
   for (k = 0; k < 1500; k++) {
     l = todos(d); y = l.length && l[al(l.length)]; r = null;
-    var pag = al(d.p.length), nuevo = ['reloj', 'clima', 'pc', 'spotify', 'claude', 'uso', 'notas', 'pomodoro', 'mate', 'a:p' + (1 + al(20))][al(10)], z = G.tamanos(d, nuevo), n = l.length, fuera = [], t0 = process.hrtime();
+    var pag = al(d.p.length), nuevo = ['reloj', 'clima', 'pc', 'spotify', 'claude', 'uso', 'notas', 'pomodoro', 'mate', 'fotos', 'a:p' + (1 + al(20))][al(11)], z = G.tamanos(d, nuevo), n = l.length, fuera = [], t0 = process.hrtime();
     z = z[al(z.length)];
     switch (al(5)) {
       case 0: if (y) { r = G.acomodar(d, y.id, pag, al(4), al(8), y.z); nuevo = y.id; } break;

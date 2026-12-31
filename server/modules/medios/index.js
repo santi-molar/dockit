@@ -5,7 +5,8 @@
 //   POST /api/medios/accion          { a: toggle|play|pause|next|prev|seek, pos }.
 //   GET  /api/notificaciones?desde=n las notificaciones nuevas desde que arrancó el servidor (n: la última vista). Con &espera=1
 //                                    contesta cuando llega una, o a los 12 s: el dispositivo no pregunta a cada rato.
-//   GET  /api/notificaciones/logo?a= el ícono de la app de una notificación.
+//   GET  /api/notificaciones/logo?a= el dibujo de la app de una notificación, en blanco (nunca la imagen de Windows). Su color va con la
+//                                    notificación; sin dibujo, el dispositivo pone la inicial.
 // Las notificaciones se apagan desde la página de la PC (config.notificaciones); por WiFi piden permiso aparte.
 var TX = require('../../idioma');
 var crypto = require('crypto'), H = require('../../http'), mixer = require('../audio/mixer'), procesoLib = require('./proceso');
@@ -90,18 +91,24 @@ function crear(ctx) {
     if (N.vuelo) return N.vuelo;
     if (Date.now() - N.t < 1000) return Promise.resolve();
     var yo = N;   // si se apagan mientras tanto, N es otro y esta lectura ya no cuenta
-    N.vuelo = ayudante.pedir('notif').then(function (r) {
-      var vivas = {};
+    N.vuelo = ayudante.pedir('notif').then(async function (r) {
+      var vivas = {}, nuevas = [], figuras;
       if (N !== yo) return;
-      N.vuelo = null; N.t = Date.now();
-      if (!r.ok) { N.error = r.error || 'error del ayudante'; return; }
+      if (!r.ok) { N.vuelo = null; N.t = Date.now(); N.error = r.error || 'error del ayudante'; return; }
       N.acceso = r.acceso; N.error = '';
       (r.lista || []).forEach(function (n) {
         vivas[n.nid] = 1;
         if (N.vistas[n.nid] || !N.base) { N.vistas[n.nid] = 1; return; }
         N.vistas[n.nid] = 1;
-        N.items.push({ id: ++N.seq, app: n.app || nombreApp(n.aumid), titulo: n.titulo || '', texto: n.texto || '', t: n.t || Date.now(), logo: n.aumid ? sha(n.aumid) : '' });
-        if (n.aumid) LOGOS[sha(n.aumid)] = LOGOS[sha(n.aumid)] || { aumid: n.aumid, b: null };
+        nuevas.push({ app: n.app || nombreApp(n.aumid), aumid: n.aumid || '', titulo: n.titulo || '', texto: n.texto || '', t: n.t || Date.now() });
+      });
+      figuras = await Promise.all(nuevas.map(figuraDe));
+      if (N !== yo) return;
+      N.vuelo = null; N.t = Date.now();
+      nuevas.forEach(function (n, i) {
+        var f = figuras[i], k = f && f.b ? sha(n.app + '\u0000' + n.aumid) : '';
+        if (k) LOGOS[k] = f;
+        N.items.push({ id: ++N.seq, app: n.app, titulo: n.titulo, texto: n.texto, t: n.t, logo: k, silueta: !!(k && f.silueta), color: f ? f.color : '' });
       });
       for (var k in N.vistas) if (!vivas[k]) delete N.vistas[k];   // la descartaron en Windows
       if (N.items.length > 20) N.items = N.items.slice(-20);
@@ -109,13 +116,15 @@ function crear(ctx) {
     }).catch(function (e) { yo.vuelo = null; yo.t = Date.now(); yo.error = e.message; });
     return N.vuelo;
   }
-  // true si quedó leído; false si la app no tiene ícono o si la notificación ya no está en Windows (con la próxima se vuelve a pedir).
-  function leerLogo(l) {
-    return ayudante.pedir('logo', { app: aumidPlano(l.aumid) }).then(function (r) {
-      if (!r.ok) return false;
-      l.b = Buffer.from(r.b64, 'base64'); l.tipo = /^image\/[a-z+.-]+$/.test(r.tipo || '') ? r.tipo : 'image/png';
-      return true;
-    });
+  // El dibujo y el color de su app (sistema/apps.js), o null. Separar un dibujo tarda: el aviso espera como mucho 1 s; la próxima ya está hecho.
+  function figuraDe(n) {
+    var t;
+    return Promise.race([
+      ctx.figura(n.app, n.aumid, function () {
+        return ayudante.pedir('logo', { app: aumidPlano(n.aumid) }).then(function (r) { return r.ok ? Buffer.from(r.b64, 'base64') : null; });
+      }).catch(function () { return null; }),
+      new Promise(function (ok) { t = setTimeout(ok, 1000, null); })
+    ]).then(function (f) { clearTimeout(t); return f; });
   }
   async function notificaciones(req, res, u) {
     var desde = parseInt(u.searchParams.get('desde'), 10) || 0;
@@ -131,12 +140,9 @@ function crear(ctx) {
   }
   // El AUMID viaja sin comillas y con / en lugar de \ (los de programas comunes son rutas); el ayudante compara igual.
   function aumidPlano(a) { return String(a).replace(/\\/g, '/').replace(/"/g, ''); }
-  async function logo(req, res, u) {
-    var k = String(u.searchParams.get('a') || ''), l = LOGOS[k];
+  function logo(req, res, u) {
+    var l = LOGOS[String(u.searchParams.get('a') || '')];
     if (!l || !config.get().notificaciones) return json(res, 404, { error: 'not_found' });
-    if (!l.b) {
-      try { if (!await leerLogo(l)) return json(res, 404, { error: 'not_found' }); } catch (e) { return error(res, e); }
-    }
     res.writeHead(200, { 'Content-Type': l.tipo, 'Content-Length': l.b.length, 'Cache-Control': 'private, max-age=86400' });
     res.end(l.b);
   }

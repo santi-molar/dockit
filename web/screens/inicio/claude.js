@@ -223,12 +223,12 @@
   };
   function cual(d) { return d.v.slice(0, 6) + d.aviso.n; }   // con la marca de este arranque de la PC: al reiniciarla, la cuenta vuelve a empezar
   function avisar() {
-    var d = N.d, p = d && !activo() && !SK.estado.suspendido && d.pedidos.filter(function (x) { return !N.no[x.id]; })[0], a = d && d.aviso;
+    var quieto = SK.estado.suspendido || SK.avisosQuietos(), d = N.d, p = d && !activo() && !quieto && d.pedidos.filter(function (x) { return !N.no[x.id]; })[0], a = d && d.aviso;
     if (N.av && N.id && (!p || p.id !== N.id)) { N.id = ''; N.av.cerrar(); }
     if (p) { if (N.id !== p.id && !SK.aviso.abierto()) mostrarPedido(p); return; }
     if (!a || cual(d) === N.visto) return;
     N.visto = cual(d);
-    if (activo() || SK.estado.suspendido) return;
+    if (activo() || quieto) return;
     SK.aviso({ app: 'Claude', nodo: h('ter t-av', [SK.el('span', 't-fig', mascota(a.tipo === 'fallo' ? 'reposo' : a.tipo, 60)), h('t-cu', [h('t-n t-e', a.nombre),
       h('t-e ' + (a.tipo === 'listo' ? 't-ve' : 't-am'), a.tipo === 'listo' ? '✓ ' + (a.tardo ? SK.t('Terminó en {0}', tiempo(Math.round(a.tardo / 60000))) : SK.t('Terminó')) : a.tipo === 'fallo' ? SK.t('Se cortó por un error') : SK.t('Respondé en la PC'))])]) });
   }
@@ -242,6 +242,7 @@
     })]), alCerrar: function (gesto) { if (N.id === p.id) N.id = ''; N.av = null; if (gesto) N.no[p.id] = 1; } });
   }
   SK.on('aviso-fin', function () { SK.despues(avisar); });   // si lo tapó otro aviso, vuelve cuando ese se va
+  SK.on('pleno', function () { if (el.raiz) avisar(); });   // el pomodoro en pantalla completa lo retuvo
 
   SK.wgClaude = { latir: latir, poner: function (c) { el.z = c.z; if (D) pintar(); }, crear: function (raiz) {
     el.raiz = raiz; el.z = 'a';

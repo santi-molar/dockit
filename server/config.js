@@ -5,7 +5,7 @@
 // no estuviera, e inválida se avisa en el log y se ignora.
 // Se relee del disco si cambió (por si se editó a mano), mirándolo como mucho una vez por segundo. Esquema fijo y
 // validado: los campos que no cumplen se descartan y se avisa. Un archivo roto se guarda aparte antes de pisarlo.
-var fs = require('fs'), path = require('path'), crypto = require('crypto'), lugares = require('../web/nucleo/lugares'), cuadricula = require('../web/nucleo/cuadricula'), mate = require('../web/nucleo/mate'), teclas = require('./teclas');
+var fs = require('fs'), path = require('path'), crypto = require('crypto'), lugares = require('../web/nucleo/lugares'), cuadricula = require('../web/nucleo/cuadricula'), mate = require('../web/nucleo/mate'), teclas = require('./teclas'), imagenes = require('./imagenes');
 var file = null, firma = '', mirado = 0, guardado = vacio(), oyentes = [], version = 1, roto = false, avisados = {};
 var NUM = /^-?\d{1,3}(\.\d+)?$/, ID = /^[0-9a-f]{32}$/i, ID_DISCORD = /^\d{17,20}$/, CLAVE_DISCORD = /^[\w-]{16,128}$/, PAIS = /^[A-Z]{2}$/;
 
@@ -33,9 +33,12 @@ var SUSPENSION = [0, 5, 10, 15, 30, 60];   // minutos sin tocar el dispositivo h
 var ID_PLAYLIST = /^[A-Za-z0-9]{16,40}$/, MAX_PLAYLISTS = 4;
 // directos: los accesos (ids) de los dos widgets de accesos directos, hasta 6 en cada uno; vacía, los primeros de la lista.
 var ID_ACCESO = /^[a-z0-9-]{1,32}$/, MAX_DIRECTOS = 6, MAX_CELULAR = 15;
-var POMODORO = { foco: [5, 90], corto: [1, 30], rondas: [1, 8] };
+var POMODORO = { foco: [5, 90], corto: [1, 30], rondas: [1, 8] };   // en minutos; además, pleno: si el enfoque va en pantalla completa
 // mate: el patio, el cuero, el cumpleaños ([mes, día] o null), si se viste en las otras fechas y si mira los avisos (web/nucleo/mate.js).
-function fabrica() { return { tema: 'dockit', reloj: 'clasico', relojClima: true, discordAbre: { tablet: true, celular: true }, discord: { tablet: { t: 2, l: null, pe: true, so: true }, celular: { t: 2, l: null } }, letra: 'normal', avisos: 'txt', suspension: 30, inicio: { tablet: null, celular: null }, lugares: null, directos: { dir1: [], dir2: [] }, celular: lugares.celularOriginal(), ocultar: { tablet: { lateral: false, musica: false }, celular: { lateral: false, musica: false } }, disenos: { tablet: { a: 0, l: [] }, celular: { a: 0, l: [] } }, pomodoro: { foco: 25, corto: 5, rondas: 4 }, mate: Object.assign({}, mate.FABRICA), playlists: [] }; }
+// fotos: las del widget (modules/fotos), hasta 20: l: [{ i: imagen, x, y: el punto que se ve, en % }]; forma, solo en 2 × 2; cada: cada cuánto
+// cambia, en segundos (un día: a la medianoche).
+var FORMAS = ['cuadro', 'galleta'], CADA = [30, 300, 3600, 86400], MAX_FOTOS = 20;
+function fabrica() { return { tema: 'dockit', reloj: 'clasico', relojClima: true, discordAbre: { tablet: true, celular: true }, discord: { tablet: { t: 2, l: null, pe: true, so: true }, celular: { t: 2, l: null } }, letra: 'normal', avisos: 'txt', suspension: 30, inicio: { tablet: null, celular: null }, lugares: null, directos: { dir1: [], dir2: [] }, celular: lugares.celularOriginal(), ocultar: { tablet: { lateral: false, musica: false }, celular: { lateral: false, musica: false } }, disenos: { tablet: { a: 0, l: [] }, celular: { a: 0, l: [] } }, pomodoro: { foco: 25, corto: 5, rondas: 4, pleno: false }, fotos: { l: [], forma: 'cuadro', cada: 300 }, mate: Object.assign({}, mate.FABRICA), playlists: [] }; }
 function vacio() { return { idioma: 'auto', interfaz: fabrica(), clima: null, spotify: { clientId: '', mercado: '' }, discord: null, mezclador: true, temperaturas: true, medios: true, notificaciones: true, actualizaciones: true, pantallas: true, atajoNota: ['alt', 'shift', 'n'], claude: { detalle: false, plan: false, permisos: false, avisos: false, seguir: false, espera: 30 } }; }
 // claude: lo que se prende en Conexiones (modules/claude). Suma a v lo que venga; false si algo no vale.
 function ponerClaude(v, p) {
@@ -135,7 +138,16 @@ function directosValidos(p, max) {
 function pomodoroValido(p) {
   var v = {};
   if (!p || typeof p !== 'object') return null;
-  return Object.keys(POMODORO).every(function (k) { v[k] = p[k]; return Number.isInteger(p[k]) && p[k] >= POMODORO[k][0] && p[k] <= POMODORO[k][1]; }) ? v : null;
+  if (!Object.keys(POMODORO).every(function (k) { v[k] = p[k]; return Number.isInteger(p[k]) && p[k] >= POMODORO[k][0] && p[k] <= POMODORO[k][1]; })) return null;
+  if ('pleno' in p) { if (typeof p.pleno !== 'boolean') return null; v.pleno = p.pleno; }   // lo de antes de la 0.8.0 no la trae
+  return v;
+}
+function fotosValidas(p) {
+  var vistas = {};
+  function punto(n) { return Number.isInteger(n) && n >= 0 && n <= 100; }
+  if (!p || !Array.isArray(p.l) || p.l.length > MAX_FOTOS || FORMAS.indexOf(p.forma) < 0 || CADA.indexOf(p.cada) < 0) return null;
+  if (!p.l.every(function (f) { var bien = !!f && typeof f.i === 'string' && imagenes.NOMBRE.test(f.i) && !vistas[f.i] && punto(f.x) && punto(f.y); if (bien) vistas[f.i] = 1; return bien; })) return null;
+  return { l: p.l.map(function (f) { return { i: f.i, x: f.x, y: f.y }; }), forma: p.forma, cada: p.cada };
 }
 function playlistsValidas(l) {
   return Array.isArray(l) && l.length <= MAX_PLAYLISTS && l.every(function (x, i) { return typeof x === 'string' && ID_PLAYLIST.test(x) && l.indexOf(x) === i; }) ? l.slice() : null;
@@ -177,6 +189,7 @@ function ponerInterfaz(v, p, leer) {
   if ('ocultar' in p && !porDispositivo(v.ocultar, p.ocultar, barras)) malos.push('interfaz.ocultar');
   if ('pomodoro' in p) { l = pomodoroValido(p.pomodoro); if (l) v.pomodoro = l; else malos.push('interfaz.pomodoro'); }
   if ('mate' in p) { l = p.mate; if (mate.valido(l)) v.mate = { patio: l.patio, cuero: l.cuero, cumple: l.cumple && l.cumple.slice(), fechas: l.fechas, avisos: l.avisos }; else malos.push('interfaz.mate'); }
+  if ('fotos' in p) { l = fotosValidas(p.fotos); if (l) v.fotos = l; else malos.push('interfaz.fotos'); }
   if ('playlists' in p) { l = playlistsValidas(p.playlists); if (l) v.playlists = l; else malos.push('interfaz.playlists'); }
   return malos;
 }
@@ -291,7 +304,7 @@ function marcaInterfaz() {
   if (IU.de !== i) IU = { de: i, v: crypto.createHash('sha1').update(JSON.stringify(i, sinDisenos)).digest('hex').slice(0, 10) };
   return IU.v;
 }
-// Parche parcial: { idioma, interfaz: { tema, reloj, relojClima, discordAbre, discord, disenos, letra, avisos, suspension, inicio, lugares, directos, celular, ocultar, pomodoro, playlists }, clima: {lat, lon, ciudad} | null, spotify: { clientId, mercado }, discord: { clientId, clientSecret } | null, mezclador, temperaturas, medios, notificaciones, actualizaciones, pantallas, atajoNota, claude }.
+// Parche parcial: { idioma, interfaz: { tema, reloj, relojClima, discordAbre, discord, disenos, letra, avisos, suspension, inicio, lugares, directos, celular, ocultar, pomodoro, fotos, playlists }, clima: {lat, lon, ciudad} | null, spotify: { clientId, mercado }, discord: { clientId, clientSecret } | null, mezclador, temperaturas, medios, notificaciones, actualizaciones, pantallas, atajoNota, claude }.
 // Devuelve { error } si algo no es válido (no se guarda nada), o la configuración nueva.
 function set(p) {
   var n, s, antes;
@@ -303,6 +316,8 @@ function set(p) {
     n.idioma = p.idioma;
   }
   if ('interfaz' in p && ponerInterfaz(n.interfaz, p.interfaz).length) return { error: 'bad_interface' };
+  // «Deshacer» puede traer una foto cuya imagen ya se borró del disco: esa no vuelve.
+  if (p.interfaz && 'fotos' in p.interfaz) n.interfaz.fotos.l = n.interfaz.fotos.l.filter(function (f) { return fs.existsSync(path.join(path.dirname(file), 'fotos', f.i + '.jpg')); });
   if ('claude' in p && !ponerClaude(n.claude, p.claude)) return { error: 'bad_value' };
   if ('atajoNota' in p) {
     n.atajoNota = p.atajoNota && teclas.global(p.atajoNota);

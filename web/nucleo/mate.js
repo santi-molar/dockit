@@ -1,16 +1,18 @@
 // El mate: qué hace y cómo se dibuja. Lo usan el widget de Inicio (screens/inicio/mate.js) y la página de la PC.
 // Arriba, funciones puras, sin DOM, que prueba test/test-mate.js. Un guion es una lista de pasos [pose, tiempo, extra]: el tiempo, en
 // pulsos de 80 ms; extra, 'gracias' (el globito), 'p1' o 'p2' (papelitos).
-//   e: { modo: 'vida' | 'musica' | 'noche', nec: 'bien' | 'sed' | 'lav', ult: cuándo tomó el último, tot: cuántos con esta yerba, sat: cuántos
-//        seguidos, tibio y ojo: hasta cuándo (ms), que: lo que no se interrumpe ('atiende' o 'mira'), entra: recién cambió de modo }
+//   e: { modo: 'vida' | 'musica' | 'noche' | con el pomodoro, 'lee' (enfoque), 'pausa' (del enfoque) o 'descanso', nec: 'bien' | 'sed' | 'lav', ult: cuándo tomó el último, tot: cuántos con esta yerba, sat: cuántos
+//        seguidos, tibio y ojo: hasta cuándo (ms), que: lo que no se interrumpe ('atiende' o 'mira'), entra: recién cambió de modo,
+//        lado: para dónde está el último aviso, 'izq', 'cen' o 'der'; las poses que miran lo llevan al final }
 (function () {
   'use strict';
   var PULSO = 80, SED = 3600000, LLENO = 600000, OJO = 6000, TIBIO = 17600, POR_YERBA = 6, SEGUIDOS = 3;
   var PATIOS = ['galeria', 'aljibe', 'fogon'], CUEROS = ['bordo', 'suela', 'negro', 'verde'], FABRICA = { patio: 'galeria', cuero: 'bordo', cumple: null, fechas: true, avisos: true };
   var DORMIDO = ['acostado', 'cabeza', 'globo'], BAILES = [['cabecea', [4, 4, 4, 4]], ['bombilla', [4, 3, 4, 3]]];
   var CHUSMA = [[['per1', 5], ['per2', 16], ['per1', 4], ['chu5', 14]], [['chu1', 10], ['chu5', 7], ['dis1', 4], ['dis2', 8], ['dis1', 4], ['dis2', 8]]];
+  var DESCANSO = [['calma', 14], ['biz1', 12], ['biz2', 7], ['biz3', 12], ['humo1', 7], ['humo2', 7], ['humo1', 7], ['humo2', 7], ['calma', 20], ['parpa', 2]];
   // Cuánto baja el gorro en cada pose, en cuadraditos. Las que no están van sin gorro.
-  var GORRO = { calma: 0, parpa: 0, izq: 0, der: 0, sed1: 0, sed2: 0, lav1: 0, lav2: 0, cosq1: 0, cosq2: 1, bosteza: 0, biz1: 0, biz2: 0, biz3: 0, humo1: 0, humo2: 0, rico: 0, cabecea1: 0, cabecea2: 1, cabecea3: 0, cabecea4: 1, bombilla1: 0, bombilla2: 0, bombilla3: 0, bombilla4: 0, chu1: 0, chu2: -1, chu3: -1, chu4: 0, chu5: 0, per1: 1, per2: 1, dis1: 0, dis2: 0, mch1: 0, mch2: 1, sopla1: 0, sopla2: 0 };
+  var GORRO = { calma: 0, parpa: 0, izq: 0, der: 0, sed1: 0, sed2: 0, lav1: 0, lav2: 0, cosq1: 0, cosq2: 1, bosteza: 0, biz1: 0, biz2: 0, biz3: 0, humo1: 0, humo2: 0, rico: 0, cabecea1: 0, cabecea2: 1, cabecea3: 0, cabecea4: 1, bombilla1: 0, bombilla2: 0, bombilla3: 0, bombilla4: 0, leeI: 0, leeD: 0, pag: 0, cierra: 0, mira: 0, mirap: 0, av: 0, chu1: 0, chu2: -1, chu3: -1, chu4: 0, chu5: 0, per1: 1, per2: 1, dis1: 0, dis2: 0, mch1: 0, mch2: 1, sopla1: 0, sopla2: 0 };
   // Desde y hasta, en mes × 100 + día. Año Nuevo da la vuelta.
   var FECHAS = [['mayo', 525], ['bandera', 620], ['julio', 709], ['amigo', 720], ['primavera', 921], ['tradicion', 1110], ['mate', 1130], ['navidad', 1208, 1226], ['anio', 1231], ['anio', 101], ['reyes', 105, 106]];
 
@@ -19,10 +21,13 @@
   // ---------- Qué hace ----------
   function nuevo(g) {
     g = g || {};
-    return { modo: 'vida', nec: ['sed', 'lav'].indexOf(g.nec) >= 0 ? g.nec : 'bien', ult: g.ult || 0, tot: g.tot || 0, sat: 0, tibio: 0, ojo: 0, que: '', entra: false, vueltas: 0, baile: 0, mira: 0, pose: 0 };
+    return { modo: 'vida', nec: ['sed', 'lav'].indexOf(g.nec) >= 0 ? g.nec : 'bien', ult: g.ult || 0, tot: g.tot || 0, sat: 0, tibio: 0, ojo: 0, que: '', entra: false, vueltas: 0, baile: 0, mira: 0, pose: 0, lado: 'der' };
   }
-  // De noche duerme, salvo que suene música.
-  function modoDe(hora, suena) { return suena ? 'musica' : hora >= 22 || hora < 7 ? 'noche' : 'vida'; }
+  // De noche duerme, salvo que suene música o ande el pomodoro. pom: 'foco', 'pausa' (del enfoque), 'corto' o '' (screens/inicio/pomodoro.js).
+  function modoDe(hora, suena, pom) {
+    var noche = !suena && (hora >= 22 || hora < 7);
+    return pom === 'foco' ? 'lee' : pom === 'pausa' && !noche ? 'pausa' : suena ? 'musica' : pom === 'corto' ? 'descanso' : noche ? 'noche' : 'vida';
+  }
   function cambiar(e, modo) { if (e.modo === modo) return false; e.modo = modo; e.que = ''; e.entra = true; return true; }
   // Lo que sigue, cuando terminó lo anterior. azar: de 0 a 1. quieto: sin movimiento (preferencia del dispositivo).
   function sigue(e, ahora, azar, quieto) {
@@ -30,7 +35,7 @@
     e.que = '';
     if (e.modo === 'noche') {
       p = DORMIDO[e.pose % 3];
-      if (e.ojo > ahora) { e.que = 'mira'; return [[p + 'O', Math.min(32, Math.ceil((e.ojo - ahora) / PULSO))]].concat(quieto ? [] : [[p + '1', 2]]); }
+      if (e.ojo > ahora) { e.que = 'mira'; return [[p + 'O' + e.lado, Math.min(32, Math.ceil((e.ojo - ahora) / PULSO))]].concat(quieto ? [] : [[p + '1', 2]]); }
       r = e.entra ? [['bosteza', 9], ['parpa', 6]] : [];
       e.entra = false;
       if (quieto) return r.concat([[p + '1', 600]]);
@@ -43,9 +48,13 @@
       if (quieto) return [[b[0] + '1', 600]];
       return repetir(4, b[1].map(function (t, i) { return [b[0] + (i + 1), t]; })).concat([[b[0] + '1', 100]]);   // descansa 8 s
     }
+    // Leyendo se mueve poco: un cambio cada 4 s y la hoja, una vez por minuto. No pide nada: lo guarda para el descanso.
+    if (e.modo === 'lee') return quieto ? [['leeI', 600]] : repetir(7, [['leeI', 50], ['leeD', 50]]).concat([['pag', 5]]);
+    if (e.modo === 'pausa') return quieto ? [['mira', 600]] : [['mira', 45], ['mirap', 2]];
     if (e.nec === 'bien' && ahora - e.ult > SED) e.nec = 'sed';
     if (e.nec !== 'bien') return [[e.nec + '1', 50]].concat(quieto ? [] : [[e.nec + '2', e.nec === 'sed' ? 6 : 10]]);
     if (quieto) return [['calma', 600]];
+    if (e.modo === 'descanso') return DESCANSO.slice();
     r = e.tibio > ahora ? repetir(3, [['humo1', 7], ['humo2', 7]]) : [['calma', 40 + Math.floor(azar * 35)]];
     e.vueltas++;
     if (e.vueltas % 9 === 0) return r.concat(repetir(3, [['pio1', 9], ['pio2', 5]]), [['pio1', 6]]);
@@ -67,13 +76,26 @@
     e.nec = e.tot >= POR_YERBA ? 'lav' : 'bien';
     return r;
   }
-  // Llegó un aviso: se da vuelta a mirar, o abre un ojo. null: sigue con lo que estaba. Si llegan varios juntos, mira una vez.
-  function avisar(e, ahora, quieto) {
+  // Terminó una fase del pomodoro, 'foco' o 'corto'; ultima: eran todas las rondas. Lo que hace antes de seguir.
+  function fase(e, que, ultima, quieto) {
+    if (quieto || e.que === 'atiende') return null;
+    e.que = 'mira';
+    return que === 'foco' ? [['cierra', 6]].concat(repetir(3, [['cosq1', 5], ['cosq2', 5]]), [['bosteza', 9]]) :
+      ultima ? repetir(2, [['cosq1', 5], ['cosq2', 5]]) : [['parpa', 6], ['calma', 6], ['mira', 8], ['cierra', 3]];
+  }
+  // Para dónde queda el medio de la pantalla (medio), donde salen los avisos, desde el del mate (x). A menos de tres cuartos de casillero,
+  // derecho para abajo.
+  function lado(x, medio, casillero) { return Math.abs(medio - x) < casillero * .75 ? 'cen' : medio > x ? 'der' : 'izq'; }
+  // Llegó un aviso: se da vuelta a mirar, o abre un ojo; con el libro, levanta la vista. null: sigue con lo que estaba. Si llegan varios
+  // juntos, mira una vez. l: de lado().
+  function avisar(e, ahora, quieto, l) {
+    e.lado = l || 'der';
     if (e.modo === 'noche') e.ojo = ahora + OJO;
     if (e.que) return null;
     if (e.modo === 'noche') return sigue(e, ahora, 0, quieto);
+    if (e.modo === 'lee' || e.modo === 'pausa') { if (quieto) return null; e.que = 'mira'; return [['av' + e.lado, 22], ['cierra', 2]]; }
     e.que = 'mira';
-    return quieto ? [['chu1', 24]] : CHUSMA[e.mira++ % 2].slice();
+    return (quieto ? [['chu1', 24]] : CHUSMA[e.mira++ % 2]).map(function (p) { return [p[0] === 'chu5' ? p[0] : p[0] + e.lado, p[1]]; });
   }
   // La fecha que se festeja ese día, o ''. c: { cumple: [mes, día] | null, fechas }.
   function fecha(d, c) {
@@ -135,7 +157,8 @@
     volcar(D, m, i);
     if (o.movil && D.celular[o.pose]) volcar(D, m, D.celular[o.pose]);
     poner(g, m);
-    if (o.fecha && D.gorros[o.fecha] && o.pose in GORRO) volcar(D, g, D.gorros[o.fecha], GORRO[o.pose]);
+    i = o.pose.replace(/^(.+)(izq|cen|der)$/, '$1');   // los tres lados bajan lo mismo
+    if (o.fecha && D.gorros[o.fecha] && i in GORRO) volcar(D, g, D.gorros[o.fecha], GORRO[i]);
     if (o.papel) volcar(D, g, D.fechas[k][o.papel]);
     return g;
   }
@@ -147,7 +170,7 @@
     var y = chico ? -51 + Math.round((h - 87) * .7) + (sube ? 18 : 0) : movil ? -45 + Math.round((h - 181) / 2) : grande ? -64 + Math.round((h - 342) / 2) : -33 + Math.round((h - 167) / 2);
     return { x: Math.round(w / 2 - (sube ? 32 : 34.5) * u), y: Math.min(0, Math.max(h - D.H * u, y)), u: u, movil: chico };
   }
-  var M = { PULSO: PULSO, FABRICA: FABRICA, PATIOS: PATIOS, CUEROS: CUEROS, GORRO: GORRO, DORMIDO: DORMIDO, marco: marco, apagados: apagados, nuevo: nuevo, modoDe: modoDe, cambiar: cambiar, sigue: sigue, tocar: tocar, avisar: avisar, fecha: fecha, momento: momento, valido: valido, grilla: grilla, colores: colores, lugar: lugar };
+  var M = { PULSO: PULSO, FABRICA: FABRICA, PATIOS: PATIOS, CUEROS: CUEROS, GORRO: GORRO, DORMIDO: DORMIDO, marco: marco, apagados: apagados, nuevo: nuevo, modoDe: modoDe, cambiar: cambiar, sigue: sigue, tocar: tocar, fase: fase, lado: lado, avisar: avisar, fecha: fecha, momento: momento, valido: valido, grilla: grilla, colores: colores, lugar: lugar };
   if (typeof module !== 'undefined' && module.exports) { module.exports = M; return; }
   window.SK.mate = M;
 

@@ -1,7 +1,7 @@
 // La interfaz del dispositivo en modo muestra: Inicio con datos de ejemplo, para verlo a escala en la PC (/pc, Personalización;
 // pc-organizar.js). Corre en un marco, antes que todo lo demás, y lo aísla: ningún pedido sale de acá, así que no sondea ni le ordena
 // nada a la PC, y lo que se guarda en el navegador queda en memoria. Los ejemplos son inventados.
-// La página de afuera da la configuración (SK.muestra, al cargar) y la cambia con MUESTRA.poner({ interfaz, apps, discord, cumple, plan }, fn);
+// La página de afuera da la configuración (SK.muestra, al cargar) y la cambia con MUESTRA.poner({ interfaz, apps, discord, cumple, plan, foto }, fn);
 // fn se llama cuando ya está puesta.
 (function () {
   'use strict';
@@ -28,7 +28,8 @@
     '/api/interfaz': function () { return D.interfaz; },
     '/api/apps': function () { return { apps: D.apps, v: n }; },
     '/api/weather': clima,
-    '/api/pc/stats': function () { return { cpu: { load: 26, temp: 48 }, gpu: { load: 4, temp: 41 }, ram: { percent: 52 }, accesos: n }; },
+    '/api/pc/stats': function () { return { cpu: { load: 26, temp: 48 }, gpu: { load: 4, temp: 41 }, ram: { percent: 52, used: 17179869184 }, accesos: n }; },
+    '/api/bateria': function () { return { v: 1, puesto: true, ninguno: false, l: [['buds', SK.t('Auriculares'), 50], ['mouse', 'Mouse', 62], ['teclado', SK.t('Teclado'), 73]].map(function (x) { return { id: x[0], n: x[1], t: x[0], p: x[2], c: false, ev: 0 }; }) }; },
     '/api/auth/status': function () { return { connected: true, configured: true }; },
     '/api/medios': function () { return { supported: true, hay: false }; },
     '/api/s/me/player': function () { return { item: tema(3, SK.t('Luces del puerto'), SK.t('Los Faroles'), 214), is_playing: false, progress_ms: 77000, device: { id: 'm', type: 'Computer', volume_percent: 60 }, repeat_state: 'off' }; },
@@ -63,12 +64,13 @@
 
   // D.discord: abierto, como al tocar su acceso.
   function discord() { var SK = window.SK; if (!!D.discord === abierto) return; abierto = !!D.discord; if (abierto) SK.discord.abrir(); else SK.discord.cerrar(); }
-  function mostrar() { discord(); window.SK.wgUso.latir(); window.SK.wgMate.probar(D.cumple ? 'cumple' : ''); }   // cumple: el mate, vestido para ese día
+  function mostrar() { discord(); window.SK.wgUso.latir(); window.SK.wgFotos.latir(); window.SK.wgMate.probar(D.cumple ? 'cumple' : ''); }   // cumple: el mate, vestido para ese día
   function dar() { D.interfaz.v = 'm' + ++n; }
   dar();
   memoria['sk.interfaz'] = JSON.stringify(D.interfaz);
   memoria['sk.accesos'] = JSON.stringify(D.apps);
   window.MUESTRA = {
+    foto: function () { return D.foto; },
     poner: function (d, listo) {
       var v;
       D = d; dar(); v = D.interfaz.v;

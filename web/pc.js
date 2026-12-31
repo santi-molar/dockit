@@ -45,6 +45,28 @@
     x.send(cuerpo);
   }
 
+  // Una imagen elegida o arrastrada: se achica acá, así ni la PC ni el dispositivo cargan una foto entera, y de paso pierde sus datos
+  // (dónde se sacó, por ejemplo). lado: el máximo, en px. listo(nombre), o null si no se pudo, que ya se avisó.
+  function subirImagen(f, lado, ruta, listo) {
+    var i = new Image(), url = URL.createObjectURL(f);
+    function mal(t) { avisar(t); listo(null); }
+    function no() { URL.revokeObjectURL(url); mal(SK.t('Dockit no puede abrir ese archivo como imagen')); }
+    i.onerror = no;
+    i.onload = function () {
+      var w = i.naturalWidth, h = i.naturalHeight, z = Math.min(1, lado / Math.max(w, h)), c = document.createElement('canvas'), g = c.getContext('2d');
+      if (!w) return no();
+      c.width = Math.max(1, Math.round(w * z)); c.height = Math.max(1, Math.round(h * z));
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);   // lo transparente queda blanco
+      g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(function (b) {
+        if (!b) return no();
+        pedir(ruta, b, function (s, d) { if (s === 200 && d && d.img) listo(d.img); else mal(motivo(s, d, SK.t('Dockit no responde: fijate que esté abierto en la PC'))); });
+      }, 'image/jpeg', 0.85);
+    };
+    i.src = url;
+  }
+
   // ---------- Datos ----------
   function leer(listo) {
     SK.lx('GET', '/api/apps/detalle', null, function (s, d) {
@@ -95,7 +117,7 @@
 
   // ---------- Grilla ----------
   function cuadro(a) {
-    var c = SK.el('span', 'cuadro' + (a.propio ? ' propio' : '')), im;
+    var c = SK.el('span', 'cuadro' + (a.propio ? ' propio' : a.entero ? ' entero' : '')), im;
     function inicial() { c.className = 'cuadro'; c.style.background = a.color; c.textContent = a.name.charAt(0).toUpperCase(); }
     if (!a.propio) c.style.background = a.color;
     if (a.icon) { im = c.appendChild(SK.el('img')); im.alt = ''; im.draggable = false; im.addEventListener('error', inicial); im.src = a.icon; }
@@ -448,7 +470,7 @@
     }, true);
   });
   // Lo usan las otras secciones. accesos(): la lista, o null si todavía no se leyó; favorito(id): la estrella; elegir(id): el que se edita.
-  SK.pc = { avisar: avisar, confirmar: confirmar, pedir: pedir, grabador: grabador, accesos: function () { return version === null ? null : L; },
+  SK.pc = { avisar: avisar, confirmar: confirmar, pedir: pedir, subirImagen: subirImagen, grabador: grabador, accesos: function () { return version === null ? null : L; },
     favorito: function (id) { L.forEach(function (a) { if (a.id === id) favorito(a); }); SK.emit('accesos'); },
     elegir: function (id) { elegido = id; pintar(); } };
   leer();

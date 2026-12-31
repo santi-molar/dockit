@@ -190,3 +190,9 @@
 .movil .t-av { max-width: 560px; min-height: 64px; padding: 8px 10px 8px 14px; gap: 12px; }
 .movil .t-av .t-fig, .movil .t-av .clau-mascota { width: 48px; height: auto; }
 .movil .ter.t-av .t-bt { padding: 0 14px; }
+/* Con el pomodoro en pantalla completa, en pausa: angosto, con los botones abajo. */
+.movil .con-pleno .t-av { flex-wrap: wrap; }
+.movil .con-pleno .t-av .t-fig { display: none; }
+.movil .con-pleno .t-av > .t-ro { flex: 1 1 100%; }
+.movil .con-pleno .t-av .t-bt { flex: 1 1 0; padding: 0 4px; }
+.movil #app.con-pleno .aviso.con-nodo { max-width: calc(50% - 172px); }

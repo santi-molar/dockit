@@ -5,7 +5,8 @@
 
   // ---------- Aviso flotante (docs/PLAN-0.6.0.md, etapa 8; reemplaza al del frame 04) ----------
   // Lo usan las notificaciones de Windows (nucleo/notificaciones.js) y el pomodoro.
-  // SK.aviso({ logo: url (o icono: nombre, si no hay), app: 'WhatsApp' (solo se lee en voz alta), nombre, texto, duracion: 6000 })
+  // SK.aviso({ icono: nombre, el de los avisos de Dockit; o de otra app, img: su dibujo en blanco, ya cargado (silueta: uno separado de su ícono), y
+  // color: el suyo ('' el gris); sin img, la inicial de app; sin app, la campana. nombre, texto, duracion: 6000 })
   // o SK.aviso({ app, nodo: contenido propio, fijo: no se va solo ni al tocarlo }), el de Claude (screens/inicio/claude.js).
   // alCerrar(gesto): gesto, si lo corrió con el dedo. → { el, cerrar, actualizar(o) }. Uno por vez (uno nuevo reemplaza al anterior). Se va solo, al tocarlo o deslizándolo hacia abajo
   // (hacia arriba donde no hay barra); mientras se toca, no se va.
@@ -30,10 +31,10 @@
   SK.aviso = function (o) {
     var el, fig, nombre, texto, a, caja;
     quitar();
-    SK.emit('aviso');   // el mate chusmea
+    SK.emit('aviso', o);   // el mate chusmea
     el = SK.el('div', 'aviso');
     el.setAttribute('role', 'status');
-    a = AV = { el: el, t: 0, alCerrar: o.alCerrar, dur: o.duracion || DURACION, logo: null, fijo: !!o.fijo };
+    a = AV = { el: el, t: 0, alCerrar: o.alCerrar, dur: o.duracion || DURACION, fijo: !!o.fijo };
     if (o.nodo) {
       el.classList.add('con-nodo');
       el.setAttribute('aria-label', SK.t('Notificación de {0}', o.app || ''));
@@ -47,20 +48,13 @@
     texto = caja.appendChild(SK.el('div', 'aviso-texto recorte'));
     el.addEventListener('click', function () { if (AV === a) quitar(); });
 
-    function dibujo(p) { fig.className = 'aviso-fig sin-logo'; fig.innerHTML = SK.icono(p.icono || 'campana', 24); }
     function pintar(p) {
-      var img;
-      el.setAttribute('aria-label', SK.t('Notificación de {0}', p.app || ''));
-      if (a.logo !== (p.logo || '')) {
-        a.logo = p.logo || '';
-        if (a.logo) {
-          img = SK.el('img');
-          img.alt = '';
-          img.addEventListener('error', function () { if (img.parentNode === fig) dibujo(p); });   // app sin ícono
-          img.src = a.logo;
-          fig.className = 'aviso-fig'; fig.textContent = ''; fig.appendChild(img);
-        } else dibujo(p);
-      }
+      var ajeno = !p.icono && !!p.app;
+      el.setAttribute('aria-label', p.app ? SK.t('Notificación de {0}', p.app) : SK.t('Notificación'));
+      fig.className = 'aviso-fig' + (ajeno ? ' ajeno' : '') + (p.silueta ? ' silueta' : '');
+      fig.style.background = ajeno && p.color || '';
+      if (!ajeno) fig.innerHTML = SK.icono(p.icono || 'campana', 26);
+      else { fig.textContent = p.img ? '' : SK.inicial(p.app); if (p.img) fig.appendChild(p.img); }
       nombre.textContent = p.nombre || p.app || '';
       texto.textContent = p.texto || '';
     }
@@ -78,7 +72,7 @@
         el: el,
         cerrar: function () { if (AV === a) quitar(); },
         // Otra notificación mientras está a la vista: queda la última y vuelve a contar el tiempo.
-        actualizar: function (p) { if (AV !== a) return; SK.emit('aviso'); pintar(p); programar(); }
+        actualizar: function (p) { if (AV !== a) return; SK.emit('aviso', p); pintar(p); programar(); }
       };
     }
   };
@@ -121,7 +115,7 @@
   // Tarjeta --surface-3 de radio 16, centrada arriba de la barra inferior, 3 s. Uno nuevo reemplaza al anterior.
   var TO = { el: null, t: 0 };
   // Dónde va el aviso flotante (componentes.css, celular.css): arriba si no hay barra o, en el celular, con una ventana abierta.
-  function arriba() { var c = SK.raiz().classList; return c.contains('sin-barras') || (SK.movil && c.contains('con-ventana')); }
+  function arriba() { var c = SK.raiz().classList; return c.contains('sin-barras') || c.contains('con-pleno') || c.contains('con-fotos') || (SK.movil && c.contains('con-ventana')); }
   SK.on('ventana', function () { SK.raiz().classList.toggle('con-ventana', SK.ventana.abierta()); subirToast(); });
   SK.on('pantalla', subirToast);
   SK.on('barras', subirToast);

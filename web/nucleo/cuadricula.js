@@ -6,10 +6,12 @@
   'use strict';
   var enNode = typeof module !== 'undefined' && module.exports, L = enNode ? require('./lugares') : window.SK.lugares;
   var G = 8, COLS = 8, FILAS = 4, ACCESO = /^a:[a-z0-9-]{1,32}$/;   // G: la única separación
-  // Tamaños: [filas, columnas]. a ancho, m medio, v angosto y alto, f una sola fila, u un casillero.
+  // Tamaños: [filas, columnas]. a ancho, m medio, v angosto y alto, f una sola fila, h media fila, u un casillero (en las fotos, v ocupa tres filas); d, el 2 × 2 de la PC: sus m, a y g son
+  // de antes de la 0.6.0 (alDia).
   var W = {
-    reloj: { a: [1, 4], m: [2, 2], v: [2, 1] }, clima: { a: [2, 4], m: [2, 2], f: [1, 4] }, pc: { u: [1, 1] }, spotify: { a: [2, 4], m: [2, 2] },
-    claude: { a: [2, 4], m: [2, 2] }, uso: { a: [2, 4], m: [2, 2], f: [1, 4] }, notas: { a: [2, 4], m: [2, 2] }, pomodoro: { m: [2, 2] }, mate: { m: [2, 2], u: [1, 1] }
+    reloj: { a: [1, 4], m: [2, 2], v: [2, 1] }, clima: { a: [2, 4], m: [2, 2], f: [1, 4] }, pc: { d: [2, 2], u: [1, 1] }, spotify: { a: [2, 4], m: [2, 2] },
+    claude: { a: [2, 4], m: [2, 2] }, uso: { a: [2, 4], m: [2, 2], f: [1, 4] }, notas: { a: [2, 4], m: [2, 2] }, pomodoro: { m: [2, 2] }, mate: { m: [2, 2], u: [1, 1] },
+    bateria: { m: [2, 2], h: [1, 2], u: [1, 1] }, fotos: { m: [2, 2], a: [2, 4], v: [3, 2] }
   }, UNO = { u: [1, 1] };
   // Las cuadrículas: qué widgets y tamaños admite cada una (W), y cuántas columnas y filas tiene como mucho.
   var TABLET = { W: W, cols: COLS, filas: FILAS };
@@ -39,7 +41,7 @@
   }
 
   // Hasta la 0.6.0 el de la PC tenía otros tamaños: queda en su primer casillero.
-  function alDia(l) { return Array.isArray(l) ? l.map(function (x) { return x && x.id === 'pc' && typeof x.z === 'string' && x.z !== 'u' ? { id: 'pc', f: x.f, c: x.c, z: 'u' } : x; }) : l; }
+  function alDia(l) { return Array.isArray(l) ? l.map(function (x) { return x && x.id === 'pc' && typeof x.z === 'string' && x.z !== 'u' && x.z !== 'd' ? { id: 'pc', f: x.f, c: x.c, z: 'u' } : x; }) : l; }
 
   // ---------- En píxeles ----------
   // o: { lateral, musica }, las barras ocultas (nucleo/lugares.js, opciones). x: dónde empieza en la pantalla.
@@ -191,10 +193,10 @@
     return (n ? 1e6 : 0) + n * 100 + Math.abs(d.f - p.f) + Math.abs(p.c + (p.t[1] - 1) / 2 - d.c) / 10;   // a igualdad, con el acceso arriba y al medio
   }
 
-  // El panel de la PC: 2 × 2, o 3 × 3 en el celular. Nunca tapa su casillero, que también lo cierra. Primero, sobre lugares libres; si no
+  // El panel de la PC y el de la batería (id): 2 × 2, o 3 × 3 en el celular. Nunca tapa su widget, que también lo cierra. Primero, sobre lugares libres; si no
   // hay, tapando lo menos posible, sin cortar widgets ni tapar favoritos, y cerca.
-  function panelPc(l, lista, q) {
-    var t = q ? [3, 3] : [2, 2], hay = {}, yo = donde(l, 'pc'), mejor = null, f, c, p;
+  function panelDe(id, l, lista, q) {
+    var t = q ? [3, 3] : [2, 2], hay = {}, yo = donde(l, id), mejor = null, f, c, p;
     q = q || TABLET;
     (lista || []).forEach(function (a) { hay['a:' + a.id] = a; });
     function puntos(p) {
@@ -218,8 +220,9 @@
   // modo recuerda su orden: config.interfaz.inicio.celular = { grande, normal: [página 1, página 2] | null, grandes: igual }; null,
   // el que corresponda (deCelular). g: grande, el alto entero.
   var CEL = { cols: 8, filas: 3, W: {
-    reloj: { a: [1, 4], m: [2, 2] }, clima: { g: [3, 4], m: [2, 2], f: [1, 4] }, pc: { u: [1, 1] }, spotify: { g: [3, 3], m: [2, 2] },
-    claude: { g: [3, 3], m: [2, 2] }, uso: { g: [3, 3], m: [2, 2], f: [1, 4] }, notas: { g: [3, 3], m: [2, 2] }, pomodoro: { g: [3, 3], m: [2, 2] }, mate: { m: [2, 2], u: [1, 1] }
+    reloj: { a: [1, 4], m: [2, 2] }, clima: { g: [3, 4], m: [2, 2], f: [1, 4] }, pc: { d: [2, 2], u: [1, 1] }, spotify: { g: [3, 3], m: [2, 2] },
+    claude: { g: [3, 3], m: [2, 2] }, uso: { g: [3, 3], m: [2, 2], f: [1, 4] }, notas: { g: [3, 3], m: [2, 2] }, pomodoro: { g: [3, 3], m: [2, 2] }, mate: { m: [2, 2], u: [1, 1] },
+    bateria: { m: [2, 2], h: [1, 2], u: [1, 1] }, fotos: { m: [2, 2], a: [2, 4], v: [3, 2] }
   } }, GRANDES = { cols: 4, filas: 2, W: {} };
 
   function hoja(grande, n) { return grande && !n ? GRANDES : CEL; }   // la cuadrícula de la página n
@@ -315,7 +318,7 @@
   function dondeCelular(i, id) { var d = deCelular(i); return donde(d.p[0].concat(d.p[1]), id); }
 
   var M = { TABLET: TABLET, en: en, CEL: CEL, GRANDES: GRANDES, hoja: hoja, celularValido: celularValido, medidasCelular: medidasCelular, vistaCelular: vistaCelular, originalCelular: originalCelular, deCelular: deCelular, dondeCelular: dondeCelular,
-    W: W, G: G, esAcceso: esAcceso, tamanos: tamanos, entra: entra, valida: valida, medidas: medidas, caja: caja, vista: vista, original: original, de: de, donde: donde, abre: abre, panel: panel, panelPc: panelPc, alDia: alDia, achicado: achicado, toca: toca };
+    W: W, G: G, esAcceso: esAcceso, tamanos: tamanos, entra: entra, valida: valida, medidas: medidas, caja: caja, vista: vista, original: original, de: de, donde: donde, abre: abre, panel: panel, panelDe: panelDe, alDia: alDia, achicado: achicado, toca: toca };
   if (enNode) { module.exports = M; return; }
 
   var SK = window.SK, U = { de: null, l: null };

@@ -53,7 +53,7 @@
     'mantener presionado para abrir las apps de {0}': 'press and hold to open the apps on {0}',
     'Pantalla en suspensión. Tocar para volver': 'Screen asleep. Tap to return',
     'Suspensión': 'Sleep',
-    'Suspender ahora': 'Sleep now',
+    'Suspender Dockit': 'Put Dockit to sleep',
     'Control remoto': 'Remote control',
     'Un dedo': 'One finger', 'mover': 'move', 'Un toque': 'One tap', 'clic': 'click', 'Dos dedos': 'Two fingers', 'desplazar': 'scroll', 'Un toque con dos dedos': 'A two-finger tap', 'clic derecho': 'right-click',
     'Clic': 'Click', 'Clic derecho': 'Right-click',
@@ -111,15 +111,18 @@
     'sin datos': 'no data',
     '{0} grados': '{0} degrees',
     'Conectando…': 'Connecting…',
-    'PC. {0}. Tocar para ver los detalles; mantener presionado para apagar': 'PC. {0}. Tap for details; press and hold to shut down',
+    'PC. {0}. Tocar para ver los detalles; mantener presionado para apagar, suspender o reiniciar': 'PC. {0}. Tap for details; press and hold to shut down, sleep or restart',
+    'Apagar, suspender o reiniciar': 'Shut down, sleep or restart',
+    '¿Qué hacemos con la PC?': 'What should the PC do?',
+    'Reiniciar y apagar cierran todas las aplicaciones abiertas.': 'Restarting and shutting down close all open apps.',
+    'Suspendiendo la PC…': 'Putting the PC to sleep…',
+    'No se pudo suspender la PC': 'Couldn’t put the PC to sleep',
     'Conectado': 'Connected',
     'Reiniciando la PC…': 'Restarting the PC…',
     'Apagando la PC…': 'Shutting down the PC…',
     'Apagar la PC solo funciona en Windows': 'Shutting down the PC only works on Windows',
     'No se pudo reiniciar la PC': 'Couldn’t restart the PC',
     'No se pudo apagar la PC': 'Couldn’t shut down the PC',
-    '¿Apagar la PC?': 'Shut down the PC?',
-    'Se cierran todas las aplicaciones abiertas y {0} pierde la conexión.': 'All open apps will close and {0} will lose its connection.',
     'Reiniciar': 'Restart',
     'Apagar': 'Shut down',
     // ---------- Mezclador ----------
@@ -240,7 +243,6 @@
     // ---------- Personalización, widgets de Inicio y clima ----------
     '{0} de {1}': '{1} {0}',   // fecha del reloj grande: «22 de diciembre» → «December 22»
     'Apagar la PC': 'Shut down the PC',
-    'También se puede reiniciar': 'You can also restart it',
     'Despejado': 'Clear',
     'Algo nublado': 'Partly cloudy',
     'Niebla': 'Fog',
@@ -326,6 +328,15 @@
     'Descanso de {0} min': '{0} min break',
     'Enfoque de {0} min': '{0} min focus',
     'Ronda {0} de {1}': 'Round {0} of {1}',
+    'Mostrar los controles': 'Show the controls',
+    'Pasar al descanso': 'Skip to the break',
+    'Volver a Inicio': 'Back to Home', 'Ver en pantalla completa': 'View full screen',
+    'segundo': 'second',
+    'segundos': 'seconds',
+    'Seguir': 'Resume',
+    'Llegó 1 aviso': '1 notification arrived',
+    'Llegaron {0} avisos': '{0} notifications arrived',
+    'Mientras te enfocabas': 'While you were focusing',
     'El mate. Tocalo para cebarle uno': 'The mate. Tap to pour it one',
     '¡Gracias!': 'Thanks!',
     'recién': 'just now',
@@ -423,7 +434,12 @@
     'Probando…': 'Trying…',
     'Vincular por WiFi': 'Pair over WiFi',
     'Listo, volvió la PC': 'The PC is back',
-    'Seguís donde estabas.': 'Pick up where you left off.'
+    'Seguís donde estabas.': 'Pick up where you left off.',
+    // Batería
+    'Batería': 'Battery', '{0} %, cargando': '{0}%, charging', 'Ninguno elegido': 'None selected', 'Nada prendido': 'Nothing on', 'Ningún dispositivo inalámbrico prendido': 'No wireless devices on',
+    'Queda {0} % de batería': '{0}% battery left',
+    // Fotos
+    'Fotos': 'Photos', 'Agregá fotos desde la PC': 'Add photos from the PC', 'Foto {0} de {1}': 'Photo {0} of {1}', 'Foto {0} de {1}, ver en pantalla completa': 'Photo {0} of {1}, view full screen'
   };
   for (k in T) m[k] = T[k];
 })();

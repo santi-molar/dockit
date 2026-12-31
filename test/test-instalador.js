@@ -4,7 +4,7 @@
 // instaladores con -Prueba: otro nombre, otro identificador y otra clave de inicio, así no toca un Dockit instalado.
 var fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process'), http = require('http'), crypto = require('crypto');
 var testSrv = require('./test-server'), RAIZ = path.join(__dirname, '..'), ok = 0, mal = 0, CLAVE = 'HKCU\\Software\\DockitPrueba';
-var P = JSON.parse(fs.readFileSync(path.join(RAIZ, 'producto.json'), 'utf8')), VIEJA = '0.0.1', NUEVA = '0.0.2';
+var P = JSON.parse(fs.readFileSync(path.join(RAIZ, 'producto.json'), 'utf8')), N = require('../web/novedades.json'), VIEJA = N.versiones[1].v, NUEVA = require('../package.json').version;
 function t(n, c, d) { if (c) { ok++; console.log('  OK   ' + n); } else { mal++; console.log('  FALLA ' + n + (d ? ': ' + d : '')); } }
 function espera(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 async function hasta(fn, ms) { var fin = Date.now() + ms, v; while (!(v = await fn()) && Date.now() < fin) await espera(200); return v; }
@@ -30,7 +30,7 @@ function enInicio() { return cp.spawnSync('reg.exe', ['query', CLAVE + '\\Run', 
     if (r[0].codigo || r[1].codigo) throw new Error(r[0].salida + r[1].salida);
     sha = crypto.createHash('sha256').update(fs.readFileSync(setup)).digest('hex');
     gh = http.createServer(function (q, s) {
-      if (q.url === '/repos/' + P.repositorio + '/releases/latest') return s.end(JSON.stringify({ tag_name: 'v' + NUEVA, assets: [{ name: path.basename(setup), size: fs.statSync(setup).size, digest: 'sha256:' + sha, browser_download_url: 'http://127.0.0.1:' + gh.address().port + '/' + P.repositorio + '/releases/download/v' + NUEVA + '/' + path.basename(setup) }] }));
+      if (q.url === '/repos/' + P.repositorio + '/releases/latest') return s.end(JSON.stringify({ tag_name: 'v' + NUEVA, body: require('../scripts/novedades').texto(N, NUEVA, path.basename(setup), sha), assets: [{ name: path.basename(setup), size: fs.statSync(setup).size, digest: 'sha256:' + sha, browser_download_url: 'http://127.0.0.1:' + gh.address().port + '/' + P.repositorio + '/releases/download/v' + NUEVA + '/' + path.basename(setup) }] }));
       if (/\/releases\/download\//.test(q.url)) return fs.createReadStream(setup).pipe(s);
       s.statusCode = 404; s.end();
     });
@@ -46,6 +46,7 @@ function enInicio() { return cp.spawnSync('reg.exe', ['query', CLAVE + '\\Run', 
     cp.spawn(exe, ['--bandeja'], { env: env, stdio: 'ignore', detached: true }).unref();
     j = await fase('hay', 20000);
     t('arranca con su propio Node y encuentra la versión nueva', j && j.version === VIEJA && j.actualizaciones.nueva === NUEVA && j.sensores === sensores(inst), JSON.stringify(j));
+    t('instalación nueva: sin novedades que contar, pero con lo que trae la nueva', j && !j.novedades.length && j.actualizaciones.notas.es.length && j.actualizaciones.notas.en.length, JSON.stringify(j));
     t('sabe que inicia con Windows', j && j.inicio === true);
     j = await api('POST', '/inicio', { activo: false });
     t('se apaga desde la página', j && j.inicio === false && !enInicio());
@@ -65,7 +66,7 @@ function enInicio() { return cp.spawnSync('reg.exe', ['query', CLAVE + '\\Run', 
     await new Promise(function (si) { falso.stdout.once('data', si); });
     await api('POST', '/buscar'); await api('POST', '/actualizar');
     j = await hasta(async function () { var x = await api('GET', ''); return x && /última actualización/.test(x.actualizaciones.error) && x; }, 60000);
-    t('con un archivo tomado no cambia nada y lo dice', j && j.version === VIEJA && !fs.existsSync(path.join(inst, 'anterior')) && fs.existsSync(path.join(inst, 'web', 'index.html')), JSON.stringify(j));
+    t('con un archivo tomado no cambia nada, lo dice y no cuenta novedades', j && j.version === VIEJA && !j.novedades.length && !fs.existsSync(path.join(inst, 'anterior')) && fs.existsSync(path.join(inst, 'web', 'index.html')), JSON.stringify(j));
     falso.kill();
     await fase('hay', 15000);
     // Lo mismo, pero el instalador se corta a mitad de la copia.
@@ -83,6 +84,7 @@ function enInicio() { return cp.spawnSync('reg.exe', ['query', CLAVE + '\\Run', 
     await api('POST', '/buscar'); await api('POST', '/actualizar');
     j = await hasta(async function () { var x = await api('GET', ''); return x && x.version === NUEVA && x; }, 60000);
     t('se actualiza y se vuelve a abrir sola', j, JSON.stringify(await api('GET', '')));
+    t('y tiene para contar las novedades de la nueva', j && j.novedades.join() === N.versiones[0].v, JSON.stringify(j && j.novedades));
     t('cierra su adb y lo reemplaza', falso.exitCode !== null || falso.signalCode !== null ? fs.statSync(path.join(inst, 'adb', 'adb.exe')).size < 2e7 : false);
     t('no deja archivos de la versión anterior', !fs.existsSync(path.join(inst, 'web', 'viejo.js')) && fs.existsSync(path.join(inst, 'web', 'index.html')));
     t('respeta que no inicie con Windows', j && j.inicio === false && !enInicio());

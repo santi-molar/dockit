@@ -62,6 +62,7 @@ h3 { margin: 24px 0 10px; color: var(--primary); font-size: 14px; font-weight: 6
 .cuadro { display: flex; align-items: center; justify-content: center; flex: none; width: 77px; height: 77px; border-radius: 21px; overflow: hidden; color: #fff; font-size: 32px; font-weight: 600; }
 .cuadro img { width: 53px; height: 53px; object-fit: contain; pointer-events: none; }
 .cuadro.propio img { width: 77px; height: 77px; object-fit: cover; }
+.cuadro.entero img { width: 60px; height: 60px; }
 .cuadro.mas { border: 2px dashed var(--outline); color: var(--text-3); }
 .libre { width: 77px; height: 77px; border-radius: 21px; background: var(--surface-2); opacity: .45; }
 .favorito { position: absolute; right: 0; top: 0; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: var(--on-primary); }
@@ -293,6 +294,7 @@ body[data-seccion="personalizacion"] #config > :not([data-s~="personalizacion"])
 .ps-ico b { font-weight: 600; }
 .ps-ico img { width: 30px; height: 30px; object-fit: contain; }
 .ps-ico.propio img { width: 50px; height: 50px; object-fit: cover; }
+.ps-ico.entero img { width: 34px; height: 34px; }
 .ps-volver { display: flex; align-items: center; align-self: flex-start; gap: 6px; height: 32px; padding: 0 6px 0 0; border-radius: 16px; color: var(--text-3); font-size: 14px; font-weight: 500; }
 .ps-volver:hover { color: var(--text); }
 .ps-uso { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 0 14px 0 10px; border-radius: 18px; background: var(--surface-3); text-align: left; }
@@ -328,6 +330,26 @@ body[data-seccion="personalizacion"] #config > :not([data-s~="personalizacion"])
 .ps-tamanos button[aria-pressed="true"] i { background: var(--primary); }
 .ps-tamanos .no { color: var(--text-3); }
 .ps-tamanos .no i, .ps-tamanos .no[aria-pressed="true"] i { background: none; box-shadow: inset 0 0 0 2px var(--danger); }
+/* Las fotos (pc-album.js) */
+.ps-panel h3.ab-tit { display: flex; justify-content: space-between; }
+.ab-tit small { color: var(--text-3); font-size: 14px; font-weight: 500; }
+.ab-fotos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ab-foto { height: 76px; padding: 0; border-radius: 16px; background: var(--surface-3); overflow: hidden; touch-action: none; }
+.ab-foto img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.ab-foto.ab-va { opacity: .6; box-shadow: 0 0 0 3px var(--dialog), 0 0 0 5px var(--primary); }
+.ab-mas { display: flex; align-items: center; justify-content: center; height: 76px; padding: 0; border: 2px dashed var(--outline); border-radius: 16px; color: var(--text-2); }
+.ab-zona { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; height: 220px; border: 2px dashed var(--outline); border-radius: 20px; color: var(--text-2); font-weight: 500; text-align: center; }
+.ps-panel .ab-zona .boton, .ps-panel .ab-botones .ab-listo { align-self: center; background: var(--primary-container); color: var(--on-primary-container); }
+.ab-suelta .ab-mas, .ab-suelta .ab-zona { border-color: var(--primary); color: var(--primary); }
+#personalizacion .ab-nota { margin-top: 12px; }
+.ab-cuadro { display: flex; align-items: center; justify-content: center; height: 360px; margin-top: 20px; border-radius: 20px; background: var(--surface); }
+.ab-muestra { position: relative; overflow: hidden; cursor: grab; touch-action: none; user-select: none; }
+.ab-muestra.ab-fija { cursor: default; }
+.ab-muestra img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.ps-panel .ab-botones { margin-top: auto; padding-top: 18px; }
+.ps-panel .ab-botones .boton { align-self: stretch; justify-content: center; height: 48px; border-radius: 24px; }
+.ps-panel .ab-botones .peligro { background: var(--danger-container); }
+.chip:disabled { opacity: .4; cursor: default; }
 /* Uno nuevo: la pieza para llevarlo a la pantalla y el botón, que queda siempre a la vista. */
 .ps-pieza { display: flex; align-items: center; justify-content: center; height: 210px; margin-top: 20px; border-radius: 22px; background: var(--bg); cursor: grab; touch-action: pan-y; user-select: none; overflow: hidden; }
 .ps-pieza.chica { height: 146px; margin-top: 16px; }
@@ -367,6 +389,15 @@ body[data-seccion="personalizacion"] #config > :not([data-s~="personalizacion"])
 .ps-fila b { font-weight: 600; }
 .ps-fila small { display: block; margin-top: 2px; color: var(--text-3); font-size: 14px; line-height: 19px; }
 .ps-fila .chips { flex: none; flex-wrap: nowrap; }
+.ps-bt { display: flex; align-items: center; height: 56px; }
+.ps-bt > svg { flex: none; margin-right: 12px; color: var(--text-2); }
+.ps-bt > div { flex: 1; min-width: 0; margin-right: 4px; }
+.ps-bt b { display: block; font-weight: 600; }
+.ps-bt small { display: block; color: var(--text-3); font-size: 13px; line-height: 17px; }
+.ps-bt input { flex: 1; min-width: 0; height: 40px; margin: 0 8px 0 0; padding: 0 12px; box-shadow: inset 0 0 0 2px var(--primary); }
+.ps-lapiz { flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-right: 8px; padding: 0; border-radius: 20px; background: none; color: var(--text-3); }
+.ps-lapiz.si { background: var(--primary-container); color: var(--on-primary-container); }
+.ps-bt-nota { margin-top: 12px; }
 .ps-numero { display: flex; align-items: center; justify-content: space-between; flex: none; width: 160px; border-radius: 24px; background: var(--track); }
 .ps-numero b { font-weight: 500; white-space: nowrap; }
 .ps-numero button { width: 44px; height: 44px; padding: 0; border-radius: 22px; font-size: 22px; line-height: 1; }
@@ -480,6 +511,44 @@ dialog::backdrop { background: var(--scrim); }
 .fila .izquierda { margin-right: auto; }
 .teclas { display: flex; align-items: center; justify-content: center; flex: none; width: 100%; height: 112px; border: 2px dashed var(--outline); border-radius: 24px; font-size: 22px; font-weight: 600; }
 
+/* Novedades de cada versión (pc-novedades.js): título y botones fijos, se desplaza lo del medio */
+#novedades { max-height: min(768px, calc(100vh - 32px)); padding: 32px 0; }
+#novedades[open] { display: flex; flex-direction: column; }
+#novedades > * { flex: none; padding: 0 36px; }
+#novedades h2 { margin: 0; font-size: 24px; line-height: 30px; }
+#novedades > .nov-bajada { margin: 4px 0 0; color: var(--text-3); }
+#novedades > .nov-medio { flex: 0 1 auto; min-height: 0; margin-top: 20px; overflow-y: auto; }
+#novedades h3 { margin: 24px 0 12px; color: var(--text); font-size: 18px; line-height: 24px; font-weight: 600; }
+#novedades h4 { margin: 22px 0 8px; color: var(--text-3); font-size: 14px; line-height: 20px; font-weight: 600; }
+.nov-saludo { margin-bottom: 20px; padding: 18px 0 14px; border-radius: 24px; background: #0f0f11; text-align: center; }
+.nov-saludo b { display: block; font-size: 22px; line-height: 28px; font-weight: 600; }
+.nov-saludo span { display: block; position: relative; width: 290px; max-width: 100%; height: 380px; margin: 0 auto; overflow: hidden; }
+.nov-saludo img { display: block; }
+.nov-saludo.sin-texto span { height: 310px; margin-top: 12px; }   /* hasta donde termina el texto del GIF */
+.nov-saludo.sin-texto img { margin-top: -60px; }
+.nov { display: flex; align-items: center; margin-bottom: 14px; }
+.nov-dibujo { position: relative; flex: none; width: 72px; height: 72px; margin-right: 16px; border-radius: 20px; background: var(--surface-3); overflow: hidden; }
+.nov-dibujo svg { display: block; }
+.nov-icono { display: flex; align-items: center; justify-content: center; }
+.nov-texto { flex: 1; min-width: 0; }
+.nov-texto b { display: block; font-size: 16px; line-height: 22px; font-weight: 600; }
+.nov-texto p { margin: 2px 0 0; color: var(--text-2); font-size: 14px; line-height: 20px; }
+.nov-probar { flex: none; height: 36px; margin-left: 16px; padding: 0 16px; border-radius: 18px; background: var(--primary-container); color: var(--on-primary-container); font-size: 14px; font-weight: 600; }
+.nov-lista { margin: 0; padding-left: 20px; color: var(--text-2); font-size: 14px; line-height: 20px; }
+.nov-lista li { margin-bottom: 6px; overflow-wrap: anywhere; }
+.nov-lista li::marker { color: var(--primary); }
+.nov-lista b { font-weight: 600; }
+.nov-anterior { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 48px; margin-bottom: 3px; padding: 0 14px 0 18px; border-radius: var(--r-fila-interna); background: var(--surface-3); }
+.nov-anterior b { font-weight: 600; }
+.nov-anterior span { display: flex; color: var(--text-3); }
+.nov-anterior[aria-expanded="true"] span { transform: rotate(180deg); }
+.nov-dentro { padding: 10px 18px 8px; }
+#novedades .nov-medio > :first-child, #novedades .nov-dentro > :first-child { margin-top: 0; }
+.nov-github { margin: 14px 0 0; font-size: 14px; }
+.nov-github a { color: var(--primary); }
+.cfg-version { display: flex; align-items: center; }
+.cfg-nov { height: 32px; margin-left: 6px; padding: 0 12px; border-radius: 16px; color: var(--primary); font-size: 14px; font-weight: 600; }
+
 /* Aviso breve: popover para que quede por encima de los diálogos */
 #aviso { inset: auto auto 32px 50%; width: max-content; max-width: min(560px, calc(100vw - 32px)); margin: 0; padding: 14px 22px; border: 0; border-radius: 16px; background: var(--surface-3); color: var(--text); font-weight: 500; transform: translateX(-50%); }
 
@@ -566,6 +635,11 @@ dialog::backdrop { background: var(--scrim); }
   .ps-panel { margin: 10px -16px 0; border-radius: 24px 24px 28px 28px; }
   #aviso { bottom: 84px; }
   dialog { padding: 24px 22px; }
+  #novedades { padding: 24px 0; }
+  #novedades > * { padding: 0 22px; }
+  .nov { flex-wrap: wrap; margin-bottom: 18px; }
+  .nov-texto { flex: 1 1 calc(100% - 88px); }
+  .nov-probar { margin: 8px 0 0 88px; }
   .resultados { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
   .cfg-fila, .tj-fila { flex-wrap: wrap; }
   .tj-texto { flex-basis: 180px; }

@@ -208,6 +208,7 @@
   }
   SK.relojes = {
     datos: datos, clima: clima, ajustar: ajustar, svg: svg, texto: texto, tramo: tramo, gordas: gordas, finas: finas, pildora: pildora, conGalleta: conGalleta, cifrasGalleta: cifrasGalleta,
+    galleta: galleta,   // el contorno, también para las fotos
     widget: function (k, z, d, w) { return svg('0 0 ' + (CAJA[z] || w + ' 165'), '100%', '100%', A[k][z](d, w)); },
     celular: function (k, z, d, w) { w = Math.max(w, ANGOSTO[k]); return svg('0 0 ' + (z === 'm' ? '174 182' : w + ' 87'), '100%', '100%', B[k][z](d, w)); },
     S: function (k, d, chico) { return svg(chico ? RECORTE_S[k] : '0 0 1280 800', '100%', '100%', S[k](d, chico)); }

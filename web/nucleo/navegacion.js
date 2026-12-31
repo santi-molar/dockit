@@ -33,7 +33,7 @@
     var def = P[nombre], viejo = N.actual && P[N.actual];
     if (!def) return;
     SK.ventana.cerrarYa();
-    if (nombre === N.actual) return;
+    if (nombre === N.actual) { if (SK.estado.pleno) SK.ventana.cerrar(); return; }   // el botón de inicio de Android, con el pomodoro o una foto tapando Inicio
     if (viejo) {
       viejo.el.classList.add('oculto');
       viejo.el.setAttribute('aria-hidden', 'true');
