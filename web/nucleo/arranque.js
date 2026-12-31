@@ -8,6 +8,15 @@
   SK.barrasOcultas(raiz);
   SK.sinPc(raiz);
 
+  // Las franjas de una tablet alargada (nucleo/formato.js) llevan el fondo de lo que se ve: base.css.
+  function franjas() {
+    var c = document.documentElement.classList, p = SK.pantallaActual();
+    c.toggle('franja-letra', p === 'letra');
+    c.toggle('franja-negra', p === 'suspension' || SK.estado.pleno === 'fotos');
+  }
+  SK.on('pantalla', franjas);
+  SK.on('pleno', franjas);
+
   SK.ir('inicio');
   SK.pomodoro.retomar();
   if (SK.suspension.recordada()) SK.suspender();   // se recargó estando suspendida (p. ej. reinicio del servidor de noche)

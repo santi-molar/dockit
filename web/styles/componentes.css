@@ -122,6 +122,7 @@ html:not(.movil) .equipo-acciones ~ .grupo > .fila { min-height: 66px; padding-t
 /* ---------- Ventanas: oscurecido, diálogo, pestaña ---------- */
 .oscurecido { position: absolute; left: 0; top: 0; width: 1280px; height: 700px; background: var(--scrim); z-index: 50; }
 .sin-barras .oscurecido, .oculta-musica .oscurecido { height: 800px; }   /* pantalla completa (Letra): no hay barra inferior que dejar libre */
+.alargada .oscurecido { position: fixed; width: 100%; }   /* llega hasta las franjas de los costados, fuera de #app */
 .dialogo:focus { outline: none; }
 .dialogo { position: absolute; z-index: 51; display: flex; flex-direction: column; padding: 26px 36px 30px; border-radius: var(--r-dialogo); background: var(--dialog); color: var(--text); }
 .dialogo-cab { display: flex; align-items: center; gap: 14px; }

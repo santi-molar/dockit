@@ -14,6 +14,10 @@ img, svg { display: block; }
 
 /* Raíz de la interfaz: todo se posiciona sobre el lienzo de diseño de 1280 × 800. */
 #app { position: relative; width: 1280px; height: 800px; overflow: hidden; background: var(--bg); }
+/* Tablet más alargada que 16:10 (nucleo/formato.js): centrada, y las franjas de los costados con el fondo de la pantalla que se ve. */
+.alargada #app { margin: 0 auto; }
+.alargada.franja-letra, .alargada.franja-letra body { background: var(--bg-letra); }
+.alargada.franja-negra, .alargada.franja-negra body { background: var(--bg-suspension); }
 
 .oculto { display: none !important; }
 .recorte { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

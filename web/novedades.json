@@ -2,6 +2,9 @@
   "versiones": [
     {
       "v": "0.8.0",
+      "arreglos": [
+        { "v": "0.8.1", "es": ["En tablets con la pantalla más alargada que 16:10, la vista entra entera y ya no se corta abajo."], "en": ["On tablets with a screen wider than 16:10, everything fits and the bottom is no longer cut off."] }
+      ],
       "novedades": [
         { "dibujo": "pomodoro", "probar": "w:pomodoro",
           "es": ["Pomodoro en pantalla completa", "Al enfocarte, solo el tiempo que falta."],
