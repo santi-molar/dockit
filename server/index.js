@@ -15,7 +15,7 @@ function log() { console.log(new Date().toLocaleTimeString() + ' ' + [].slice.ca
 ajustes.init(cfg.DATOS);
 config.init(cfg.DATOS);
 app.iniciar();
-var ctx = { cfg: cfg, log: log, ajustes: ajustes, config: config, version: VERSION, novedades: require('./modules/instalacion/novedades').crear(cfg.DATOS, cfg.WEB, VERSION, log) };
+var ctx = { cfg: cfg, log: log, ajustes: ajustes, config: config, version: VERSION, recibir: function (s) { srv.emit('connection', s); }, novedades: require('./modules/instalacion/novedades').crear(cfg.DATOS, cfg.WEB, VERSION, log) };
 var spotify = require('./modules/spotify').crear(ctx);
 var sistema = require('./modules/sistema').crear(ctx);
 var MODULOS = [spotify, sistema].concat(['audio', 'wifi', 'configuracion', 'medios', 'discord', 'claude', 'notas', 'fotos', 'bateria', 'control', 'instalacion'].map(function (n) { return require('./modules/' + n).crear(ctx); }));
@@ -31,7 +31,7 @@ MODULOS.forEach(function (m) {
 });
 
 // ---------- Precalentado ----------
-// A los 5 s de arrancar y cada 10 min: clima, playlists y el ayudante del mezclador,
+// A los 5 s de arrancar y cada 10 min: clima y playlists (y, la primera vez, el ayudante del mezclador),
 // para que la primera apertura de la tablet salga de caché.
 var CALENTAR_MS = 10 * 60 * 1000;
 function calentar() {
@@ -39,7 +39,7 @@ function calentar() {
 }
 
 // ---------- Estáticos (web/) con gzip y ETag ----------
-var MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon' };
+var MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon' };
 var GZEXT = { '.html': 1, '.js': 1, '.css': 1, '.json': 1, '.svg': 1 }, GZ = new Map(), GZMAX = 120;
 function quiereGz(req) { return /\bgzip\b/i.test(req.headers['accept-encoding'] || ''); }
 function gzBuf(key, f, cb) {
@@ -59,7 +59,7 @@ var juntos = require('./juntos').crear(cfg.WEB);   // el código y los estilos d
 // /sw.js se sirve con la lista de archivos de web/ y una versión que es el hash de su contenido: si cambia
 // cualquier archivo, cambia sw.js y la tablet baja la versión nueva sola (recarga una vez, ver arranque.js).
 // La firma (tamaño y fecha de cada archivo) evita releerlos todos en cada pedido.
-var SW = { firma: null, cuerpo: null, etiqueta: '' }, SIN_SW = { '/sw.js': 1, '/canal.html': 1, '/reset.html': 1, '/pc.html': 1, '/pc.css': 1, '/pc.js': 1, '/pc-wifi.js': 1, '/pc-config.js': 1, '/pc-cuadricula.js': 1, '/pc-fotos.js': 1, '/pc-album.js': 1, '/pc-miniaturas.js': 1, '/pc-organizar.js': 1, '/pc-muestra.html': 1, '/pc-muestra.js': 1, '/pc-personalizacion.js': 1, '/pc-nav.js': 1, '/pc-usb.js': 1, '/pc-qr.js': 1, '/pc-reloj.js': 1, '/pc-notas.js': 1, '/pc-novedades.js': 1, '/novedades.json': 1, '/assets/feliz-2027.gif': 1, '/idiomas/pc-en.js': 1, '/assets/fuentes/OFL.txt': 1, '/assets/fuentes/OFL-Outfit.txt': 1, '/assets/fuentes/OFL-JetBrainsMono.txt': 1, '/assets/fuentes/outfit-latin.woff2': 1 };
+var SW = { firma: null, cuerpo: null, etiqueta: '' }, SIN_SW = { '/sw.js': 1, '/canal.html': 1, '/reset.html': 1, '/pc.html': 1, '/pc.css': 1, '/pc.js': 1, '/pc-wifi.js': 1, '/pc-config.js': 1, '/pc-cuadricula.js': 1, '/pc-fotos.js': 1, '/pc-album.js': 1, '/pc-miniaturas.js': 1, '/pc-organizar.js': 1, '/pc-muestra.html': 1, '/pc-muestra.js': 1, '/pc-personalizacion.js': 1, '/pc-nav.js': 1, '/pc-usb.js': 1, '/pc-qr.js': 1, '/pc-reloj.js': 1, '/pc-notas.js': 1, '/pc-novedades.js': 1, '/novedades.json': 1, '/idiomas/pc-en.js': 1, '/assets/fuentes/OFL.txt': 1, '/assets/fuentes/OFL-Outfit.txt': 1, '/assets/fuentes/OFL-JetBrainsMono.txt': 1, '/assets/fuentes/outfit-latin.woff2': 1 };
 function listarWeb(dir, base, a) {
   fs.readdirSync(dir).forEach(function (n) {
     var f = path.join(dir, n), st = fs.statSync(f), u = base + '/' + n;
@@ -136,6 +136,12 @@ async function atender(req, res) {
   // Todo lo que cambia algo exige la cabecera propia.
   if (m !== 'GET' && m !== 'HEAD' && req.headers['x-dockit'] !== '1') return H.json(res, 403, { error: 'missing_header' });
   if (!wifi && /Android/.test(req.headers['user-agent'] || '')) ctx.tabletVista = Date.now();   // la página de la PC muestra si la tablet está conectada
+  // Tablet, celular o automático, según lo elegido en /pc para quien pide (web/nucleo/formato.js). Por cable, al cambiar de túnel se
+  // cierran las conexiones de antes, que siguen entrando por el puerto viejo.
+  if (req.headers['x-pomodoro'] === '1') ctx.pomodoroVisto = Date.now();   // la app no se actualiza sola mientras tanto (modules/sistema/adb.js)
+  var f = p.indexOf('/api/') === 0 && (wifi ? ctx.wifi.formato(req) : ctx.cable.formato(req.socket));
+  if (f) res.setHeader('X-Formato', f);
+  if (!wifi && req.socket.vuelta !== ctx.cable.vuelta()) res.setHeader('Connection', 'close');
   var fn = RUTAS[m + ' ' + p], i;
   if (fn) return fn(req, res, u);
   for (i = 0; i < PREFIJOS.length; i++) if (p.indexOf(PREFIJOS[i][0]) === 0) return PREFIJOS[i][1](req, res, u);
@@ -174,6 +180,7 @@ ctx.subir = function (req, s, cabeza) {
 };
 var srv = http.createServer(ctx.atender);
 srv.on('upgrade', ctx.subir);
+srv.on('connection', function (s) { s.vuelta = ctx.cable.vuelta(); });
 srv.on('error', function (e) {
   if (e.code === 'EADDRINUSE') console.error('El puerto ' + cfg.PUERTO + ' ya está en uso. ¿Hay otro Dockit abierto?');
   else console.error(e.message);

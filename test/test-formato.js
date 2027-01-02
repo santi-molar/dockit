@@ -13,14 +13,15 @@ function abrir(w, h, o) {
   o = o || {};
   doc = { hidden: false, activeElement: null, addEventListener: oir, getElementById: function () { return null; }, querySelector: function () { return { setAttribute: function (a, v) { meta = v; } }; },
     documentElement: { style: { setProperty: function () {}, getPropertyValue: function () { return ''; } }, classList: { add: function (c) { clases[c] = true; }, toggle: function (c, si) { clases[c] = si; } } } };
-  win = { SK: { t: String }, visualViewport: vv, addEventListener: oir, scrollTo: function () {} };
+  var guardado = o.guardado || {}, avisos = 0, sin = o.sinGuardar;
+  win = { SK: { t: String, emit: function (q) { if (q === 'otro-formato') avisos++; } }, visualViewport: vv, addEventListener: oir, scrollTo: function () {} };
   win.parent = o.marco ? {} : win;
-  p = { doc: doc, sk: win.SK, meta: function () { return meta; }, centrada: function () { return !!clases.alargada; }, movil: function () { return !!clases.movil; },
+  p = { doc: doc, sk: win.SK, meta: function () { return meta; }, avisos: function () { return avisos; }, guardado: guardado, clase: function (c) { return !!clases[c]; }, centrada: function () { return !!clases.alargada; }, movil: function () { return !!clases.movil; },
     ver: function (a, b) { vv.width = a; vv.height = b; (oye.resize || []).slice(0, 1).forEach(function (f) { f(); }); },
     pasar: function (ms) { var fin = ahora + ms, x; while ((x = tareas.filter(function (y) { return y.a <= fin; }).sort(function (a, b) { return a.a - b.a; })[0])) { tareas.splice(tareas.indexOf(x), 1); ahora = x.a; x.fn(); } ahora = fin; },
     foco: function (si) { doc.activeElement = si ? { tagName: 'INPUT' } : null; if (!si) (oye.focusout || []).forEach(function (f) { f(); }); } };
   vv.width = (o.visible || [w, h])[0]; vv.height = (o.visible || [w, h])[1];
-  vm.runInNewContext(codigo, { window: win, document: doc, screen: { width: w, height: h }, location: { search: o.buscar || '' }, Date: F, setTimeout: function (fn, ms) { tareas.push({ id: ++n, a: ahora + ms, fn: fn }); return n; }, clearTimeout: function (id) { tareas = tareas.filter(function (x) { return x.id !== id; }); } });
+  vm.runInNewContext(codigo, { window: win, document: doc, screen: { width: w, height: h }, location: { search: o.buscar || '' }, localStorage: { getItem: function (k) { return k in guardado ? guardado[k] : null; }, setItem: function (k, v) { if (sin) throw new Error('lleno'); guardado[k] = v; }, removeItem: function (k) { delete guardado[k]; } }, Date: F, setTimeout: function (fn, ms) { tareas.push({ id: ++n, a: ahora + ms, fn: fn }); return n; }, clearTimeout: function (id) { tareas = tareas.filter(function (x) { return x.id !== id; }); } });
   (oye.load || []).forEach(function (f) { f(); });
   return p;
 }
@@ -49,6 +50,23 @@ p = abrir(1024, 600); p.pasar(9000); x = p.meta(); p.foco(true); p.ver(1024, 280
 p.ver(1024, 600); p.foco(false); p.pasar(2000); t('ni al cerrarlo', p.meta() === x);
 p = abrir(1280, 720, { marco: true }); p.pasar(5000); t('la muestra de /pc no se escala', p.meta() === FIJO && !p.centrada());
 p = abrir(800, 360); p.pasar(5000); t('el celular sigue con su lienzo de 360 de alto', p.movil() && !p.centrada() && escala(p) + '' === '800,1', p.meta());
+
+// Lo elegido en /pc › Dispositivos.
+var G = 'sk.formato';
+p = abrir(960, 540); t('sin nada elegido, una pantalla de 540 es celular', p.movil() && !p.sk.otroFormato());
+p.sk.formatoPC('auto'); p.sk.formatoPC(null); p.sk.formatoPC('basura'); t('«auto» sin nada guardado, sin cabecera o con otra cosa: nada', !(G in p.guardado) && !p.avisos());
+p.sk.formatoPC('tablet'); t('elegir tablet: lo guarda y avisa que hay que armar todo de nuevo', p.guardado[G] === 'tablet' && p.avisos() === 1 && p.sk.otroFormato());
+p.sk.formatoPC('tablet'); t('el mismo de nuevo no avisa', p.avisos() === 1);
+p = abrir(960, 540, { guardado: p.guardado }); t('al recargar, también sin la PC, es una tablet desde antes de dibujar', !p.sk.movil && !p.movil() && !p.sk.otroFormato() && p.centrada(), p.meta());
+p.ver(540, 960); p.pasar(5000); t('chica, vista como tablet y de costado: se puede pedir que la giren', p.clase('de-costado'));
+p.ver(960, 540); p.pasar(5000); t('y al volver, no', !p.clase('de-costado'));
+p.sk.formatoPC('auto'); t('volver a automático lo olvida', !(G in p.guardado) && p.sk.otroFormato());
+p = abrir(1280, 800, { guardado: { 'sk.formato': 'celular' } }); t('una tablet, vista como celular', p.sk.movil && p.movil());
+p = abrir(1280, 800); p.ver(800, 1280); p.pasar(5000); t('una tablet de verdad en vertical sigue como siempre', !p.clase('de-costado'));
+p.sk.formatoPC('tablet'); t('elegir lo que ya era se guarda, sin recargar', p.guardado[G] === 'tablet' && !p.sk.otroFormato());
+p = abrir(960, 540, { sinGuardar: true }); p.sk.formatoPC('tablet'); t('si no se puede guardar, no recarga sin fin', !p.sk.otroFormato());
+p = abrir(960, 540, { guardado: { 'sk.formato': 'constructor' } }); t('algo raro guardado no cuenta', p.sk.movil);
+p = abrir(1280, 800, { buscar: '?formato=tablet', guardado: { 'sk.formato': 'celular' } }); p.sk.formatoPC('auto'); t('?formato manda, y no toca lo guardado', !p.sk.movil && p.guardado[G] === 'celular' && !p.sk.otroFormato());
 
 console.log('\nFormato: ' + ok + ' bien, ' + mal + ' mal');
 process.exitCode = mal ? 1 : 0;

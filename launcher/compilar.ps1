@@ -43,7 +43,7 @@ Invoke-Paso 'manifiesto' { & "$bt\aapt2.exe" link @extra -I $jar -A "$build\asse
 $fuentes = @(Get-ChildItem -Recurse -Filter *.java "$aca\src", "$build\gen" | ForEach-Object { $_.FullName })
 Invoke-Paso 'java' { & "$jdk\bin\javac.exe" -source 8 -target 8 -Xlint:-options -encoding UTF-8 -bootclasspath $jar -d "$build\clases" $fuentes }
 $clases = @(Get-ChildItem -Recurse -Filter *.class "$build\clases" | ForEach-Object { $_.FullName })
-Invoke-Paso 'dex' { & "$bt\d8.bat" --release --min-api 23 --lib $jar --output $build $clases }
+Invoke-Paso 'dex' { & "$bt\d8.bat" --release --min-api 21 --lib $jar --output $build $clases }
 Invoke-Paso 'empaquetar' { & "$jdk\bin\jar.exe" --update --no-manifest --file "$build\base.apk" -C $build classes.dex }
 Invoke-Paso 'alinear' { & "$bt\zipalign.exe" -f -p 4 "$build\base.apk" "$build\alineado.apk" }
 

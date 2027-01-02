@@ -7,6 +7,7 @@
     'el celular': 'the phone',
     'la tablet': 'the tablet',
     'Girá el celular para usar Dockit': 'Rotate your phone to use Dockit',
+    'Girá la tablet para usar Dockit': 'Rotate your tablet to use Dockit',
     'Abrir {0}': 'Open {0}',
     'No se pudo abrir {0}': 'Couldn’t open {0}',
     'Cerrar': 'Close',
@@ -229,7 +230,7 @@
     'Consultando Spotify…': 'Checking Spotify…',
     'Mientras tanto, la barra de abajo maneja lo que suene en la PC.': 'Meanwhile, the bottom bar controls whatever is playing on the PC.',
     'Tus playlists': 'Your playlists',
-    'Spotify limitó la lectura de playlists en esta conexión. Solo se pueden mostrar las playlists propias o copiadas a tu cuenta.': 'Spotify limited playlist access on this connection. Only playlists you own or copied to your account can be shown.',
+    'Spotify no dejó ver tus playlists. Puede que la cuenta no sea Premium o que falte un permiso: reconectala desde la PC.': 'Spotify didn’t allow access to your playlists. The account may not be Premium, or a permission may be missing: reconnect it from the PC.',
     'No se pudieron leer las playlists. Probá de nuevo al volver a esta pantalla.': 'Couldn’t read the playlists. Come back to this screen to try again.',
     // ---------- Ajustes ----------
     'Recargar interfaz': 'Reload interface',

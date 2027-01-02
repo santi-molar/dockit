@@ -419,4 +419,9 @@
   .movil:not(.en-control) #app { display: none; }
   .movil:not(.en-control) .girar { position: fixed; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; font-size: 18px; color: var(--text-2); }
   .movil .girar svg { transform: rotate(90deg); color: var(--primary); }
+  .movil .girar span + span, html:not(.movil) .girar svg + span { display: none; }
+  /* Una pantalla chica vista como tablet, en el control remoto (nucleo/formato.js). */
+  .de-costado.en-control #app { display: none; }
+  .de-costado.en-control .girar { position: fixed; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; padding: 60px; text-align: center; font-size: 56px; color: var(--text-2); }
+  .de-costado .girar svg { width: 160px; height: 160px; transform: rotate(90deg); color: var(--primary); }
 }

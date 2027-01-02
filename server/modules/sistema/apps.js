@@ -167,7 +167,11 @@ function lado(b) {
   return 0;
 }
 
-// o: { file, dir, log, platform, spawn, execFile, steamPath, sitio }
+// Suspender la PC. Si Windows no quiere, PowerShell sale con error y queda en el registro.
+var ORDEN_SUSPENDER = "$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.Windows.Forms; " +
+  "if (-not [System.Windows.Forms.Application]::SetSuspendState([System.Windows.Forms.PowerState]::Suspend, $false, $false)) { throw 'Windows no la suspendio' }";
+
+// o: { file, dir, log, platform, spawn, execFile, steamPath, sitio, antesDeSuspender, ordenSuspender (solo las pruebas) }
 function create(o) {
   o = o || {};
   var log = o.log || function () { }, platform = o.platform || process.platform;
@@ -479,6 +483,22 @@ function create(o) {
         function (err, so) { ok(!err && /^ok\s*$/m.test(String(so || ''))); });
     });
   }
+  // o.antesDeSuspender(seguir): lo que hay que terminar antes (apagar las pantallas de los dispositivos). Mientras tanto, otro pedido no suma nada.
+  // Las pruebas usan un simulador (DOCKIT_SUSPENDER_HELPER, un .js): nunca suspenden la PC.
+  var suspendiendo = false;
+  function suspender() {
+    if (suspendiendo) return;
+    suspendiendo = true;
+    (o.antesDeSuspender || function (seguir) { seguir(); })(function () {
+      var simulado = process.env.DOCKIT_SUSPENDER_HELPER;
+      suspendiendo = false;
+      // Sin detached: PowerShell se queda sin consola y termina enseguida, con código 0 y sin ejecutar nada.
+      execFile(simulado ? process.execPath : 'powershell.exe', simulado ? [simulado] : ['-NoProfile', '-NonInteractive', '-Command', o.ordenSuspender || ORDEN_SUSPENDER],
+        { windowsHide: true }, function (e, so, se) {
+          if (e) log('No se pudo suspender la PC: ' + (String(se || '').trim() || e.message).replace(/\s+/g, ' ').slice(0, 300));
+        });
+    });
+  }
   // Acciones de Windows. Bloquear no va por teclas: Win+L no se puede simular con SendInput.
   function accion(a) {
     var hecho = { status: 200, body: { ok: true } };
@@ -488,9 +508,7 @@ function create(o) {
     else if (a === 'tareas') start('taskmgr.exe', [], { detached: true, stdio: 'ignore' });
     else if (a === 'explorador') start('explorer.exe', [], { detached: true, stdio: 'ignore' });
     else if (a === 'descargas') start('explorer.exe', ['shell:Downloads'], { detached: true, stdio: 'ignore' });
-    else if (a === 'suspender') start('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
-      'Add-Type -AssemblyName System.Windows.Forms; [void][System.Windows.Forms.Application]::SetSuspendState([System.Windows.Forms.PowerState]::Suspend, $false, $false)'],
-      { detached: true, stdio: 'ignore', windowsHide: true });
+    else if (a === 'suspender') suspender();   // contesta enseguida, sin esperar las pantallas
     else if (a !== 'control') return Promise.resolve({ status: 400, body: { error: 'bad_app' } });
     return Promise.resolve(hecho);
   }

@@ -40,9 +40,9 @@ function crear(log) {
       if (req.method === 'GET') log('WiFi: se descargó la app desde', req.socket.remoteAddress);
       return archivo(req, res, a.archivo, { 'Content-Type': 'application/vnd.android.package-archive', 'Content-Length': a.bytes, 'Content-Disposition': 'attachment; filename="' + NOMBRE + '.apk"' });
     }
-    if (/iPhone|iPad|iPod/.test(ua)) return pagina(res, 200, TX.t('Dockit es para Android'), p(TX.t('Abrí esta dirección en la tablet o el celular donde lo vas a usar. Necesita Android 6 o más nuevo.')));
-    if (v && +v[1] < 6) return pagina(res, 200, TX.t('Este Android es muy viejo'), p(TX.t('Tiene Android {0} y Dockit necesita Android 6 o más nuevo.', v[1])));
-    pagina(res, 200, TX.t('Instalá Dockit'), p(TX.t('Versión {0} · {1} KB', a.version, Math.ceil(a.bytes / 1024))) + (v ? '' : p(TX.t('Abrí esta dirección en la tablet o el celular donde lo vas a usar. Necesita Android 6 o más nuevo.'))) + '<a href="/apk/' + encodeURIComponent(NOMBRE) + '.apk">' + H.esc(TX.t('Descargar')) + '</a><ol>' +
+    if (/iPhone|iPad|iPod/.test(ua)) return pagina(res, 200, TX.t('Dockit es para Android'), p(TX.t('Abrí esta dirección en la tablet o el celular donde lo vas a usar. Necesita Android 5 o más nuevo.')));
+    if (v && +v[1] < 5) return pagina(res, 200, TX.t('Este Android es muy viejo'), p(TX.t('Tiene Android {0} y Dockit necesita Android 5 o más nuevo.', v[1])));
+    pagina(res, 200, TX.t('Instalá Dockit'), p(TX.t('Versión {0} · {1} KB', a.version, Math.ceil(a.bytes / 1024))) + (v ? '' : p(TX.t('Abrí esta dirección en la tablet o el celular donde lo vas a usar. Necesita Android 5 o más nuevo.'))) + '<a href="/apk/' + encodeURIComponent(NOMBRE) + '.apk">' + H.esc(TX.t('Descargar')) + '</a><ol>' +
       [TX.t('Cuando termine la descarga, abrí el archivo.'), TX.t('Si Android lo pide, permití que el navegador instale apps. Lo pide porque Dockit no viene de Play Store.'), TX.t('Abrí Dockit y escribí el código que muestra la PC.')].map(function (x) { return '<li>' + H.esc(x) + '</li>'; }).join('') + '</ol>');
   }
   return {

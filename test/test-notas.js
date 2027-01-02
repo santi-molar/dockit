@@ -7,6 +7,21 @@ function medir(s) { return s.length * 0.5; }   // cada letra, medio cuadrado
 function lista(n, hechas) { var l = [], i; for (i = 0; i < n; i++) l.push({ id: 'm' + i, t: 'Tarea ' + i, ok: i < (hechas || 0) }); return l; }
 var C = { w: 150, h: 152, max: 22, fila: 36 };
 
+// El toque que frena la lista. Con un elemento de mentira: oye lo mismo que uno real.
+function freno() {
+  var oye = {}, vale = false, r = { scrollTop: 0, addEventListener: function (n, f) { oye[n] = f; } }, corrida = N.frenar(r, function () { return vale; });
+  function mueve(y, ms) { r.scrollTop = y; oye.scroll({ timeStamp: ms }); }
+  // Si el toque llega a la tarea.
+  function toca(ms, entre) { var pasa = true; oye.touchstart({ timeStamp: ms }); if (entre) entre(); oye.touchend({}); oye.click({ stopPropagation: function () { pasa = false; }, preventDefault: function () { } }); return pasa; }
+  t('tocar con la lista quieta vale, también recién abierta', toca(10) && toca(60));
+  mueve(40, 1000); t('el toque que la frena no vale y el siguiente sí', !toca(1030) && toca(1080));
+  mueve(50, 2000); t('ya quieta, vale', toca(2200));
+  t('si se seguía moviendo con el dedo apoyado, no vale', !toca(3000, function () { mueve(60, 3010); }) && toca(3060));
+  r.scrollTop = 70; t('ni si se movió y el aviso todavía no llegó', !toca(4000)); mueve(71, 4010);
+  r.scrollTop = 20; corrida(); oye.scroll({ timeStamp: 5000 }); t('correrla por código no cuenta: se puede tildar enseguida', toca(5010));
+  mueve(30, 6000); oye.touchstart({ timeStamp: 6010 }); oye.touchcancel({}); t('deslizar de nuevo no se come el toque que sigue', toca(6300));
+  mueve(40, 7000); vale = true; t('«N más» varias veces seguidas vale', toca(7020));
+}
 function cuentas() {
   var a;
   t('renglones: corta por palabras', N.renglones('aaaa bbbb cccc', 50, 10, medir) === 2 && N.renglones('a\nb\n', 50, 10, medir) === 3);
@@ -17,10 +32,44 @@ function cuentas() {
   a = N.ajustar({ k: 'lista', items: lista(9, 3) }, C, medir);
   t('si no entran, primero las pendientes y se dice cuántas faltan', a.items[0].id === 'm3' && a.items.every(function (m) { return !m.ok; }) && a.items.length + a.mas === 9 && a.items.length * 36 + a.lh <= C.h, JSON.stringify(a));
   a = N.ajustar({ k: 'lista', items: [{ id: 'a', t: new Array(40).join('largo '), ok: false }] }, C, medir); t('siempre se ve al menos una', a.items.length === 1);
-  a = N.lugar({ k: 'texto', s: 2, x: 500, y: -20 }); t('una nota no se sale del tablero', a.x + a.w === N.ANCHO && a.y === 0);
+  a = N.ajustar({ k: 'lista', items: lista(9, 3) }, C, medir); t('una lista larga trae también las que no se ven, en el mismo orden', a.todas.length === 9 && a.items.every(function (m, i) { return m === a.todas[i]; }) && a.todas.slice(-3).every(function (m) { return m.ok; }));
+  a = N.ajustar({ k: 'lista', items: lista(9, 3) }, Object.assign({ quietas: { m1: 1, m8: 2 } }, C), medir); t('una recién tildada o destildada no cambia de lugar', a.todas[0].id === 'm1' && a.todas[8].id === 'm8', a.todas.map(function (m) { return m.id; }).join());
+  a = N.ajustar({ k: 'lista', items: lista(3) }, C, medir); t('si entra todo no hay nada para recorrer', !a.mas && !a.todas && !N.ajustar({ k: 'texto', t: 'Hola' }, C, medir).sobra && N.ajustar({ k: 'texto', t: new Array(60).join('palabra ') }, C, medir).sobra);
+  t('«N más» no deja asomar medio renglón', N.tapa([36, 72, 108, 144, 180, 216], 150, 18) === 42 && N.tapa([36, 90, 144, 200], 152, 18) === 22 && N.tapa([400, 440], 152, 18) === 22 && N.tapa(null, 152, 18) === 152 - 7 * 18);
+  freno();
+  t('nada fijo adentro de lo que se desplaza: en la Tab 2 baja a la mitad de cuadros', !/sticky/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'web', 'styles', 'notas.css'), 'utf8')));
+  a = N.lugar({ k: 'texto', s: 2, x: 500, y: -20, g: 0 }); t('una nota no se sale del tablero: quedan 8 px', a.x + a.w === 596 - 8 && a.y === 8, JSON.stringify(a));
+  tablero();
   t('dibujo: un punto solo se ve, y la curva pasa por el medio', N.curva('5 6') === 'M5 6L5 6' && N.curva('0 0 10 0 10 10') === 'M0 0Q10 0 10 5L10 10');
   t('dibujo: el centro de la nota es el centro del papel, sin salirse', N.punto(0, 1.46, 180, 146).join() === '500,375' && N.punto(999, -999, 180, 146).join() === '1000,0');
   a = N.hueco([{ k: 'texto', s: 2, x: 0, y: 0 }], 'texto', 0); t('una nueva busca un lugar libre', a.x >= 200 || a.y >= 196, JSON.stringify(a));
+}
+
+// En cualquier tablero, tamaño y giro: las esquinas de la nota girada quedan a 8 px o más del borde, y contra un borde, a 8 justos.
+function tablero() {
+  var bien = true, borde = true, vuelta = true, sigue = true, T = [[596, 342], [628, 342], [596, 388], [628, 388]], n, m, p, a, c, g, s, xs, ys;
+  ['texto', 'lista', 'imagen', 'dibujo'].forEach(function (k) {
+    for (s = 0; s < 3; s++) for (g = -N.GIRO; g <= N.GIRO; g += 5) T.forEach(function (x) {
+      var t0 = { w: x[0], h: x[1] };
+      [[0, 0], [1, 1], [0, 1], [.4, .7]].forEach(function (f) {
+        n = { k: k, s: s, g: g }; N.ponerParte(n, { x: f[0], y: f[1] });
+        p = N.lugar(n, t0); a = g * Math.PI / 180; xs = []; ys = [];
+        [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) { var dx = e[0] * p.w / 2, dy = e[1] * p.h / 2; xs.push(p.x + p.w / 2 + dx * Math.cos(a) - dy * Math.sin(a)); ys.push(p.y + p.h / 2 + dx * Math.sin(a) + dy * Math.cos(a)); });
+        c = [Math.min.apply(null, xs), Math.min.apply(null, ys), t0.w - Math.max.apply(null, xs), t0.h - Math.max.apply(null, ys)];
+        if (c.some(function (v) { return v < 8 - 1e-6; })) bien = false;
+        if (f[0] % 1 === 0 && (Math.abs(c[f[0] ? 2 : 0] - 8) > 1e-6 || Math.abs(c[f[1] ? 3 : 1] - 8) > 1e-6)) borde = false;
+        m = { k: k, s: s, g: g }; N.poner(m, p.x, p.y, t0);
+        if (m.x !== n.x || m.y !== n.y) vuelta = false;
+        m = N.parte(n); n.s = (s + 1) % 3; N.ponerParte(n, m);
+        if (f[0] % 1 === 0 && (N.parte(n).x !== f[0] || N.parte(n).y !== f[1])) sigue = false;
+      });
+    });
+  });
+  t('tablero: ninguna nota girada pasa los 8 px del borde', bien);
+  t('tablero: contra un borde quedan 8 px justos, en cualquier medida', borde);
+  t('tablero: poner() deshace la cuenta de lugar()', vuelta);
+  t('tablero: al cambiar de tamaño sigue contra el mismo borde', sigue);
+  n = { k: 'texto', s: 1, g: 0 }; N.poner(n, -500, 9999, N.DE_FABRICA); t('tablero: lo que se arrastra más allá se frena en el borde', n.x === 0 && n.y === N.ALTO - 160);
 }
 
 async function servidor() {

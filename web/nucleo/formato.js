@@ -2,6 +2,8 @@
 // se escala al alto y va centrado, con franjas a los costados (clase "alargada" en <html>). Celular (lado corto de menos de 600 px): SK.movil, la clase
 // "movil" en <html> y un lienzo de 360 px de alto y ancho flexible (640 en 16:9, 800 en 20:9) que el viewport escala a
 // la pantalla real. Las medidas del celular están en styles/celular.css (boceto: docs/bocetos/celular.html).
+// En /pc › Dispositivos se puede elegir uno a mano para cada dispositivo: llega en las respuestas de la PC (X-Formato, nucleo/api.js)
+// y queda guardado (localStorage sk.formato), para dibujar bien desde el primer cuadro y también sin la PC.
 // Va en el <head>, antes de dibujar. ?formato=celular | tablet lo fuerza, para probar en la PC.
 //
 // Notch: la página ocupa toda la pantalla (viewport-fit=cover) y #app se corre solo del lado de la cámara (--izq y
@@ -13,7 +15,20 @@
   var SK = window.SK = window.SK || {}, q = /[?&]formato=(celular|tablet)(&|$)/.exec(location.search);
   var ALTO = 360, ANCHO = 640, ESPERA = 4000, raiz = document.documentElement, meta = document.querySelector('meta[name="viewport"]');
   var F = null, puesto = '', libre = 0, achicar = 0, abierta = Date.now(), otra = [];   // F: tamaño aplicado { w, h } en px del dispositivo
-  SK.movil = q ? q[1] === 'celular' : Math.min(screen.width, screen.height) < 600;
+  var chica = Math.min(screen.width, screen.height) < 600, elegido = guardado();
+  function guardado() { var v = null; try { v = localStorage.getItem('sk.formato'); } catch (e) { /* sin almacenamiento */ } return v === 'tablet' || v === 'celular' ? v : ''; }
+  function celular(f) { return f ? f === 'celular' : chica; }
+  SK.movil = q ? q[1] === 'celular' : celular(elegido);
+  // Lo elegido en la PC: 'auto', 'tablet' o 'celular'. Sin la cabecera no cambia nada. Se aplica recargando (arranque.js), y solo
+  // si se pudo guardar: si no, recargaría sin fin.
+  SK.formatoPC = function (v) {
+    if (q || !/^(auto|tablet|celular)$/.test(v || '')) return;
+    if (v === 'auto') v = '';
+    if (v === guardado()) return;
+    try { if (v) localStorage.setItem('sk.formato', v); else localStorage.removeItem('sk.formato'); } catch (e) { /* sin almacenamiento */ }
+    if (SK.emit) SK.emit('otro-formato');
+  };
+  SK.otroFormato = function () { return !q && celular(guardado()) !== SK.movil; };
   SK.equipo = SK.movil ? SK.t('el celular') : SK.t('la tablet');
   // El lienzo de la tablet en w × h: { s: escala, ancho: el de la página, en px del lienzo }, o null si ya entra entero escalado al ancho.
   // Hasta 4 px de menos no se notan: son redondeos de las 16:10.
@@ -41,6 +56,8 @@
     var l = SK.lienzoTablet(w, h);
     F = { w: w, h: h };
     raiz.classList.toggle('alargada', !!l);
+    // Una pantalla chica que se eligió ver como tablet: la app la deja girar en el control remoto, como a un celular. Ahí se pide volver a girarla.
+    raiz.classList.toggle('de-costado', chica && w < h);
     if (l) escalar(l.ancho, l.s); else if (puesto) escalar(1280, +(w / 1280).toFixed(3));
   }
   function aplicar(w, h) {

@@ -15,6 +15,7 @@ import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.os.Build;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -121,7 +122,8 @@ class Enlace {
             s = new DatagramSocket();
             s.setBroadcast(true);
             Network red = casa();
-            if (red != null) try { red.bindSocket(s); } catch (IOException e) { /* una VPN puede no dejar */ }
+            // Android 5.0 no puede atar esta búsqueda a una red (sí las conexiones): sale por la que elija Android.
+            if (red != null && Build.VERSION.SDK_INT >= 22) try { red.bindSocket(s); } catch (IOException e) { /* una VPN puede no dejar */ }
             s.setSoTimeout(500);
             byte[] q = "DOCKIT1?".getBytes("UTF-8"), b = new byte[1024];
             for (int i = 0; i < 3; i++) {

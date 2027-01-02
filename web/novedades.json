@@ -1,6 +1,41 @@
 {
   "versiones": [
     {
+      "v": "0.9.0",
+      "novedades": [
+        { "probar": "s:dispositivos",
+          "es": ["Tablet o celular, como elijas", "Si Dockit se confunde, decile cómo ver cada dispositivo."],
+          "en": ["Tablet or phone, your call", "If Dockit gets it wrong, choose how each device is shown."] },
+        { "probar": "w:notas",
+          "es": ["Las notas largas se deslizan", "Recorrelas con el dedo y tildá todo sin salir de Inicio."],
+          "en": ["Long notes now scroll", "Swipe through them and tick everything right from Home."] },
+        { "probar": "w:reloj",
+          "es": ["El reloj, más chico", "Ahora también en 1 × 2, en los cuatro estilos."],
+          "en": ["A smaller clock", "Now in 1 × 2 too, in all four styles."] },
+        { "probar": "s:general",
+          "es": ["Las pantallas descansan con la PC", "Al suspenderla desde Dockit, se apagan las que van por USB."],
+          "en": ["Screens rest with your PC", "Put it to sleep from Dockit and USB screens turn off too."] }
+      ],
+      "otros": {
+        "es": [
+          "En la tablet, el tablero de Notas ocupa todo el widget, con el mismo margen en los cuatro lados.",
+          "El ícono de Dockit en la bandeja de Windows es más chico y más nítido.",
+          "Si Spotify no deja ver tus playlists, Dockit te dice qué puede pasar y qué hacer.",
+          "La app para Android ahora también se instala en Android 5, de forma experimental.",
+          "Por cable, la app del dispositivo se actualiza sola cuando Dockit trae una más nueva.",
+          "Suspender la PC desde Dockit vuelve a funcionar."
+        ],
+        "en": [
+          "On tablets, the Notes board fills the whole widget, with the same margin on all four sides.",
+          "Dockit’s icon in the Windows tray is smaller and sharper.",
+          "If Spotify won’t show your playlists, Dockit tells you what may be wrong and what to do.",
+          "The Android app now installs on Android 5 too, as an experimental option.",
+          "Over USB, the app on your device updates itself when Dockit comes with a newer one.",
+          "Putting your PC to sleep from Dockit works again."
+        ]
+      }
+    },
+    {
       "v": "0.8.0",
       "arreglos": [
         { "v": "0.8.1", "es": ["En tablets con la pantalla más alargada que 16:10, la vista entra entera y ya no se corta abajo."], "en": ["On tablets with a screen wider than 16:10, everything fits and the bottom is no longer cut off."] }

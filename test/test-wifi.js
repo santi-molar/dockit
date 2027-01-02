@@ -176,6 +176,13 @@ async function main() {
     t('abre la interfaz', r.s === 200 && /<html/.test(r.b) || r.s === 200);
     t('lee el mezclador, los accesos y la sesión', (await wifi(tok, 'GET', '/api/apps')).s === 200 && (await wifi(tok, 'GET', '/api/auth/status')).s === 200);
     t('lee la personalización, que se cambia en la PC', (await wifi(tok, 'GET', '/api/interfaz')).s === 200);
+    // «Se ve como»: el id viene de la vinculación. Los vinculados con una versión anterior quedan en automático.
+    function formato(x) { var m = /\r\nX-Formato: (\w+)/i.exec(x.b); return m ? m[1] : null; }
+    r = [formato(await wifi(tok, 'GET', '/api/interfaz'))];
+    f = (await pc('POST', '/api/wifi/dispositivo', { id: id, formato: 'tablet' })).d.dispositivos.filter(function (x) { return x.id === id; })[0]; r.push(f.formato, formato(await wifi(tok, 'GET', '/api/interfaz')));
+    await pc('POST', '/api/wifi/dispositivo', { id: id, formato: 'toString' }); r.push(formato(await wifi(tok, 'GET', '/api/interfaz')));
+    await pc('POST', '/api/wifi/dispositivo', { id: id, formato: 'auto' }); r.push(formato(await wifi(tok, 'GET', '/api/interfaz')));
+    t('formato: automático, se elige en la PC y se vuelve atrás', r.join() === 'auto,tablet,tablet,tablet,auto');
     t('la API de Spotify pasa al proxy', (await wifi(tok, 'GET', '/api/s/me')).s === 401);
     l = [['POST', '/api/apps/save'], ['POST', '/api/apps/examinar'], ['POST', '/api/apps/icono'], ['GET', '/api/apps/detalle'], ['GET', '/api/apps/installed'], ['POST', '/api/settings'], ['POST', '/api/config'], ['POST', '/api/auth/logout'], ['GET', '/api/mfy/login'], ['GET', '/api/mfy/estado'], ['POST', '/api/mfy/logout'],
       ['GET', '/login'], ['GET', '/callback'], ['GET', '/pc'], ['GET', '/pc.html'], ['GET', '/pc.js'], ['GET', '/PC.html'], ['GET', '//x//pc.html'], ['GET', '/pc-wifi.js'], ['GET', '/pc-organizar.js'], ['GET', '/pc-muestra.html'],
@@ -212,7 +219,8 @@ async function main() {
     t('la página muestra la versión y el botón', r.s === 200 && /9\.1/.test(r.t) && /href="\/apk\/Dockit\.apk"/.test(r.t));
     r = await plano('/apk/Dockit.apk');
     t('baja la app entera, como app de Android', r.s === 200 && r.b.equals(APK) && r.h['content-type'] === 'application/vnd.android.package-archive' && /attachment/.test(r.h['content-disposition']));
-    t('en un iPhone o un Android viejo lo dice y no la ofrece', !/href/.test((await plano('/apk', 'iPhone')).t) && /5/.test((await plano('/apk', 'Linux; Android 5.1; X')).t) && !/href/.test((await plano('/apk', 'Linux; Android 5.1; X')).t));
+    t('en un iPhone o un Android viejo lo dice y no la ofrece', !/href/.test((await plano('/apk', 'iPhone')).t) && /Android 4 /.test((await plano('/apk', 'Linux; Android 4.4.2; X')).t) && !/href/.test((await plano('/apk', 'Linux; Android 4.4.2; X')).t));
+    t('en Android 5 se ofrece', /href="\/apk\/Dockit\.apk"/.test((await plano('/apk', 'Linux; Android 5.0; X')).t) && /href="\/apk\/Dockit\.apk"/.test((await plano('/apk', 'Linux; Android 5.1.1; X')).t));
     l = ['/', '/pc', '/api/meta', '/api/wifi', '/api/wifi/codigo', '/apk/../pc.html', '/apk/..%2fwifi.json', '/apk/dockit-launcher.json', '//apk'];
     for (i = 0, f = []; i < l.length; i++) if ((r = await plano(l[i])).s !== 404) f.push(l[i] + ' ' + r.s);
     t('sin cifrar no se llega a nada más de Dockit' + (f.length ? ': ' + f.join(', ') : ''), !f.length && (await plano('/apk', null, 'POST')).s === 405);
@@ -286,7 +294,7 @@ async function main() {
   cp.spawn = cp.exec = cp.execFile = falso;
   var apps = tmpDir();
   fs.writeFileSync(path.join(apps, 'apps.json'), JSON.stringify({ apps: [{ id: 'susp', name: 'Suspender', type: 'accion', accion: 'suspender' }] }));
-  var mod = require('../server/modules/sistema').crear({ cfg: { APPS: apps, DATOS: dir }, log: function () { }, modulos: {} });
+  var mod = require('../server/modules/sistema').crear({ cfg: { APPS: apps, DATOS: dir }, log: function () { }, modulos: {}, config: { get: function () { return { pantallas: false }; } } });
   function lanzar(energia) {
     return new Promise(function (ok) {
       var q = new (require('stream').PassThrough)(); q.socket = { dockit: { d: { energia: energia } } }; q.end('{"app":"susp"}');

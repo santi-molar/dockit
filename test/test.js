@@ -79,6 +79,29 @@ var pass = 0, fail = 0;
 function t(name, cond) { if (cond) { pass++; console.log('  OK   ' + name); } else { fail++; console.log('  FALLA ' + name); } }
 function J(o) { return { body: JSON.stringify(o) }; }
 function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+// El mezclador sin uso, con una copia propia del módulo que espera 600 ms en lugar de 10 minutos.
+async function sinUso() {
+  var cp = require('child_process'), ruta = require.resolve('../server/modules/audio/mixer'), antes = require.cache[ruta], spawn = cp.spawn, hijos = [], i, r, m;
+  function vivo(h) { return h.exitCode === null && h.signalCode === null; }
+  delete require.cache[ruta];
+  process.env.DOCKIT_MIXER_IDLE = '600';
+  cp.spawn = function () { var h = spawn.apply(cp, arguments); hijos.push(h); return h; };
+  try {
+    m = require('../server/modules/audio/mixer');
+    for (i = 0; i < 6; i++) { r = await m.request('list'); await sleep(250); }
+    t('mezclador en uso: no se cierra', r.ok && hijos.length === 1 && vivo(hijos[0]), hijos.length);
+    await sleep(900); t('sin uso se cierra', !vivo(hijos[0]));
+    m.warm(); r = await m.request('list'); t('y al volver a usarlo se abre, sin error', r.ok && r.sessions.length === 4 && hijos.length === 2, hijos.length);
+    await sleep(1100); m.warm(); await sleep(200); t('el precalentado no lo vuelve a abrir', hijos.length === 2 && !vivo(hijos[1]), hijos.length);
+    for (i = 0; i < 3; i++) { r = await m.request('list'); await sleep(595 + i * 5); r = r.ok && (await m.request('list')).ok; if (!r) break; await sleep(900); }
+    t('un pedido justo cuando se cierra no da error', r === true);
+    m.request('volume', { key: 'hang', volume: 1 }).catch(function () { }); i = hijos.length; await sleep(900);
+    t('con un pedido en curso, espera', vivo(hijos[i - 1]));
+    hijos[i - 1].kill(); await sleep(100);
+  } finally {
+    cp.spawn = spawn; delete process.env.DOCKIT_MIXER_IDLE; delete require.cache[ruta]; if (antes) require.cache[ruta] = antes;
+  }
+}
 
 (async function () {
   var sp = mockSpotify(), lr = mockLrc();
@@ -427,11 +450,12 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     r = await call('POST', '/api/mixer/default', J({ id: '{0.0.0.00000000}.{dead-beef-9}' })); t('id inexistente → 404', r.s === 404);
     r = await call('POST', '/api/mixer/default', J({ id: 'calc.exe & dir' })); t('id con formato inválido → 400', r.s === 400);
     r = await call('POST', '/api/mixer/default', { body: '{"id":"{0.0.0.00000000}.{aaaa-1}"}', cors: false }); t('cambiar salida sin X-Dockit → 403', r.s === 403);
-    // Precalentado (server/modules/audio/mixer.js): deja el ayudante abierto y lo vuelve a iniciar si se cayó, sin errores a la vista.
+    // Precalentado (server/modules/audio/mixer.js): abre el ayudante una vez, sin errores a la vista. Sin uso se cierra, y vuelve al usarlo.
     process.env.DOCKIT_MIXER_HELPER = path.join(__dirname, 'mocks', 'mock-mixer.js');
     var mx = require('../server/modules/audio/mixer'); mx.warm(); r = await mx.request('list'); t('precalentado: el ayudante queda listo', r.ok === true);
     r = await mx.request('volume', { key: 'boom', volume: 1 }).then(function () { return null; }, function (e) { return e.code; }); t('ayudante caído: falla controlada', r === 'helper_failed');
-    mx.warm(); await new Promise(function (ok) { setTimeout(ok, 2100); }); mx.warm(); r = await mx.request('list'); t('el próximo ciclo lo vuelve a iniciar', r.ok === true);
+    await sleep(2100); r = await mx.request('list'); t('el próximo pedido lo vuelve a iniciar', r.ok === true);
+    await sinUso();
     r = await call('POST', '/api/mixer/volume', J({ key: 'boom', volume: 5 })); t('si el ayudante se cae → 503 (sin tumbar el servidor)', r.s === 503);
     r = await call('GET', '/api/s/me/player'); t('Spotify sigue funcionando tras la caída del mezclador', r.s === 200);
     await sleep(2300); r = await call('GET', '/api/mixer'); t('el ayudante se reinicia solo', r.s === 200 && r.j.sessions.length === 4);

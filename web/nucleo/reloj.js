@@ -164,6 +164,36 @@
     }
   };
 
+  // 1 × 2, en la tablet y en el celular (c): 165 u 87 de alto y w de ancho. Con clima, el día va corto.
+  function debajo(d, m, y, c) {
+    var t = c ? 14 : 20;
+    return d.clima ? texto(m - (c ? 13.4 : 19), y, t, 600, P, corto(d), 'end') + icono(d.clima, m + (c ? 3.2 : 5.5), y - (c ? 14.4 : 19.2), c ? 18 : 24) + texto(m + (c ? 25.5 : 35.5), y, t, 500, T3, grados(d.clima)) :
+      texto(m, y, t, 600, P, d.dia + ' ' + d.n, 'middle');
+  }
+  function hasta(max, w) { return +Math.min(max, w).toFixed(1); }
+  var DOS = {
+    clasico: function (d, w, c) {
+      var t = hasta(c ? 60 : 102, w * .36);
+      return finas(w / 2, c ? 52 : 99, t, (-t / 30).toFixed(1), +(t * .075).toFixed(1), d, T3, T, 'middle').replace('font-weight="500"', 'font-weight="400"') + debajo(d, w / 2, c ? 77 : 144, c);
+    },
+    gordo: function (d, w, c) {
+      return gordas(w / 2, c ? 54 : 103, hasta(c ? 60 : 106, w * .345), 'var(--bg)', [[d.h, P, 'var(--reloj-2)'], [':', T3], [d.m, T, 'var(--text-2)']], 'middle') + debajo(d, w / 2, c ? 78 : 146, c);
+    },
+    pildora: function (d, w, c) {
+      var s = c ? 4 : 8, a = (w - s) / 2, h = c ? 87 : 165, x = a / 2, x2 = w - a / 2, t = c ? 46 : 86, y = c ? 52 : 101, t2 = c ? 13 : 18, y2 = c ? 71 : 134;
+      function cifra(x, color, n) { return claro(x, y, t, c ? -1.4 : -2.6, color, n); }
+      return pildora(0, 0, a, h, PC) + pildora(w - a, 0, a, h, P) + cifra(x, P, d.h) + cifra(x2, OP, d.m) +
+        (d.clima ? icono(d.clima, x - (c ? 22 : 30), y2 - (c ? 13 : 18), c ? 16 : 22) + texto(x - (c ? 2 : 3), y2, t2, 600, OPC, grados(d.clima)) : texto(x, y2, t2, 600, OPC, d.dia.slice(0, 3), 'middle')) +
+        texto(x2, y2, t2, 600, OP, d.clima ? corto(d) : d.n, 'middle');
+    },
+    galleta: function (d, w, c) {
+      var r = c ? 43.5 : 82.5, x = (w + (c ? 88 : 164)) / 2, t = c ? 15 : hasta(23, (w - 196) / 3.05), libre = w - (c ? 104 : 196);   // libre: lo que entra en la franja, al lado de la galleta
+      return conGalleta(r, r, r, OPC, [[r, c ? 14 : 28, w - r, c ? 59 : 109]], PC, 'var(--reloj-lente)') + (c ? cifrasGalleta(r, 42, 75, 41, d) : cifrasGalleta(r, 80, 143, 78, d)) +
+        (d.clima ? texto(x, c ? 39 : 77, t, 600, OPC, corto(d), 'middle', libre) + icono(d.clima, +(x - t * 1.45).toFixed(1), c ? 46 : 89, +(t * 1.2).toFixed(1)) + texto(x, c ? 60.5 : 110, t, 500, OPC, grados(d.clima)) :
+          texto(x, c ? 40 : 78, t, 600, OPC, d.dia.slice(0, 3), 'middle', libre) + texto(x, c ? 63 : 116, c ? 22 : 36, 600, OPC, d.n, 'middle'));
+    }
+  };
+
   function climaS(d, y) {
     var c = d.clima;
     return c ? '<g data-centro="640">' + icono(c, 543, y - 21, 26) + texto(580, y, 24, 400, 'var(--text-3)', grados(c) + (c.desc ? ' · ' + c.desc : '')) + '</g>' : '';
@@ -209,8 +239,9 @@
   SK.relojes = {
     datos: datos, clima: clima, ajustar: ajustar, svg: svg, texto: texto, tramo: tramo, gordas: gordas, finas: finas, pildora: pildora, conGalleta: conGalleta, cifrasGalleta: cifrasGalleta,
     galleta: galleta,   // el contorno, también para las fotos
-    widget: function (k, z, d, w) { return svg('0 0 ' + (CAJA[z] || w + ' 165'), '100%', '100%', A[k][z](d, w)); },
-    celular: function (k, z, d, w) { w = Math.max(w, ANGOSTO[k]); return svg('0 0 ' + (z === 'm' ? '174 182' : w + ' 87'), '100%', '100%', B[k][z](d, w)); },
+    // En 1 × 2, con menos de 255 de ancho (164 en el celular) se achica entero.
+    widget: function (k, z, d, w) { if (z === 'h') { w = Math.max(w, 255); return svg('0 0 ' + w + ' 165', '100%', '100%', DOS[k](d, w, false)); } return svg('0 0 ' + (CAJA[z] || w + ' 165'), '100%', '100%', A[k][z](d, w)); },
+    celular: function (k, z, d, w) { w = Math.max(w, z === 'h' ? 164 : ANGOSTO[k]); if (z === 'h') return svg('0 0 ' + w + ' 87', '100%', '100%', DOS[k](d, w, true)); return svg('0 0 ' + (z === 'm' ? '174 182' : w + ' 87'), '100%', '100%', B[k][z](d, w)); },
     S: function (k, d, chico) { return svg(chico ? RECORTE_S[k] : '0 0 1280 800', '100%', '100%', S[k](d, chico)); }
   };
 })();

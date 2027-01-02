@@ -35,6 +35,10 @@ if (!fs.existsSync(EXE)) { console.log('Falta ' + EXE + ': compilalo con app\\co
     cp.execFileSync('powershell.exe', ['-NoProfile', '-Command', 'Add-Type \'using System; using System.Text; using System.Runtime.InteropServices; public static class W { delegate bool F(IntPtr h, IntPtr l); [DllImport("user32.dll")] static extern bool EnumWindows(F f, IntPtr l); [DllImport("user32.dll")] static extern int GetClassName(IntPtr h, StringBuilder s, int n); [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr h, out int p); [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l); public static void Mandar(int pid, int m, int w) { EnumWindows(delegate(IntPtr h, IntPtr l) { int p; GetWindowThreadProcessId(h, out p); var s = new StringBuilder(200); GetClassName(h, s, 200); if (p == pid && s.ToString().StartsWith(".NET-BroadcastEventWindow")) SendMessage(h, m, (IntPtr)w, IntPtr.Zero); return true; }, IntPtr.Zero); } }\'; ' +
       avisos.map(function (a) { return '[W]::Mandar(' + h.pid + ',' + a[0] + ',' + a[1] + ')'; }).join('; ')]);
   }
+  // Lo que dice la ventana fuera de la página, según Windows: los textos a la vista, sin el título.
+  function carteles(h) {
+    return cp.execFileSync('powershell.exe', ['-NoProfile', '-Command', '[Console]::OutputEncoding = [Text.Encoding]::UTF8; Add-Type \'using System; using System.Text; using System.Runtime.InteropServices; public static class C { delegate bool F(IntPtr h, IntPtr l); [DllImport("user32.dll")] static extern bool EnumWindows(F f, IntPtr l); [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, F f, IntPtr l); [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr h, out int p); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n); public static string De(int pid) { var r = ""; EnumWindows((h, l) => { int p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) { r += "[ventana]"; EnumChildWindows(h, (c, m) => { var s = new StringBuilder(200); if (IsWindowVisible(c) && GetWindowText(c, s, 200) > 0) r += s + "|"; return true; }, IntPtr.Zero); } return true; }, IntPtr.Zero); return r; } }\'; [C]::De(' + h.pid + ')'], { encoding: 'utf8' }).trim();
+  }
   function pantalla() { try { return fs.readFileSync(path.join(dir, 'adb.txt.pantalla'), 'utf8').trim().split('\n').join(); } catch (e) { return ''; } }
   async function trasAvisos(avisos, que) { fs.rmSync(path.join(dir, 'adb.txt.pantalla'), { force: true }); windows(app, avisos); await hasta(function () { return pantalla() === que; }, 4000); await espera(400); return pantalla(); }
   var SESION = 0x2B1, ENERGIA = 0x218, BLOQUEAR = [SESION, 7], DESBLOQUEAR = [SESION, 8], SUSPENDER = [ENERGIA, 4], VOLVER = [ENERGIA, 7];
@@ -101,6 +105,7 @@ if (!fs.existsSync(EXE)) { console.log('Falta ' + EXE + ': compilalo con app\\co
     app = abrir();
     await espera(4000);
     t('con el puerto ocupado sigue abierta y no muestra la página ajena', app.codigo === null && !(await pagina()));
+    r = carteles(app); t('y dice qué pasa, con «Reintentar»', /está ocupado/.test(r) && /Reintentar/.test(r), r);
     app2 = abrir(['--salir']);
     t('y se puede cerrar', await fin(app2, 12000) && await fin(app, 3000));
     await new Promise(function (si) { tapon.close(si); tapon.closeAllConnections(); });
@@ -111,6 +116,16 @@ if (!fs.existsSync(EXE)) { console.log('Falta ' + EXE + ': compilalo con app\\co
     await hasta(async function () { return !(await vive()); }, 6000);
     app2 = abrir(['--bandeja']);
     t('reabrirla mientras sale la deja abierta', await fin(app, 6000) && await hasta(vive, 15000));
+    await fin(abrir(['--salir']), 12000);
+    // Un servidor que tarda 9 s en arrancar.
+    fs.writeFileSync(path.join(dir, 'lento.js'), 'var t = Date.now() + 9000; while (Date.now() < t) { }');
+    env.NODE_OPTIONS = '--require "' + path.join(dir, 'lento.js').replace(/\\/g, '/') + '"';
+    app = abrir(); await espera(1500);
+    r = carteles(app); t('al arrancar, la ventana no dice nada', r === '[ventana]', r);
+    await espera(3800);
+    r = carteles(app); t('si tarda, dice «Arrancando…»', /^\[ventana\]Arrancando…\|$/.test(r), r);
+    t('y al final abre la página', await hasta(pagina, 15000) && await hasta(function () { return carteles(app).indexOf('Arrancando') < 0; }, 5000));
+    delete env.NODE_OPTIONS;
     await fin(abrir(['--salir']), 12000);
   } catch (e) { t('sin errores', false, e.stack); }
   if (tapon) tapon.close();

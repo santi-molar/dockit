@@ -19,13 +19,15 @@
   // Si el widget de notas está puesto en alguno de los dos: sin él, su sección no aparece (pc-nav.js).
   SK.hayNotas = function (i) { var Q = SK.cuadricula; return !!Q.donde(Q.de(i, []), 'notas') || !!Q.dondeCelular(i, 'notas'); };
 
+  function notas() { SK.seccionNotas(SK.hayNotas(I)); SK.medidaNotas(I); }
+
   // La llama pc-config.js cada vez que lee o guarda la configuración. fn(cambio, listo, fin): la guarda.
   SK.personalizacion = function (config, fn) {
     var antes = JSON.stringify([I, C && [C.discord, C.clima, C.claude]]);
     C = config; guardar = fn;
     if (!cola.length && !enviando) I = JSON.parse(JSON.stringify(C.interfaz));
     if (!el.inicio) crear();
-    SK.seccionNotas(SK.hayNotas(I));
+    notas();
     if (antes !== JSON.stringify([I, [C.discord, C.clima, C.claude]])) pintar();
   };
 
@@ -35,7 +37,7 @@
       if (!SUYO[k]) { I[k] = x[k]; return; }
       Object.keys(x[k]).forEach(function (d) { I[k][d] = x[k][d]; });
     });
-    SK.seccionNotas(SK.hayNotas(I));
+    notas();
     cola.push(x);
     pintar();
     mandar();
@@ -49,7 +51,7 @@
       enviando = false; bien = s === 200;
       if (bien) cola.shift(); else cola = [];
       if (cola.length) return mandar();
-      if (!bien) { I = JSON.parse(JSON.stringify(C.interfaz)); SK.seccionNotas(SK.hayNotas(I)); SK.organizador.olvidar(); pintar(); }
+      if (!bien) { I = JSON.parse(JSON.stringify(C.interfaz)); notas(); SK.organizador.olvidar(); pintar(); }
     });
   }
 

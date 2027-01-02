@@ -31,7 +31,7 @@ Everything is set up on the PC. The device only displays and controls, so an old
 ## What you need
 
 - A PC with 64-bit Windows 10 (version 1903 or later) or 11.
-- A tablet or phone with Chrome 84 or later. The Dockit app for the device is optional and needs Android 6 or later.
+- A tablet or phone with Chrome 84 or later. The Dockit app for the device is optional and needs Android 6 or later; Android 5 is experimental: it hasn’t been tested on a real device yet.
 - A USB cable, or both on the same WiFi network.
 
 ## Installation

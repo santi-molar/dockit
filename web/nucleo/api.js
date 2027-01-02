@@ -28,6 +28,7 @@
     x.open(m, u);
     x.setRequestHeader('X-Dockit', '1');
     if (cuerpo) x.setRequestHeader('Content-Type', 'application/json');
+    if (SK.pomodoro && /^(foco|corto)$/.test(SK.pomodoro.estado())) x.setRequestHeader('X-Pomodoro', '1');   // andando: la PC no actualiza la app
     x.timeout = 15000;
     x.onload = function () {
       var d = null;
@@ -38,6 +39,7 @@
       SK.emit('red', true);
       SK.idiomaPC(x.getResponseHeader('X-Idioma'));   // se cambió en la PC
       if (SK.interfazPC) SK.interfazPC(x.getResponseHeader('X-Interfaz'));   // la página de la PC no lo carga
+      if (SK.formatoPC) SK.formatoPC(x.getResponseHeader('X-Formato'));
       if (SK.notasPC) SK.notasPC(x.getResponseHeader('X-Notas'));
       if (SK.claudePC) SK.claudePC(x.getResponseHeader('X-Claude'));
       if (cb) cb(x.status, d);

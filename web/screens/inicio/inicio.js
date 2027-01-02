@@ -157,6 +157,7 @@
     if (!el.raiz) return;
     i = SK.interfaz();
     o = SK.pref.ocultas();
+    I.ancho = SK.raiz().offsetWidth;
     de = suyo();
     if (SK.movil) {
       l = Q.deCelular(i, I.lista || []);
@@ -208,7 +209,8 @@
   // ---------- Páginas, en el celular ----------
   function crearPaginas() {
     var x, y, t = 0;
-    SK.on('formato', colocar);
+    // El aviso llega varias veces al abrir y al girar, casi siempre sin cambios. De la pantalla, acá solo importa el ancho: el alto es fijo.
+    SK.on('formato', function () { if (SK.raiz().offsetWidth !== I.ancho) colocar(); });
     el.puntos = el.raiz.appendChild(SK.el('div', 'puntos', '<i></i><i></i>'));
     el.puntos.setAttribute('aria-hidden', 'true');
     // La hora del toque, no la de ahora: un celular lento lo procesa tarde.

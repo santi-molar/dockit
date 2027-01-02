@@ -33,7 +33,7 @@ function arrancar(puerto, dir, extra) {
 
     fs.writeFileSync(f, 'R52 device model:SM_T510\nABC unauthorized\nFALLA device model:Rota\n');
     var apkDir = path.join(dir, 'apk ñ'); fs.mkdirSync(apkDir); fs.writeFileSync(path.join(apkDir, 'dockit-launcher.apk'), 'PK'); fs.writeFileSync(path.join(apkDir, 'dockit-launcher.json'), '{"version":"9.1","codigo":91}');
-    s = arrancar(puerto, dir, { DOCKIT_APK_DIR: apkDir, DOCKIT_ADB: '1', DOCKIT_ADB_HELPER: path.join(__dirname, 'mocks', 'mock-adb.js'), DOCKIT_MOCK_ADB: f, DOCKIT_APP_EXE: 'C:\\Dockit.exe' });
+    s = arrancar(puerto, dir, { DOCKIT_APK_DIR: apkDir, DOCKIT_ADB: '1', DOCKIT_ADB_HELPER: path.join(__dirname, 'mocks', 'mock-adb.js'), DOCKIT_MOCK_ADB: f, DOCKIT_SUSPENDER_HELPER: path.join(__dirname, 'mocks', 'mock-suspender.js'), DOCKIT_APP_EXE: 'C:\\Dockit.exe' });
     await hasta(function () { return s.dijo('url') || s.salio !== null; }, 10000);
     t('canal: primero dice el idioma y después la dirección', /^(es|en)$/.test(s.mensajes[0].idioma) && s.mensajes[1].url === 'http://127.0.0.1:' + puerto + '/pc', JSON.stringify(s.mensajes));
     base = 'http://127.0.0.1:' + puerto;
@@ -119,6 +119,28 @@ function arrancar(puerto, dir, extra) {
     fs.writeFileSync(f, 'R52 device model:SM_T510\n');
     r = await dormir() + await (async function () { s.hijo.stdin.write('{"pantalla":"despertar"}\n'); await espera(500); return hizo(); })();
     t('pantallas: apagado en /pc, no toca nada y contesta igual', r === '', r);
+
+    // Suspender desde Dockit: primero las pantallas. suspende() → [{ tardó, pantallas ya apagadas }] con cada vez que se suspendió.
+    var sus = f + '.suspendida', de;
+    async function suspende(veces, ms) {
+      fs.rmSync(pan, { force: true }); fs.rmSync(sus, { force: true }); de = Date.now();
+      for (var i = 0; i < (veces || 1); i++) { var x = await api('POST', '/api/pc/power', { action: 'suspend' }); if (!x.ok || Date.now() - de > 1000) return [{ tardo: -1, p: 'no contestó enseguida' }]; }
+      await hasta(function () { return fs.existsSync(sus); }, 6000); await espera(ms || 300);
+      try { return fs.readFileSync(sus, 'utf8').trim().split('\n').map(function (y) { y = JSON.parse(y); return { tardo: y.t - de, p: y.p }; }); } catch (e) { return []; }
+    }
+    r = await suspende(); t('suspender: con las pantallas apagadas en /pc, suspende sin tocarlas', r.length === 1 && r[0].p === '' && hizo() === '', JSON.stringify(r));
+    await api('POST', '/api/config', { pantallas: true });
+    r = await suspende(2, 900); t('suspender: primero apaga la pantalla; dos pedidos seguidos suspenden una vez', r.length === 1 && r[0].p === 'R52 223', JSON.stringify(r));
+    r = await dormir(); t('suspender: el aviso de Windows que llega después no la apaga de nuevo', r === '', r);
+    r = await despertar('R52 224'); t('suspender: al volver se prende', r === 'R52 224', r);
+    r = await dormir(); t('suspender: y bloquear la PC la vuelve a apagar', r === 'R52 223', r); await despertar('R52 224');
+    fs.writeFileSync(f, 'R52 device model:SM_T510\nRECHAZA device model:Otra\n');
+    r = await suspende(); t('suspender: uno que rechaza la orden no demora', r.length === 1 && r[0].p === 'R52 223' && r[0].tardo < 2500, JSON.stringify(r));
+    fs.rmSync(pan, { force: true }); await hasta(function () { return hizo() === 'R52 224'; }, 14000);
+    t('suspender: si la PC no llega a suspenderse, la pantalla vuelve sola', hizo() === 'R52 224' && Date.now() - de > 9000, hizo());
+    fs.writeFileSync(f, 'R52 device model:SM_T510\nCUELGA device model:Otra\n');
+    r = await suspende(); t('suspender: uno colgado demora 3 s como mucho', r.length === 1 && r[0].p === 'R52 223' && r[0].tardo > 2500 && r[0].tardo < 4200, JSON.stringify(r));
+    fs.writeFileSync(f, 'R52 device model:SM_T510\n'); await despertar('R52 224');
     fs.writeFileSync(f, 'R52 device model:SM_T510\nABC unauthorized\nFALLA device model:Rota\n');
 
     viejo = s.mensajes[0].idioma;

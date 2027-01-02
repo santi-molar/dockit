@@ -2,7 +2,7 @@
 // Sistema: clima, estado de la PC (CPU/GPU/RAM), apagado/reinicio, accesos directos y ajustes.
 var TX = require('../../idioma');
 var fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
-var app = require('../../app'), H = require('../../http'), thermals = require('./thermals'), appsLib = require('./apps'), marcas = require('./marcas'), adb = require('./adb'), launcher = require('../../launcher'), abrirProtocolo = require('../spotify').abrirProtocolo, permisosWifi = require('../wifi/permisos');
+var app = require('../../app'), H = require('../../http'), thermals = require('./thermals'), appsLib = require('./apps'), marcas = require('./marcas'), adb = require('./adb'), cables = require('./cable'), launcher = require('../../launcher'), abrirProtocolo = require('../spotify').abrirProtocolo, permisosWifi = require('../wifi/permisos');
 
 var PLAN_ALTO = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c';
 var APP_PROCS = { discord: 'Discord.exe', steam: 'steam.exe', spotify: 'Spotify.exe', valorant: 'VALORANT-Win64-Shipping.exe' };
@@ -51,12 +51,28 @@ function crear(ctx) {
   // Ubicación del clima: se elige en la página de la PC (config.clima); sin ella, 503 weather_not_configured.
   // La caché va por coordenadas e idioma: al cambiar la ubicación o el idioma se pide de nuevo.
   var WX = { t: 0, body: null, donde: '' }, WX_TTL = 15 * 60 * 1000, WX_BASE = process.env.DOCKIT_WX_BASE || 'https://api.open-meteo.com';
-  var usb = adb.vigilar(ctx.cfg.PUERTO, log, path.join(ctx.cfg.DATOS, 'pantallas.json'));
+  var cable = cables.crear(path.join(ctx.cfg.DATOS, 'cable.json'), ctx.recibir, log);
+  var usb = adb.vigilar(ctx.cfg.PUERTO, log, path.join(ctx.cfg.DATOS, 'pantallas.json'), cable, function () { return ctx.control.activo() || Date.now() - (ctx.pomodoroVisto || 0) < 180000; });
+  ctx.cable = { formato: usb.formato, vuelta: cable.vuelta };   // server/index.js
+  // Suspender desde Dockit: primero se apagan las pantallas (como mucho 3 s, adb.js) y recién después se suspende. El aviso de Windows que
+  // llega enseguida no las vuelve a apagar: demoraría la suspensión para nada. Si no llega ninguno, la PC no se suspendió: se prenden de nuevo.
+  var AVISO = 10000, apagadas = 0, sinAviso = 0;
+  function antesDeSuspender(seguir) {
+    if (!ctx.config.get().pantallas) return seguir();
+    usb.dormir(function () {
+      apagadas = Date.now();
+      clearTimeout(sinAviso);
+      sinAviso = setTimeout(function () { apagadas = 0; usb.despertar(); }, AVISO);
+      sinAviso.unref();
+      seguir();
+    });
+  }
   // La app de la PC avisa cuando Windows se bloquea, se suspende o se apaga, y cuando vuelve. Para suspender o apagar espera la respuesta.
   app.alRecibir(function (m) {
     function lista() { app.decir({ pantalla: 'lista' }); }
-    if (m.pantalla === 'dormir') { if (ctx.config.get().pantallas) usb.dormir(lista); else lista(); }
-    else if (m.pantalla === 'despertar') usb.despertar(ctx.config.get().pantallas);   // al apagar la PC desde el dispositivo se apaga siempre, y hay que prenderla
+    if (m.pantalla) clearTimeout(sinAviso);
+    if (m.pantalla === 'dormir') { if (ctx.config.get().pantallas && Date.now() - apagadas > AVISO) usb.dormir(lista); else lista(); }
+    else if (m.pantalla === 'despertar') { apagadas = 0; usb.despertar(ctx.config.get().pantallas); }   // al apagar la PC desde el dispositivo se apaga siempre, y hay que prenderla
   });
 
   async function clima(res) {
@@ -154,7 +170,7 @@ function crear(ctx) {
   }
 
   // ---------- Accesos directos (apps/apps.json) ----------
-  var apps = appsLib.create({ file: path.join(ctx.cfg.APPS, 'apps.json'), dir: path.join(ctx.cfg.APPS, 'iconos'), log: log });
+  var apps = appsLib.create({ file: path.join(ctx.cfg.APPS, 'apps.json'), dir: path.join(ctx.cfg.APPS, 'iconos'), log: log, antesDeSuspender: antesDeSuspender });
   ctx.figura = apps.figura;   // los avisos (modules/medios) usan los mismos íconos que los accesos
   async function iconoApp(req, res, u) {
     var r = await apps.icon(String(u.searchParams.get('id') || ''));
@@ -181,6 +197,14 @@ function crear(ctx) {
   async function instalarApp(req, res) {
     var b = await H.leerJson(req, 1024), e = usb.instalar(b && b.id);
     if (e) return json(res, 409, { error: 'no_instala', reason: e });
+    dispositivos(req, res);
+  }
+  // Cómo se ve en uno por cable: { id, formato: 'auto' | 'tablet' | 'celular' }. Los de WiFi, en /api/wifi/dispositivo.
+  async function formatoCable(req, res) {
+    var b = await H.leerJson(req, 1024), e;
+    if (!b || !cables.vale(b.formato)) return json(res, 400, { error: 'bad_json' });
+    e = usb.elegir(b.id, b.formato);
+    if (e) return json(res, 409, { error: 'no_se_pudo', reason: e });
     dispositivos(req, res);
   }
   async function examinarPrograma(req, res) { var r = await apps.examinar(); json(res, r.status, r.body); }
@@ -256,7 +280,7 @@ function crear(ctx) {
       'GET /api/marcas/svg': iconoMarca,
       'GET /api/settings': function (req, res) { json(res, 200, ajustes.get()); },
       'POST /api/settings': guardarAjustes,
-      'GET /api/dispositivos': dispositivos, 'POST /api/dispositivos/instalar': instalarApp,
+      'GET /api/dispositivos': dispositivos, 'POST /api/dispositivos/instalar': instalarApp, 'POST /api/dispositivos/formato': formatoCable,
       'GET /api/meta': function (req, res) { json(res, 200, { version: ctx.version, platform: process.platform }); }
     },
     calentar: function () { clima({ writeHead: function () { }, end: function () { } }).catch(function () { /* sin red */ }); },

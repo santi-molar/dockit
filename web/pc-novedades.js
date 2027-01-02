@@ -57,16 +57,6 @@
     lista(c, renglones(v));
   }
 
-  // El saludo de año nuevo, el 31/12/2026 y el 1/1/2027. El GIF dice «¡Feliz 2027!» y otros textos en español: en inglés, solo el dibujo.
-  function saludo(caja, hoy) {
-    var f, i;
-    if ([20261231, 20270101].indexOf(hoy.getFullYear() * 10000 + (hoy.getMonth() + 1) * 100 + hoy.getDate()) < 0) return;
-    f = caja.appendChild(SK.el('div', 'nov-saludo' + (SK.idioma === 'es' ? '' : ' sin-texto')));
-    f.appendChild(SK.texto('b', '', SK.t('¡Feliz año nuevo!')));
-    i = f.appendChild(SK.el('span')).appendChild(new Image());
-    i.alt = ''; i.width = 290; i.height = 380; i.src = '/assets/feliz-2027.gif';
-  }
-
   // ---------- La ventana ----------
   // El título y los botones quedan fijos; se desplaza lo del medio, que es lo que devuelve.
   function armar(titulo, bajada, botones) {
@@ -87,7 +77,6 @@
   function ventana(version, faltan) {
     var v = D.versiones, ve = v.filter(function (x, i) { return faltan ? faltan.indexOf(x.v) >= 0 : !i; }), n = [version].concat(ve.slice(1).map(function (x) { return x.v; })), listo = boton('boton principal', SK.t('Listo'), cerrar), c, a, viejas;
     c = armar(faltan ? SK.t('Qué hay de nuevo') : SK.t('Novedades'), 'Dockit ' + (n.length > 1 ? SK.t('{0} y {1}', n.slice(0, -1).join(', '), n[n.length - 1]) : n[0]), [listo]);
-    saludo(c, new Date());
     ve.forEach(function (x) {
       arreglos(c, x);
       if (ve.length > 1 || x.arreglos) c.appendChild(SK.texto('h3', '', x.v));

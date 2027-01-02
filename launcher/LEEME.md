@@ -1,6 +1,6 @@
 # Dockit Launcher
 
-La APK mínima de Dockit (`GUIA-ESTILO.md` §11). Muestra Dockit en un WebView a pantalla completa. Es una app común y, si se elige en Ajustes, la pantalla de inicio de Android. Todo lo que se ve es la página de Dockit, salvo `assets/conexion.html` (vincular, esperar a la PC y aviso de WebView viejo). Necesita Android 6 o más nuevo.
+La APK mínima de Dockit (`GUIA-ESTILO.md` §11). Muestra Dockit en un WebView a pantalla completa. Es una app común y, si se elige en Ajustes, la pantalla de inicio de Android. Todo lo que se ve es la página de Dockit, salvo `assets/conexion.html` (vincular, esperar a la PC y aviso de WebView viejo). Necesita Android 5 o más nuevo.
 
 ## Cómo se instala
 
@@ -10,6 +10,8 @@ Viene con Dockit (carpeta `apk` del programa) y se instala desde `/pc` › Dispo
 - **Por cable USB:** con la depuración USB aceptada, la instala con `adb install` y la abre (`server/modules/sistema/adb.js`).
 
 Cuando Dockit trae una versión más nueva de la app, `/pc` ofrece actualizarla en cada dispositivo. Por WiFi lo sabe porque la app dice su versión en el User-Agent (`DockitLauncher/7`), y por cable se lo pregunta a Android. Se compara el `versionCode` del manifiesto: hay que subirlo en cada cambio.
+
+Por cable se actualiza sola (`actualizarSola`, en `adb.js`): una vez por versión y dispositivo, solo si ya la tiene, con la pantalla prendida y sin nadie usando el control remoto ni el pomodoro. Si falla, queda el botón con el motivo. Lo que se probó se anota en `app-sola.json`, en la carpeta de datos.
 
 ## Cómo se conecta
 
@@ -45,6 +47,7 @@ En esa misma página se quita un dispositivo y se le permite leer las notificaci
   - `apps()` / `abrir(paquete)`: las apps del equipo. Con Dockit como pantalla de inicio, se abren desde la barra lateral o manteniendo presionado el reloj (`web/components/tablet.js`).
 - Los permisos son los de red y el de mantener despierto el WiFi mientras se ve Dockit por WiFi (en uso, gasta más batería). Android los da solos, sin preguntar.
 - Las direcciones que no son de Dockit se abren afuera, con el navegador.
+- En Android 5.0 la búsqueda de la PC por WiFi sale por la red que elija Android (desde el 5.1, siempre por el WiFi). Si con los datos móviles prendidos no la encuentra, se escribe la dirección que aparece en la PC.
 
 ## Compilar
 

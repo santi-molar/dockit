@@ -199,6 +199,7 @@ r = G.quitar(T, 'clima');
 es('quitar deja el lugar libre y no toca la anterior', [sola(r), sola(T)], ['1234.... 5678.... 9abcSSSS RRRRSSSS', '1234CCCC 5678CCCC 9abcSSSS RRRRSSSS']);
 es('tamaños de más grande a más chico', [G.tamanos(T, 'clima'), G.tamanos(M, 'clima'), G.tamanos(T, 'a:p1')], [['a', 'm', 'f'], ['g', 'm', 'f'], ['u']]);
 es('al agregar: 2 × 2, y el reloj 1 × 4', ['notas', 'reloj', 'pc', 'mate', 'a:p1'].map(function (id) { return G.preferidos(T, id)[0]; }), ['m', 'a', 'd', 'm', 'u']);
+es('el reloj, también de 1 × 2, en los dos', [[T, 'v'], [M, 'm']].map(function (x) { var l = G.tamanos(x[0], 'reloj'); return [G.medidas(x[0], 'reloj').h, l[l.length - 1], l.indexOf(x[1]) >= 0]; }), [[[1, 2], 'h', true], [[1, 2], 'h', true]]);
 es('uno nuevo va al primer lugar libre', sola(G.mejor(r, 'notas', 'm')), '1234NN.. 5678NN.. 9abcSSSS RRRRSSSS');
 es('o donde se eligió', sola(G.mejor(r, 'notas', 'm', { p: 0, f: 1, c: 7 })), '1234..NN 5678..NN 9abcSSSS RRRRSSSS');
 es('sin casilleros que alcancen, nada', G.mejor(T, 'notas', 'm'), null);

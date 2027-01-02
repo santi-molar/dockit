@@ -1,4 +1,4 @@
-// Reloj: widget de Inicio (docs/PLAN-0.6.0.md). 1 × 4, 2 × 2 o, en la tablet, 2 × 1; sin tarjeta; lo dibuja nucleo/reloj.js con
+// Reloj: widget de Inicio (docs/PLAN-0.6.0.md). 1 × 4, 2 × 2, 1 × 2 o, en la tablet, 2 × 1; sin tarjeta; lo dibuja nucleo/reloj.js con
 // el estilo elegido en la PC. Cambia una vez por minuto ('minuto', components/barra-lateral.js). Tocarlo suspende y
 // mantenerlo presionado abre las apps del dispositivo, si Dockit es su pantalla de inicio.
 (function () {
@@ -29,7 +29,7 @@
       SK.on('pantalla', function (n) { if (n === 'inicio' && el.firstChild) SK.relojes.ajustar(el); });
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (el.firstChild) SK.relojes.ajustar(el); });
     },
-    // c: su caja (nucleo/cuadricula.js). El 1 × 4 se dibuja con 165 de alto (87 en el celular) y el ancho que le toque.
+    // c: su caja (nucleo/cuadricula.js). El 1 × 4 y el 1 × 2 se dibujan con 165 de alto (87 en el celular) y el ancho que le toque.
     poner: function (c) { z = c.z; ancho = Math.round((SK.movil ? 87 : 165) * c.w / c.h); pintar(); }
   };
 })();

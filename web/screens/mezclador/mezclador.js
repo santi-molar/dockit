@@ -82,6 +82,7 @@
     var este = M;
     SK.despues(function () {
       if (M !== este) return;   // se cerró enseguida
+      M.espera = setTimeout(function () { if (M === este) aviso(SK.t('Cargando…')); }, 300);   // si hacía rato que no se usaba, la PC lo abre recién ahora
       sondear();
       SK.lx('GET', '/api/settings', null, function (s, d) {
         if (!M || s !== 200 || !d || !d.favorites) return;
@@ -91,7 +92,7 @@
       salidas();
     });
   }
-  function cerrar() { if (!M) return; clearTimeout(M.t); M = null; }
+  function cerrar() { if (!M) return; clearTimeout(M.t); clearTimeout(M.espera); M = null; }
   function enBarra(t) { while (t && t !== document) { if (t.classList && t.classList.contains('desl')) return true; t = t.parentNode; } return false; }
   function soltar(e) { if (M && !(e.touches && e.touches.length)) M.dedo = 0; }
   document.addEventListener('touchend', soltar, true);
@@ -136,6 +137,7 @@
   function pintar(s, d) {
     var l, firma, i;
     if (M.dedo) return;
+    clearTimeout(M.espera);
     if (s !== 200 || !d) return aviso(s === 0 ? SK.msg(0) : SK.t('No se pudo leer el mezclador de Windows') + (d && d.detail ? ': ' + d.detail : ''));
     // Apagado en la PC: tampoco hay salidas para elegir. Al volver a prenderlo, se piden de nuevo.
     if (d.supported === false && !M.apagado) { M.apagado = true; cerrarMenu(); M.salida.classList.add('oculto'); }

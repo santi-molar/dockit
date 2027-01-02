@@ -3,8 +3,9 @@
 // No pregunta: cada respuesta de la PC trae la marca de lo que hay (X-Notas, nucleo/api.js) y, si es otra, se piden.
 (function () {
   'use strict';
-  var SK = window.SK, N = SK.notas, el = {}, D = null, marca = '', pidiendo = 0, reintento = 0, tildes = [], pintado = '', actual = '', hojas = {}, quietas = {};   // quietas: las tareas recién tildadas acá, que no se corren de lugar.
-  // hojas: las del tablero ya dibujadas, { id: { de, h } }
+  var SK = window.SK, N = SK.notas, el = {}, D = null, marca = '', pidiendo = 0, reintento = 0, tildes = [], pintado = '', actual = '', vista = '', simple = true, hojas = {}, quietas = {};   // quietas: las tareas recién tildadas acá, que no se corren de lugar: 1, estaba pendiente; 2, hecha.
+  // hojas: las del tablero ya dibujadas, { id: { de, h } }. vista: la que se ve en la versión media.
+  // simple: al abrir, solo lo que entra; las que se deslizan se arman después, con la letra cargada y el navegador libre.
   var PUNTA = 64, FILA = SK.movil ? 44 : 40;   // versión media: la punta doblada y el alto mínimo de una tarea
 
   function guardada() { try { var d = JSON.parse(localStorage.getItem('sk.notas')); return d && d.notas ? d : null; } catch (e) { return null; } }
@@ -30,7 +31,8 @@
   function tildar(nota, tarea) {
     var n = conId(D.notas, nota), m = n && conId(n.items || [], tarea), ok = m && !m.ok;
     if (!m) return;
-    m.ok = ok; quietas[m.id] = 1;
+    if (!quietas[m.id]) quietas[m.id] = ok ? 1 : 2;
+    m.ok = ok;
     pintar();
     tildes.push({ nota: n.id, tarea: m.id, ok: ok });
     if (tildes.length === 1) enviar();
@@ -52,7 +54,7 @@
 
   // ---------- Dibujo: solo si cambió algo ----------
   function pintar() {
-    var medio, w, h, l, firma;
+    var medio, w, h, l, firma, era, y;
     if (!activo()) return;
     medio = el.raiz.classList.contains('medio'); l = D ? D.notas : [];
     w = el.raiz.offsetWidth; h = el.raiz.offsetHeight;
@@ -60,28 +62,30 @@
     if (firma === pintado || !w) return;
     pintado = firma;
     if (l.length && !medio && el.raiz.querySelector('.nts-tablero')) return tablero(l, w, h);
+    y = N.recorrido(el.raiz); era = vista;
     el.raiz.textContent = '';
-    hojas = {};
+    hojas = {}; vista = '';
     el.raiz.classList.toggle('tarjeta', !l.length);
     if (!l.length) el.raiz.appendChild(SK.texto('p', 'nts-nada', D ? SK.t('Las notas que escribas en la PC aparecen acá.') : SK.t('Consultando…')));
-    else if (medio) una(l, w, h);
+    else if (medio) { una(l, w, h); N.recorrer([[el.raiz, actual === era ? y : 0]]); vista = actual; }
     else tablero(l, w, h);
   }
-  function caja(n) { var c = N.caja(n); c.quietas = quietas; return c; }
+  function caja(n) { var c = N.caja(n); c.quietas = quietas; c.simple = simple; return c; }
   // Solo se vuelve a dibujar la nota que cambió: con el tablero lleno, hacerlas todas se nota al tildar.
   function tablero(l, w, h) {
-    var z = Math.min(w / N.ANCHO, h / N.ALTO), t = el.raiz.querySelector('.nts-tablero') || el.raiz.appendChild(SK.el('div', 'nts-tablero')), antes = hojas;
-    t.style.left = (w - N.ANCHO * z) / 2 + 'px';
-    t.style.transform = z !== 1 ? 'scale(' + z + ')' : '';
+    var t = el.raiz.querySelector('.nts-tablero') || el.raiz.appendChild(SK.el('div', 'nts-tablero')), antes = hojas, nuevas = [];
     hojas = {};
     l.forEach(function (n) {
-      var de = JSON.stringify(n), v = antes[n.id], x = v && v.de === de ? v : { de: de, h: N.hoja(n) };
+      var de = JSON.stringify([n, w, h]), v = antes[n.id], y, x = v && v.de === de ? v : { de: de, h: N.hoja(n, { w: w, h: h }) };
       hojas[n.id] = x;
       if (x === v) return;
       x.h.appendChild(N.cuerpo(n, caja(n), function (m) { tildar(n.id, m.id); }));
+      y = v ? N.recorrido(v.h) : 0;
       if (v) t.replaceChild(x.h, v.h); else t.appendChild(x.h);
+      nuevas.push([x.h, y]);
     });
     Object.keys(antes).forEach(function (id) { if (!hojas[id]) t.removeChild(antes[id].h); });
+    N.recorrer(nuevas);
   }
   function una(l, w, h) {
     var i = 0, k, n, c, sig, chico = el.raiz.classList.contains('chico'), m = chico ? 14 : 22, p = chico ? 48 : PUNTA, r = SK.movil ? 24 : 28, x = w - p, y = h - p, e, b;
@@ -93,7 +97,7 @@
       '<path d="M' + r + ' 0H' + (w - r) + 'a' + r + ' ' + r + ' 0 0 1 ' + r + ' ' + r + 'V' + y + 'L' + x + ' ' + h + 'H' + r + 'a' + r + ' ' + r + ' 0 0 1 -' + r + ' -' + r + 'V' + r + 'a' + r + ' ' + r + ' 0 0 1 ' + r + ' -' + r + 'z" fill="' + c[0] + '"/>' +
       '<path d="M' + w + ' ' + y + 'H' + (x + 14) + 'a14 14 0 0 0 -14 14V' + h + 'z" fill="' + c[1] + '"/>' : '<rect width="' + w + '" height="' + h + '" rx="' + r + '" fill="' + c[0] + '"/>') + '</svg>'));
     e.style.color = c[2];
-    e.appendChild(N.cuerpo(n, { w: w - 2 * m, h: h - m - (sig ? p + 4 : m), max: chico ? 17 : 28, fila: FILA, quietas: quietas }, function (m) { tildar(n.id, m.id); }));
+    e.appendChild(N.cuerpo(n, { w: w - 2 * m, h: h - m - (sig ? p + 4 : m), max: chico ? 17 : 28, fila: FILA, libre: sig ? p + 4 : m, quietas: quietas, simple: simple }, function (m) { tildar(n.id, m.id); }));
     if (!sig) return;
     if (n.k !== 'imagen' || !n.t) e.appendChild(SK.texto('div', 'nts-cuenta', i + 1 + ' / ' + l.length));
     b = e.appendChild(SK.el('button', 'btn nts-pasar'));
@@ -111,6 +115,9 @@
     SK.on('pantalla', function () { quietas = {}; });
     ['pantalla', 'suspension', 'formato'].forEach(function (n) { SK.on(n, latir); });
     document.addEventListener('visibilitychange', latir);
-    N.conLetra(function () { pintado = ''; hojas = {}; el.raiz.textContent = ''; pintar(); });
+    N.conLetra(function () {
+      function completar() { simple = false; pintado = ''; hojas = {}; el.raiz.textContent = ''; pintar(); }
+      if (window.requestIdleCallback) requestIdleCallback(completar, { timeout: 1500 }); else setTimeout(completar, 300);
+    });
   } };
 })();

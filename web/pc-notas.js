@@ -7,8 +7,8 @@
   var CADA = 2000, ESPERA = 400, DESHACER = 6000, LADO = 800, FLECHA = { ArrowLeft: [-6, 0], ArrowRight: [6, 0], ArrowUp: [0, -6], ArrowDown: [0, 6] };
   var COLORES = [['amarillo', SK.t('Amarillo')], ['rosa', SK.t('Rosa')], ['celeste', SK.t('Celeste')], ['verde', SK.t('Verde')], ['violeta', SK.t('Violeta')]], TAMANOS = [[SK.t('Chica'), 4], [SK.t('Mediana'), 6], [SK.t('Grande'), 9]];
   // notas: lo que se ve. v: la versión de la PC. sel: la elegida (id); ed: si se está escribiendo en ella. pend: las que falta guardar
-  // ({ id: { t: temporizador, n: cuántos cambios lleva } }). antes: cómo estaba la nota al empezar a escribir. borrada: la última, para deshacer. foco: en qué tarea se escribe. z: la escala del tablero.
-  var O = { notas: [], v: null, sel: '', ed: false, pend: {}, borrada: null, antes: null, foco: '', z: 1, arrastra: null };
+  // ({ id: { t: temporizador, n: cuántos cambios lleva } }). antes: cómo estaba la nota al empezar a escribir. borrada: la última, para deshacer. foco: en qué tarea se escribe. t: lo que mide el tablero, como en la tablet; z: su escala.
+  var O = { notas: [], v: null, sel: '', ed: false, pend: {}, borrada: null, antes: null, foco: '', t: N.DE_FABRICA, z: 1, arrastra: null };
   var cola = [], fallo = false;   // pedidos, de a uno para que lleguen en orden; fallo: ya se avisó que no se puede guardar
   var el = {}, reloj = 0, tBorrada = 0;
 
@@ -94,14 +94,14 @@
   // ---------- Cambios ----------
   function arriba() { return O.notas.reduce(function (a, n) { return Math.max(a, n.z); }, 0) + 1; }
   function crear(k, en, img) {
-    var n, p, i = O.notas.length;
+    var n, p = { x: 0, y: 0 }, i = O.notas.length;
     soltar();
     if (O.notas.length >= N.MAX) { dibujar(); return SK.pc.avisar(SK.t('Entran hasta {0} notas: borrá alguna para agregar otra', N.MAX)); }
-    p = en || N.hueco(O.notas, k, 1);
-    n = { id: nuevoId(), k: k, c: COLORES[i % 5][0], s: 1, x: Math.round(p.x), y: Math.round(p.y), g: [-4, 3, -2, 5][i % 4], z: arriba() };
+    if (!en) p = N.hueco(O.notas, k, 1, O.t);
+    n = { id: nuevoId(), k: k, c: COLORES[i % 5][0], s: 1, x: p.x, y: p.y, g: [-4, 3, -2, 5][i % 4], z: arriba() };
     if (k === 'lista') n.items = [{ id: nuevoId(), t: '', ok: false }]; else if (k === 'dibujo') n.trazos = []; else n.t = '';
     if (img) n.img = img;
-    p = N.lugar(n); n.x = p.x; n.y = p.y;
+    if (en) N.poner(n, en.x, en.y, O.t);
     O.notas.push(n);
     O.sel = n.id; O.ed = true; O.antes = null; O.foco = k === 'lista' ? n.items[0].id : '';
     guardar(n, true); dibujar();
@@ -130,8 +130,9 @@
   function cambiar(k, v) {
     var n = elegida(), p;
     if (!n) return;
+    p = N.parte(n);
     n[k] = v;
-    if (k === 's') { p = N.lugar(n); n.x = p.x; n.y = p.y; }
+    if (k === 's') N.ponerParte(n, p);   // contra un borde, sigue contra ese borde
     guardar(n, true); dibujar();
   }
   function elegir(id) {
@@ -285,7 +286,7 @@
       var r;
       if (e.target !== el.tablero && e.target !== el.hojas) return;
       r = el.hojas.getBoundingClientRect();
-      crear('texto', { x: Math.max(0, (e.clientX - r.left) / O.z - 84), y: Math.max(0, (e.clientY - r.top) / O.z - 20) });
+      crear('texto', { x: (e.clientX - r.left) / O.z - 84, y: (e.clientY - r.top) / O.z - 20 });
     });
     el.tablero.addEventListener('keydown', tecla);
     document.addEventListener('paste', function (e) {
@@ -301,20 +302,21 @@
       e.preventDefault();
       f = deArchivos(e.dataTransfer); r = el.hojas.getBoundingClientRect();
       if (!f) return SK.pc.avisar(SK.t('Dockit no puede abrir ese archivo como imagen'));
-      agregarImagen(f, el.tablero.contains(e.target) ? { x: Math.max(0, (e.clientX - r.left) / O.z - 90), y: Math.max(0, (e.clientY - r.top) / O.z - 75) } : null);
+      agregarImagen(f, el.tablero.contains(e.target) ? { x: (e.clientX - r.left) / O.z - 90, y: (e.clientY - r.top) / O.z - 75 } : null);
     });
     if (window.ResizeObserver) new ResizeObserver(medir).observe(el.tablero);
     medir();
   }
-  // El tablero entero, tan grande como entre; arriba queda lugar para la barrita y abajo para el pie.
+  // El tablero entero, tan grande como entre; arriba queda lugar para la barrita y abajo para el pie; en uno angosto, a los costados, para el círculo de girar.
   function medir() {
     var w = el.tablero.clientWidth, h = el.tablero.clientHeight, angosto = w < 640, techo = angosto ? 28 : 68, z;
     if (!w) return;
     el.tablero.classList.toggle('angosto', angosto);
-    z = Math.max(0.5, Math.min(2.1, (w - 48) / N.ANCHO, (h - techo - 68) / N.ALTO));
+    z = Math.max(0.5, Math.min(2.1, (angosto ? w - 16 : w) / O.t.w, (h - techo - 68) / O.t.h));
     O.z = z;
-    el.hojas.style.left = (w - N.ANCHO * z) / 2 + 'px';
-    el.hojas.style.top = techo + Math.max(0, (h - techo - 68 - N.ALTO * z) / 2) + 'px';
+    el.hojas.style.left = (w - O.t.w * z) / 2 + 'px';
+    el.hojas.style.top = techo + Math.max(0, (h - techo - 68 - O.t.h * z) / 2) + 'px';
+    el.hojas.style.width = O.t.w + 'px'; el.hojas.style.height = O.t.h + 'px';
     el.hojas.style.transform = 'scale(' + z + ')';
     el.hojas.style.setProperty('--mano', Math.max(1, 1.8 / z));   // el círculo para girar no se achica con el tablero
     ubicarBarra();
@@ -328,7 +330,7 @@
     if (O.ed && n.k === 'dibujo' && (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); return sacarTrazo(n); }
     if ((O.ed && n.k !== 'dibujo') || !e.target.classList.contains('pap')) return;
     if (e.key === 'Delete') { e.preventDefault(); borrar(); }
-    else if (f) { e.preventDefault(); n.x += f[0]; n.y += f[1]; p = N.lugar(n); n.x = p.x; n.y = p.y; guardar(n); dibujar(); }
+    else if (f) { e.preventDefault(); p = N.lugar(n, O.t); N.poner(n, p.x + f[0], p.y + f[1], O.t); guardar(n); dibujar(); }
   }
   function enfocar(id) { [].forEach.call(el.hojas.children, function (h) { if (h._id === id) h.focus(); }); }
 
@@ -364,7 +366,7 @@
   }
   function nombre(n) { if (n.k === 'imagen' && !n.t) return SK.t('Imagen'); if (n.k === 'dibujo') return SK.t('Dibujo'); return SK.t('Nota: {0}', n.k !== 'lista' ? n.t : n.items.map(function (m) { return m.t; }).join(', ')); }
   function hoja(n) {
-    var h = N.hoja(n), si = O.sel === n.id, c;
+    var h = N.hoja(n, O.t), si = O.sel === n.id, c;
     h._id = n.id;
     h.tabIndex = 0;
     if (si) { h.classList.add('elegida'); h.appendChild(mano(n, h)); }
@@ -383,7 +385,7 @@
   // Arrastrar mueve; un toque sin mover elige la nota y deja escribir. Al elegirla se vuelve a dibujar: el gesto sigue en la página.
   function mover(h, n) {
     h.addEventListener('pointerdown', function (e) {
-      var l = N.lugar(n), x = e.clientX, y = e.clientY, movio = false, tarea;
+      var l = N.lugar(n, O.t), x = e.clientX, y = e.clientY, movio = false, tarea;
       if (e.button || /^(TEXTAREA|BUTTON)$/.test(e.target.tagName) || O.arrastra) return;
       e.preventDefault();
       tarea = [].indexOf.call(h.querySelectorAll('.pap-tarea'), e.target.closest('.pap-tarea'));
@@ -394,16 +396,30 @@
         var p, dx = (f.clientX - x) / O.z, dy = (f.clientY - y) / O.z, a;
         if (!movio && Math.abs(dx) + Math.abs(dy) < 3) return;
         movio = true;
-        n.x = Math.round(l.x + dx); n.y = Math.round(l.y + dy);
-        p = N.lugar(n); n.x = p.x; n.y = p.y;
+        N.poner(n, l.x + dx, l.y + dy, O.t);
+        p = N.lugar(n, O.t);
         a = suya(n.id);
         if (a) { a.style.left = p.x + 'px'; a.style.top = p.y + 'px'; }
+        bordes(n);
         ubicarBarra();
       }, function (f) {
+        bordes(null);
         if (movio) { if (!O.ed) enfocar(n.id); return guardar(n, true); }
         if (f.type === 'pointerup' && !O.ed && n.k !== 'dibujo') escribir(tarea && tarea.id);
       });
     });
+  }
+  // Una línea en cada borde del tablero al que llegó la que se arrastra; sin n, ninguna.
+  function bordes(n) {
+    var l = n && N.lugar(n, O.t), p = n && N.parte(n), g = 2 / O.z;
+    function linea(si, x, y, w, h) {
+      var b = si && el.hojas.appendChild(SK.el('i', 'nt-borde'));
+      if (b) { b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.width = w + 'px'; b.style.height = h + 'px'; }
+    }
+    [].forEach.call(el.hojas.querySelectorAll('.nt-borde'), function (b) { el.hojas.removeChild(b); });
+    if (!n) return;
+    linea(p.x === 0, 0, l.y, g, l.h); linea(p.x === 1, O.t.w - g, l.y, g, l.h);
+    linea(p.y === 0, l.x, 0, l.w, g); linea(p.y === 1, l.x, O.t.h - g, l.w, g);
   }
   function suya(id) { return [].filter.call(el.hojas.children, function (h) { return h._id === id; })[0]; }
   // Sigue el puntero hasta que se suelta, aunque se vuelva a dibujar la nota.
@@ -425,9 +441,12 @@
       var a = angulo(e);
       e.preventDefault(); e.stopPropagation();
       seguir(function (f) {
-        var d = (angulo(f) - a + 540) % 360 - 180;
+        var d = (angulo(f) - a + 540) % 360 - 180, p;
         n.g = Math.round(SK.limitar(de + d, -N.GIRO, N.GIRO));
         h.style.transform = 'rotate(' + n.g + 'deg)';
+        p = N.lugar(n, O.t);   // contra un borde, se corre lo justo para no salirse
+        h.style.left = p.x + 'px'; h.style.top = p.y + 'px';
+        ubicarBarra();
       }, function () { guardar(n, true); });
     });
     return m;
@@ -572,7 +591,7 @@
   function ubicarBarra() {
     var n = elegida(), l, w, mitad;
     if (!n) return;
-    l = N.lugar(n); w = el.tablero.clientWidth; mitad = el.barra.offsetWidth / 2 + 8;
+    l = N.lugar(n, O.t); w = el.tablero.clientWidth; mitad = el.barra.offsetWidth / 2 + 8;
     el.barra.style.left = SK.limitar(el.hojas.offsetLeft + (l.x + l.w / 2) * O.z, mitad, Math.max(mitad, w - mitad)) + 'px';
     el.barra.style.top = Math.max(8, el.hojas.offsetTop + l.y * O.z - 82) + 'px';
   }
@@ -587,6 +606,14 @@
     c.appendChild(SK.texto('span', '', SK.t('Nota borrada')));
     c.appendChild(boton('boton principal', SK.t('Deshacer'), deshacer));
   }
+
+  // El tablero mide lo que el widget en la tablet, con las barras que tenga (pc-personalizacion.js lo avisa en cada cambio).
+  SK.medidaNotas = function (i) {
+    var d = SK.cuadricula.de(i, []), x = SK.cuadricula.donde(d, 'notas'), c = x && x.z === 'a' ? SK.cuadricula.vista(d, i.ocultar.tablet).notas : N.DE_FABRICA;
+    if (c.w === O.t.w && c.h === O.t.h) return;
+    O.t = { w: c.w, h: c.h };
+    medir(); dibujar();
+  };
 
   // ---------- Entrar y salir de la sección ----------
   function entrar() {

@@ -113,7 +113,8 @@ static class Nativo {
   static void Dwm(IntPtr h, int atributo, int valor) { try { DwmSetWindowAttribute(h, atributo, ref valor, 4); } catch (Exception) { /* sin DWM */ } }
   // Marco oscuro (Windows 10 2004 en adelante) y, en Windows 11, con el borde gris de Dockit. Antes no hace nada.
   public static void MarcoOscuro(IntPtr h) { Dwm(h, 20, 1); Dwm(h, 34, 0x002B2526); }
-  public static void Redondear(IntPtr h) { Dwm(h, 33, 2); Dwm(h, 34, 0x004F4647); }   // un menú, en Windows 11
+  // Un menú, en Windows 11. En Windows 10 devuelve false: sin esquinas ni borde.
+  public static bool Redondear(IntPtr h) { int v = 2; try { if (DwmSetWindowAttribute(h, 33, ref v, 4) != 0) return false; } catch (Exception) { return false; } Dwm(h, 34, 0x004F4647); return true; }
 
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
   [StructLayout(LayoutKind.Sequential)] struct TME { public int Largo, Que; public IntPtr H; public int Espera; }
@@ -167,13 +168,38 @@ class Pastilla : Button {
   }
 }
 
-// El menú de la bandeja, oscuro.
-class MenuOscuro : ToolStripRenderer {
-  protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e) { e.Graphics.Clear(Estilo.GRIS3); }
-  protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e) {
-    if (e.Item.Selected) Estilo.Pastilla(e.Graphics, Estilo.LINEA, new RectangleF(5 - e.Item.Bounds.X, 1, e.ToolStrip.Width - 10, e.Item.Height - 2), 8);
+// El menú de la bandeja: el fondo de Dockit, con el mismo aire en los cuatro lados.
+class MenuBandeja : ContextMenuStrip {
+  public MenuBandeja() { Renderer = new MenuOscuro(); ShowImageMargin = false; BackColor = Estilo.FONDO; }
+  int Px(int n) { return (int)Math.Round(n * DeviceDpi / 96.0); }
+  protected override void OnOpening(System.ComponentModel.CancelEventArgs e) {
+    // El aire de arriba y de abajo va en el primero y el último: el Padding del menú, WinForms lo pisa al acomodarlo.
+    ToolStripItem primero = null, ultimo = null;
+    foreach (ToolStripItem i in Items) {
+      if (i is ToolStripMenuItem) i.Padding = new Padding(Px(8), Px(5), Px(8), Px(5));
+      i.Margin = i is ToolStripSeparator ? new Padding(0, Px(3), 0, Px(3)) : Padding.Empty;
+      if (i.Available) { primero = primero ?? i; ultimo = i; }
+    }
+    if (primero != null) { primero.Margin = new Padding(0, Px(6), 0, 0); ultimo.Margin = new Padding(0, ultimo == primero ? Px(6) : 0, 0, Px(6)); }
+    base.OnOpening(e);
   }
-  protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e) { e.TextColor = Estilo.TEXTO; base.OnRenderItemText(e); }
+  protected override void OnOpened(EventArgs e) { ((MenuOscuro)Renderer).Borde = !Nativo.Redondear(Handle); base.OnOpened(e); }
+}
+class MenuOscuro : ToolStripRenderer {
+  public bool Borde;   // lo dibuja Windows 11; en Windows 10, acá
+  protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e) { e.Graphics.Clear(Estilo.FONDO); }
+  protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e) {
+    if (Borde) using (var p = new Pen(Estilo.LINEA)) e.Graphics.DrawRectangle(p, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
+  }
+  protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e) {
+    float u = e.ToolStrip.DeviceDpi / 96f;
+    if (e.Item.Selected) Estilo.Pastilla(e.Graphics, Estilo.GRIS3, new RectangleF(6 * u - e.Item.Bounds.X, 0, e.ToolStrip.Width - 12 * u, e.Item.Height), 6 * u);
+  }
+  protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e) {   // centrado en su renglón: WinForms lo deja arriba
+    e.TextColor = Estilo.TEXTO; e.TextFormat |= TextFormatFlags.VerticalCenter;
+    e.TextRectangle = new Rectangle(e.TextRectangle.X, 0, e.TextRectangle.Width, e.Item.Height);
+    base.OnRenderItemText(e);
+  }
   protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e) {
     using (var p = new Pen(Estilo.LINEA)) e.Graphics.DrawLine(p, 12 - e.Item.Bounds.X, e.Item.Height / 2, e.ToolStrip.Width - 12 - e.Item.Bounds.X, e.Item.Height / 2);
   }
@@ -266,7 +292,7 @@ class App : ApplicationContext {
   enum Estado { Arrancando, Listo, Puerto, Reservado, SinEscuchar, SinNode, Caido }
   readonly Servidor servidor = new Servidor();
   readonly NotifyIcon icono = new NotifyIcon();
-  readonly ContextMenuStrip menu = new ContextMenuStrip();
+  readonly MenuBandeja menu = new MenuBandeja();
   readonly System.Windows.Forms.Timer reintento = new System.Windows.Forms.Timer();
   readonly Control hilo = new Control();   // para volver al hilo de la interfaz
   readonly List<DateTime> caidas = new List<DateTime>();
@@ -292,9 +318,6 @@ class App : ApplicationContext {
     menu.Items.Add("", null, delegate { CortarControl(); }).Visible = false;
     menu.Items.Add(new ToolStripSeparator());
     menu.Items.Add("", null, delegate { Salir(); });
-    menu.Renderer = new MenuOscuro(); menu.ShowImageMargin = false; menu.Padding = new Padding(0, 6, 0, 6); menu.BackColor = Estilo.GRIS3;
-    foreach (ToolStripItem i in menu.Items) if (i is ToolStripMenuItem) i.Padding = new Padding(8, 5, 8, 5);
-    menu.Opened += delegate { Nativo.Redondear(menu.Handle); };
     PonerIcono();
     icono.ContextMenuStrip = menu;
     icono.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Mostrar(); };
@@ -341,7 +364,7 @@ class App : ApplicationContext {
   }
   void AlCerrarSesion(object s, Microsoft.Win32.SessionEndedEventArgs e) { EnLaInterfaz(Salir); }
   void AlCambiarWindows(object s, Microsoft.Win32.UserPreferenceChangedEventArgs e) { if (e.Category == Microsoft.Win32.UserPreferenceCategory.General) EnLaInterfaz(PonerIcono); }
-  // En la bandeja va el símbolo blanco, sin fondo. Con la barra de tareas clara no se vería: ahí va el de la app.
+  // En la bandeja va el símbolo blanco, sin fondo. Con la barra de tareas clara no se vería: ahí va el de la app, con el mismo margen (compilar.ps1).
   bool? barraClara;
   void PonerIcono() {
     object v = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "SystemUsesLightTheme", 0);
@@ -349,7 +372,7 @@ class App : ApplicationContext {
     if (saliendo || clara == barraClara) return;
     barraClara = clara;
     var antes = icono.Icon;
-    using (var i = Recurso(clara ? "dockit.ico" : "bandeja.ico")) icono.Icon = new Icon(i, SystemInformation.SmallIconSize);
+    using (var i = Recurso(clara ? "bandeja-clara.ico" : "bandeja.ico")) icono.Icon = new Icon(i, SystemInformation.SmallIconSize);
     if (antes != null) antes.Dispose();
   }
   static Icon Recurso(string nombre) { return new Icon(typeof(App).Assembly.GetManifestResourceStream(nombre)); }
@@ -471,7 +494,7 @@ class App : ApplicationContext {
     Rotular();
     if (ventana == null) return;
     if (estado == Estado.Listo) ventana.Cargar(url);
-    else if (estado == Estado.Arrancando) ventana.Decir(Textos.T("Arrancando…", "Starting…"), "", false, false);
+    else if (estado == Estado.Arrancando) ventana.Esperar();
     else { var m = Problema(); ventana.Decir(m[0], m[1], true, estado == Estado.Caido || estado == Estado.SinEscuchar); }
   }
 
@@ -486,6 +509,7 @@ class App : ApplicationContext {
       ventana.Escondida += PrimeraVez;
       ventana.FormClosed += delegate { ventana = null; };   // solo al apagar Windows o al salir
       ventana.Show();
+      ventana.Calentar();
       Reflejar();
     }
     ventana.Traer();
@@ -530,6 +554,8 @@ class Ventana : Form {
   Action alReintentar;
   bool creando, terminando;
   string ir;   // sección pedida antes de que la página cargue
+  readonly System.Windows.Forms.Timer tarda = new System.Windows.Forms.Timer { Interval = 4000 };
+  bool esperando;   // todavía no hay página ni problema que mostrar
   string url, cargada;   // url: la del servidor, o null si no está listo; cargada: la que se le pidió a WebView2
 
   public Ventana() {
@@ -554,6 +580,8 @@ class Ventana : Form {
     aviso.Controls.AddRange(new Control[] { titulo, detalle, reintentar, registro, navegador });
     aviso.Layout += delegate { Acomodar(); };
     Controls.Add(aviso);
+    tarda.Tick += delegate { tarda.Stop(); if (esperando) titulo.Text = Textos.T("Arrancando…", "Starting…"); };
+    Esperar();
   }
   static Button Boton(Color fondo, Color texto, EventHandler alTocar) {
     var b = new Pastilla { BackColor = fondo, ForeColor = texto, Visible = false };
@@ -695,12 +723,20 @@ class Ventana : Form {
     g.SmoothingMode = SmoothingMode.Default;
   }
 
-  // Un mensaje en lugar de la página: el servidor está arrancando, o qué le falló.
+  // El servidor está arrancando. Casi siempre es un momento: la ventana queda lisa, y solo si tarda dice por qué.
+  public void Esperar() {
+    url = null;
+    if (esperando) return;
+    Poner("", "", null, false);
+    esperando = true; tarda.Start();
+  }
+  // Qué le falló al servidor, en lugar de la página.
   public void Decir(string t, string d, bool conReintentar, bool conRegistro) {
     url = null;
     Poner(t, d, conReintentar ? Reintentar : null, conRegistro);
   }
   void Poner(string t, string d, Action reintento, bool conRegistro) {
+    esperando = false; tarda.Stop();
     cargada = null; alReintentar = reintento;
     reintentar.Text = Textos.T("Reintentar", "Try again"); registro.Text = Textos.T("Ver el registro", "View the log"); navegador.Text = Textos.T("Abrir en el navegador", "Open in the browser");
     titulo.Text = t; detalle.Text = d;
@@ -726,6 +762,8 @@ class Ventana : Form {
   }
 
   // ---------- WebView2 ----------
+  // Se prepara mientras arranca el servidor. Si falla, se vuelve a probar al tener la dirección, y ahí se dice.
+  public void Calentar() { Crear(); }
   async void Crear() {
     if (creando || terminando) return;
     creando = true;
@@ -769,7 +807,7 @@ class Ventana : Form {
         if (e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled && url != null) Poner(Textos.T("No se pudo abrir la página", "Couldn’t open the page"), e.WebErrorStatus.ToString(), () => Cargar(url), true);
         return;
       }
-      if (cargada != null) { w.Visible = true; w.BringToFront(); aviso.Visible = false; Invalidate(); w.Focus(); if (ir != null) Ir(ir); }
+      if (cargada != null) { esperando = false; tarda.Stop(); w.Visible = true; w.BringToFront(); aviso.Visible = false; Invalidate(); w.Focus(); if (ir != null) Ir(ir); }
     };
     c.ProcessFailed += (o, e) => {
       if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) BeginInvoke(new Action(Rehacer));
@@ -820,6 +858,7 @@ class Ventana : Form {
   }
   public void Terminar() {
     terminando = true;
+    tarda.Dispose();
     if (web != null) { web.Dispose(); web = null; }
     Close(); Dispose();
   }

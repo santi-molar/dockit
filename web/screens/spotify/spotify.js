@@ -324,7 +324,7 @@
         IN.firma = '';   // la próxima carga redibuja
         IN.el.classList.add('sin-recs');
         return SP.nota(IN.pls, estP === 401 ? SK.t('Reconectá Spotify desde la PC para ver tus playlists.') :
-          estP === 403 ? SK.t('Spotify limitó la lectura de playlists en esta conexión. Solo se pueden mostrar las playlists propias o copiadas a tu cuenta.') :
+          estP === 403 ? SK.t('Spotify no dejó ver tus playlists. Puede que la cuenta no sea Premium o que falte un permiso: reconectala desde la PC.') :
           estP === 0 || estP === 429 ? SK.msg(estP) : SK.t('No se pudieron leer las playlists. Probá de nuevo al volver a esta pantalla.'));
       }
       IN.t = Date.now(); IN.mfy = mfy; IN.listas = propias;

@@ -5,6 +5,15 @@
 .pap-cinta { position: absolute; top: -7px; width: 56px; height: 17px; border-radius: 2px; background: #efe6cf; pointer-events: none; }
 .pap-texto, .pap-lista { position: absolute; left: 14px; top: 20px; overflow: hidden; font-weight: 600; }
 .pap-texto { display: -webkit-box; -webkit-box-orient: vertical; white-space: pre-wrap; overflow-wrap: break-word; }
+/* Lo que no entra: se desplaza con el dedo (.pap-corre), con «N más» abajo mientras falte ver. */
+.pap-larga { display: block; overflow: visible; white-space: normal; }
+.pap-corre { position: relative; height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior: none; touch-action: pan-y; scrollbar-width: none; }
+.pap-texto .pap-corre { white-space: pre-wrap; }
+.pap-corre::-webkit-scrollbar { display: none; }
+.pap-larga .pap-mas { display: flex; align-items: flex-end; position: absolute; left: 0; bottom: 0; width: 100%; margin: 0; padding: 0; border: 0; color: inherit; font: inherit; line-height: inherit; text-align: left; pointer-events: none; }   /* ver larga() */
+.pap-debajo { position: absolute; left: 0; right: 4px; top: calc(100% - 1px); border-top: 2px solid; }   /* la línea tapa lo que asoma en el borde de una girada */
+.pap-larga [hidden] { display: none; }
+.pap-simple .pap-mas { position: absolute; left: 0; bottom: 0; }
 .pap-tarea { display: flex; align-items: flex-start; width: 100%; box-sizing: border-box; margin: 0; padding: .24em 0; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; text-align: left; }
 .pap-tarea span { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .pap-tarea.hecha span { text-decoration: line-through; }

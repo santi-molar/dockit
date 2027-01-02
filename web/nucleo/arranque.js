@@ -26,6 +26,15 @@
   // Service worker (web/sw.js): los archivos salen de su caché. Cuando hay una versión nueva se activa sola y la
   // página recarga UNA vez, pero nunca con una ventana abierta, en Letra o en pleno enfoque del pomodoro: espera.
   function ocupada() { return SK.ventana.hay() || SK.avisosQuietos() || SK.estado.pleno === 'fotos' || /^(letra|control)$/.test(SK.pantallaActual()); }
+  // Se eligió otro formato en la PC (nucleo/formato.js): todo se arma de nuevo, con la misma espera.
+  var tFormato = 0;
+  function otroFormato() {
+    clearTimeout(tFormato);
+    if (!SK.otroFormato()) return;   // se volvió atrás mientras esperaba
+    if (ocupada()) tFormato = setTimeout(otroFormato, 1000); else location.reload();
+  }
+  SK.on('otro-formato', otroFormato);
+  otroFormato();
   try {
     if (navigator.serviceWorker) {
       var habia = !!navigator.serviceWorker.controller, recargando = false;
@@ -82,7 +91,7 @@
 
   // Borrar datos guardados (components/equipo.js): la interfaz y las copias de lo que está en la PC, para bajar todo de nuevo.
   // Queda lo que solo está en el dispositivo. Antes se confirma que la PC responda: sin ella no habría de dónde bajarlo.
-  var PROPIO = { 'sk.mate': 1, 'sk.pomodoro': 1, 'sk.pleno': 1, 'sk.equipo': 1, 'sk.idioma': 1 };
+  var PROPIO = { 'sk.mate': 1, 'sk.pomodoro': 1, 'sk.pleno': 1, 'sk.equipo': 1, 'sk.idioma': 1, 'sk.formato': 1 };
   SK.borrarGuardado = function (cb) {
     SK.lx('GET', '/api/meta', null, function (s) {
       if (s !== 200) return cb(false);

@@ -410,5 +410,20 @@ async function dibujos(tmp) {
   t('casi negro con un dibujo de color: va el del dibujo, oscurecido', /^#[0-9a-f]{6}$/.test(h[3]) && parseInt(h[3].slice(3, 5), 16) > parseInt(h[3].slice(1, 3), 16) + 60, h[3]);
   t('vacío: sin ícono', h[4] === 'sale con 4', h[4]);
   t('el marco gris de los chicos no cuenta', azul(h[5]), h[5]);
+
+  // Suspender, con el PowerShell de verdad y por el mismo camino, pero con una orden inofensiva: nunca la suspensión.
+  async function suspende(orden, listo) {
+    var l = [], fin = Date.now() + 20000;
+    await appsLib.create({ file: path.join(tmp, 'sin.json'), dir: tmp, platform: 'win32', log: function (m) { l.push(m); }, ordenSuspender: orden }).launch({ type: 'accion', accion: 'suspender' });
+    while (!listo(l) && Date.now() < fin) await new Promise(function (ok) { setTimeout(ok, 100); });
+    return l.join(' | ');
+  }
+  var simulador = process.env.DOCKIT_SUSPENDER_HELPER, marca = path.join(tmp, 'suspendida');
+  delete process.env.DOCKIT_SUSPENDER_HELPER;
+  await suspende("Add-Type -AssemblyName System.Windows.Forms; [IO.File]::WriteAllText('" + marca.replace(/'/g, "''") + "', [string][System.Windows.Forms.PowerState]::Suspend)", function () { return fs.existsSync(marca) && fs.statSync(marca).size; });
+  t('suspender: PowerShell ejecuta la orden', fs.existsSync(marca) && fs.readFileSync(marca, 'utf8') === 'Suspend');
+  h = await suspende("throw 'no se pudo'", function (l) { return l.length; });
+  t('suspender: si falla, queda en el registro', /^No se pudo suspender la PC: .*no se pudo/.test(h), h);
+  if (simulador) process.env.DOCKIT_SUSPENDER_HELPER = simulador;
 }
 main().catch(function (e) { console.error(e); process.exit(1); });

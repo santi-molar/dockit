@@ -9,7 +9,7 @@
   // Tamaños: [filas, columnas]. a ancho, m medio, v angosto y alto, f una sola fila, h media fila, u un casillero (en las fotos, v ocupa tres filas); d, el 2 × 2 de la PC: sus m, a y g son
   // de antes de la 0.6.0 (alDia).
   var W = {
-    reloj: { a: [1, 4], m: [2, 2], v: [2, 1] }, clima: { a: [2, 4], m: [2, 2], f: [1, 4] }, pc: { d: [2, 2], u: [1, 1] }, spotify: { a: [2, 4], m: [2, 2] },
+    reloj: { a: [1, 4], m: [2, 2], v: [2, 1], h: [1, 2] }, clima: { a: [2, 4], m: [2, 2], f: [1, 4] }, pc: { d: [2, 2], u: [1, 1] }, spotify: { a: [2, 4], m: [2, 2] },
     claude: { a: [2, 4], m: [2, 2] }, uso: { a: [2, 4], m: [2, 2], f: [1, 4] }, notas: { a: [2, 4], m: [2, 2] }, pomodoro: { m: [2, 2] }, mate: { m: [2, 2], u: [1, 1] },
     bateria: { m: [2, 2], h: [1, 2], u: [1, 1] }, fotos: { m: [2, 2], a: [2, 4], v: [3, 2] }
   }, UNO = { u: [1, 1] };
@@ -220,7 +220,7 @@
   // modo recuerda su orden: config.interfaz.inicio.celular = { grande, normal: [página 1, página 2] | null, grandes: igual }; null,
   // el que corresponda (deCelular). g: grande, el alto entero.
   var CEL = { cols: 8, filas: 3, W: {
-    reloj: { a: [1, 4], m: [2, 2] }, clima: { g: [3, 4], m: [2, 2], f: [1, 4] }, pc: { d: [2, 2], u: [1, 1] }, spotify: { g: [3, 3], m: [2, 2] },
+    reloj: { a: [1, 4], m: [2, 2], h: [1, 2] }, clima: { g: [3, 4], m: [2, 2], f: [1, 4] }, pc: { d: [2, 2], u: [1, 1] }, spotify: { g: [3, 3], m: [2, 2] },
     claude: { g: [3, 3], m: [2, 2] }, uso: { g: [3, 3], m: [2, 2], f: [1, 4] }, notas: { g: [3, 3], m: [2, 2] }, pomodoro: { g: [3, 3], m: [2, 2] }, mate: { m: [2, 2], u: [1, 1] },
     bateria: { m: [2, 2], h: [1, 2], u: [1, 1] }, fotos: { m: [2, 2], a: [2, 4], v: [3, 2] }
   } }, GRANDES = { cols: 4, filas: 2, W: {} };

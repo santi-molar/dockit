@@ -24,17 +24,19 @@ button:active { background: #3a3942; }
 button.principal { background: #0f4a37; color: #a9f2d3; }
 button.plano { margin-left: -12px; padding: 0 12px; background: none; color: #34d399; }
 .centro { flex-direction: column; justify-content: center; gap: 0; text-align: center; }
-.fila { display: flex; gap: 8px; justify-content: center; }
+.fila { display: flex; justify-content: center; }
+.fila button { margin: 0 4px; }   /* sin gap: los WebView de antes del 84, que son los que ven el aviso, no lo tienen */
 .textos { flex: 1; min-width: 0; }
 .entrada { flex: none; width: 276px; }
-#codigo { display: flex; gap: 6px; }
+#codigo { display: flex; }   /* ni gap ni grid: con «Seguir igual» la usan también los WebView de antes del 57 */
+#codigo i + i { margin-left: 6px; }
 #codigo i { display: flex; align-items: center; justify-content: center; width: 41px; height: 52px; border-radius: 14px; background: #26252b; font-size: 24px; font-style: normal; font-weight: 500; }
 #codigo i.sigue { box-shadow: 0 0 0 2px #34d399; }
 #dir { display: none; align-items: center; height: 52px; padding: 0 18px; border-radius: 14px; background: #26252b; font-size: 20px; }
 .pordir #codigo { display: none; }
 .pordir #dir { display: flex; }
-#teclas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
-#teclas button { height: 52px; padding: 0; border-radius: 18px; font-size: 20px; font-weight: 500; }
+#teclas { display: flex; flex-wrap: wrap; margin: 7px -3px -3px; }
+#teclas button { width: 88px; height: 52px; margin: 3px; padding: 0; border-radius: 18px; font-size: 20px; font-weight: 500; }
 .ocupado #teclas button { opacity: .4; }
 </style>
 </head>

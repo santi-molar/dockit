@@ -31,7 +31,7 @@ npm run test:instalador  # arma dos versiones, instala, actualiza y desinstala d
 npm run build     # valida web/: sintaxis ES5, efectos prohibidos y animaciones permitidas
 ```
 
-Las pruebas nunca usan los puertos 3000 ni 3001, trabajan en una carpeta temporal e ignoran el `.env`. Para apuntar a servicios simulados usan variables que no van en `.env.example`: `SPOTIFY_API_BASE`, `SPOTIFY_ACCOUNTS_BASE`, `LRCLIB_BASE`, `DISCORD_API_BASE`, `DISCORD_IPC_DIR` y `DISCORD_RETRY_MS` (con `test/mocks/mock-discord.js`), `DOCKIT_WX_BASE` (clima) y `DOCKIT_GEO_BASE` (buscador de ciudades). Los ayudantes de Windows se reemplazan por simuladores (`test/mocks/`): `DOCKIT_MIXER_HELPER`, `DOCKIT_ADB_HELPER` (adb), `DOCKIT_APK_DIR` (la APK) y `DOCKIT_MEDIOS_HELPER` (medios y notificaciones; su estado sale del JSON de `DOCKIT_MOCK_MEDIOS`), así las pruebas nunca leen lo que suena ni las notificaciones reales.
+Las pruebas nunca usan los puertos 3000 ni 3001, trabajan en una carpeta temporal e ignoran el `.env`. Para apuntar a servicios simulados usan variables que no van en `.env.example`: `SPOTIFY_API_BASE`, `SPOTIFY_ACCOUNTS_BASE`, `LRCLIB_BASE`, `DISCORD_API_BASE`, `DISCORD_IPC_DIR` y `DISCORD_RETRY_MS` (con `test/mocks/mock-discord.js`), `DOCKIT_WX_BASE` (clima) y `DOCKIT_GEO_BASE` (buscador de ciudades). Los ayudantes de Windows se reemplazan por simuladores (`test/mocks/`): `DOCKIT_MIXER_HELPER`, `DOCKIT_ADB_HELPER` (adb), `DOCKIT_SUSPENDER_HELPER` (suspender la PC), `DOCKIT_APK_DIR` (la APK) y `DOCKIT_MEDIOS_HELPER` (medios y notificaciones; su estado sale del JSON de `DOCKIT_MOCK_MEDIOS`), así las pruebas nunca leen lo que suena ni las notificaciones reales.
 
 ## App de la PC
 

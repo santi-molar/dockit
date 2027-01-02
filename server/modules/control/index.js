@@ -79,7 +79,7 @@ exports.crear = function (ctx) {
   }
   app.alRecibir(function (m) { if (m.control === 'cortar' && actual) actual.ws.cerrar(CORTADO); });
   // Le sacaron el permiso o lo desvincularon mientras lo usaba.
-  ctx.control = { soltar: function (id) { if (actual && actual.id === id) actual.ws.cerrar(SIN_PERMISO); } };
+  ctx.control = { activo: function () { return !!actual; }, soltar: function (id) { if (actual && actual.id === id) actual.ws.cerrar(SIN_PERMISO); } };
 
   return {
     canales: { '/api/control': canal },

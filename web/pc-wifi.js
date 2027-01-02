@@ -23,7 +23,7 @@
   function leer() { pedir('GET', '/api/wifi'); }
 
   function pintar() {
-    var p = $('wifi'), f = JSON.stringify([E.activo, E.error, E.direcciones, !!E.app, E.dispositivos.map(function (d) { return [d.id, d.nombre, d.conectado, d.notificaciones, d.energia, d.control, d.claude, d.vieja, d.conectado ? 0 : cuando(d.visto)]; })]), c, foco;
+    var p = $('wifi'), f = JSON.stringify([E.activo, E.error, E.direcciones, !!E.app, E.dispositivos.map(function (d) { return [d.id, d.nombre, d.conectado, d.notificaciones, d.energia, d.control, d.claude, d.formato, d.vieja, d.conectado ? 0 : cuando(d.visto)]; })]), c, foco;
     if (f === firma) return;
     firma = f;
     foco = document.activeElement && p.contains(document.activeElement) ? document.activeElement.getAttribute('data-clave') : null;
@@ -37,6 +37,7 @@
     else if (!E.activo) p.appendChild(SK.texto('p', 'nota', SK.t('Para usar Dockit desde una tablet o un celular sin cable, con la app de Dockit. Funciona solo en la red de tu casa y cada dispositivo se vincula con un código.')));
     else if (!E.dispositivos.length) p.appendChild(SK.texto('p', 'nota', SK.t('Todavía no hay dispositivos vinculados. Si Windows pregunta por el acceso a la red, permitilo.')));
     if (E.activo) E.dispositivos.forEach(fila);
+    if (E.activo && E.dispositivos.length) SK.notaFormato(p);
     if (E.activo && E.dispositivos.length) p.appendChild(SK.texto('p', 'nota', SK.t('Por WiFi no se pueden cambiar los accesos ni las cuentas conectadas. Lo que está marcado es lo que ese dispositivo puede hacer además de lo común.')));
     if (foco) { c = p.querySelector('[data-clave="' + foco + '"]'); if (c) c.focus(); }
 
@@ -59,6 +60,7 @@
           pedir('POST', '/api/wifi/dispositivo', { id: d.id, quitar: true }, function (s) { if (s === 200) SK.pc.avisar(SK.t('{0} se quitó', d.nombre)); });
         });
       })), d.id + 'quitar');
+      SK.filaFormato(r, d.nombre, d.id, d.formato, function (f) { pedir('POST', '/api/wifi/dispositivo', { id: d.id, formato: f }); });
     }
   }
 

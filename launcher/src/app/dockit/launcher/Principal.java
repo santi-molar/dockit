@@ -488,8 +488,14 @@ public class Principal extends Activity {
         public void onPageFinished(WebView v, String url) { v.clearHistory(); }
         @Override
         public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
-            if (r.isForMainFrame() && (modo == Modo.USB || modo == Modo.WIFI)) mostrar(Modo.ESPERAR, enlace.vinculado() ? "wifi" : "usb");
+            if (r.isForMainFrame()) cortada();
         }
+        // Android 5 solo conoce esta forma, y la usa solo para la página principal. Desde Android 6 se usa la de arriba.
+        @Override
+        public void onReceivedError(WebView v, int cod, String texto, String url) {
+            if (Build.VERSION.SDK_INT < 23 && esPropia(url)) cortada();
+        }
+        void cortada() { if (modo == Modo.USB || modo == Modo.WIFI) mostrar(Modo.ESPERAR, enlace.vinculado() ? "wifi" : "usb"); }
     }
 
     // window.DockitAndroid. Corre en un hilo aparte: lo que toca la ventana va con runOnUiThread.
