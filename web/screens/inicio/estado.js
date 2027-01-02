@@ -115,7 +115,7 @@
         ocupado = true;
         dlg.cerrar();
         SK.lx('POST', '/api/pc/power', { action: x[0] }, function (s) {
-          SK.toast(s === 200 ? x[3] : s === 503 ? SK.t('Apagar la PC solo funciona en Windows') : s === 0 || s === 403 ? SK.msg(s) : x[4]);
+          SK.toast(s === 200 ? x[3] : s === 503 ? SK.t('Esta PC no se puede apagar desde acá') : s === 0 || s === 403 ? SK.msg(s) : x[4]);
         });
       });
     });

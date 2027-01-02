@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>@ID@</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>@NOMBRE@</name>
+  <summary>Turn an old tablet or phone into a dashboard for your PC</summary>
+  <summary xml:lang="es">Convierte una tablet o un celular viejo en un tablero de tu PC</summary>
+  <description>
+    <p>This version for Linux is a beta.</p>
+    <p xml:lang="es">Esta versión para Linux es una beta.</p>
+    <p>Music, audio mixer, notifications, system stats, shortcuts, notes and remote control, over USB or WiFi.</p>
+    <p xml:lang="es">Música, mezclador, avisos, estado de la PC, accesos, notas y control remoto, por cable USB o por WiFi.</p>
+  </description>
+  <developer id="app.dockit"><name>@NOMBRE@</name></developer>
+  <url type="homepage">https://github.com/@REPO@</url>
+  <url type="bugtracker">https://github.com/@REPO@/issues</url>
+  <launchable type="desktop-id">@ID@.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="@V@" date="@FECHA@"/></releases>
+</component>

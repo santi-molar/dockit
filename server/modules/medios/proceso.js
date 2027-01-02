@@ -2,7 +2,7 @@
 // El ayudante de medios corriendo aparte: se inicia al primer pedido y queda abierto mientras se use. Si se cae o se
 // cuelga, se reinicia en el próximo pedido y el resto de Dockit sigue igual. Pedidos y respuestas: una línea JSON.
 // DOCKIT_MEDIOS_HELPER (solo pruebas) reemplaza al .exe por un simulador en Node.
-var cp = require('child_process'), readline = require('readline'), compilar = require('./compilar').compilar;
+var cp = require('child_process'), readline = require('readline'), compilar = require('./compilar').compilar, plataforma = require('../../plataforma');
 
 function crear(dirDatos) {
   var hijo = null, listo = false, pend = {}, seq = 0, cola = [], caido = 0, ocioso = 0, error = '';
@@ -11,8 +11,13 @@ function crear(dirDatos) {
   function fallar(e) { var k; for (k in pend) { clearTimeout(pend[k].t); pend[k].no(e); } pend = {}; cola.forEach(function (c) { c.no(e); }); cola = []; }
   function cerrar() { clearTimeout(ocioso); if (hijo) { hijo.aPedido = true; try { hijo.kill(); } catch (e) { /* ya terminó */ } } }
 
-  function iniciar(exe) {
-    var c = SIMULADOR ? cp.spawn(process.execPath, [SIMULADOR], { stdio: ['pipe', 'pipe', 'pipe'] }) : cp.spawn(exe, [], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+  // El programa a abrir. En Linux viene con Dockit; en Windows se compila la primera vez.
+  function programa() {
+    if (SIMULADOR) return Promise.resolve({ exe: process.execPath, args: [SIMULADOR] });
+    return plataforma.LINUX ? plataforma.linux.ayudante('medios') : compilar(dirDatos).then(function (exe) { return { exe: exe, args: [] }; });
+  }
+  function iniciar(p) {
+    var c = cp.spawn(p.exe, p.args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
     var cola2 = '';
     hijo = c; listo = false;
     // Si no avisa que está listo en 10 s, se lo cierra: los pedidos en espera no tienen otro tiempo límite.
@@ -43,7 +48,7 @@ function crear(dirDatos) {
   function pedir(op, args) {
     return new Promise(function (ok, no) {
       var x = { ok: ok, no: no, args: Object.assign({ op: op }, args || {}) };
-      if (process.platform !== 'win32' && !SIMULADOR) return no(new Error('Solo en Windows'));
+      if (!plataforma.WIN && !plataforma.LINUX && !SIMULADOR) return no(new Error('Solo en Windows y Linux'));
       clearTimeout(ocioso);
       ocioso = setTimeout(cerrar, 5 * 60 * 1000);   // sin pedidos por 5 min (nadie mirando), se cierra
       if (ocioso.unref) ocioso.unref();
@@ -51,7 +56,7 @@ function crear(dirDatos) {
       cola.push(x);
       if (hijo) return;
       if (Date.now() - caido < 3000) { cola.splice(cola.indexOf(x), 1); return no(new Error(error || 'El ayudante de medios se está reiniciando')); }
-      (SIMULADOR ? Promise.resolve('') : compilar(dirDatos)).then(function (exe) { error = ''; if (!hijo) iniciar(exe); }, function (e) {
+      programa().then(function (p) { error = ''; if (!hijo) iniciar(p); }, function (e) {
         error = e.message; caido = Date.now(); fallar(e);
       });
     });

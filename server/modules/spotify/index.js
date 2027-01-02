@@ -4,7 +4,7 @@
 // tokens.json se vuelve a leer del disco antes de cada uso (si se borró o cambió a mano, vale el del disco).
 var TX = require('../../idioma');
 var fs = require('fs'), path = require('path'), crypto = require('crypto'), cp = require('child_process');
-var H = require('../../http'), letrasLib = require('./letras'), mfyLib = require('./mfy');
+var H = require('../../http'), plataforma = require('../../plataforma'), letrasLib = require('./letras'), mfyLib = require('./mfy');
 
 var SCOPES = 'user-read-playback-state user-modify-playback-state user-read-currently-playing user-library-read user-library-modify user-follow-read playlist-read-private playlist-read-collaborative user-read-recently-played user-top-read';
 
@@ -22,8 +22,9 @@ var REGLAS = [
 var TTLS = [[/^\/me\/(playlists|albums|tracks|following|top\/(artists|tracks))$/, 300], [/^\/(albums|playlists)\/[^/]+\/(tracks|items)$/, 300], [/^\/artists\/[^/]+\/albums$/, 600], [/^\/me\/player\/recently-played$/, 45], [/^\/search$/, 120]];
 var CACHE_MAX = 150, IMG_MAX = 40 * 1024 * 1024;
 
-// Abre una app de Windows por su protocolo registrado. Sin parámetros del cliente.
+// Abre una app de la PC por su protocolo registrado. Sin parámetros del cliente.
 function abrirProtocolo(proto) {
+  if (plataforma.LINUX) { plataforma.linux.abrir(proto); return { status: 200, body: { ok: true } }; }
   if (process.platform !== 'win32') return { status: 503, body: { error: 'unsupported', reason: TX.t('Solo Windows') } };
   try {
     var ch = cp.spawn('cmd.exe', ['/c', 'start', '', proto], { windowsHide: true, detached: true, stdio: 'ignore' });

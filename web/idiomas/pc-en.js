@@ -280,6 +280,7 @@
     'Hay una versión nueva: {0}. Al actualizar, los dispositivos se desconectan unos segundos.': 'There’s a new version: {0}. While updating, devices disconnect for a few seconds.',
     'Bajando la versión {0}…': 'Downloading version {0}…',
     'Instalando la versión {0}. Dockit se cierra y vuelve a abrirse solo.': 'Installing version {0}. Dockit will close and reopen by itself.',
+    'Hay una versión nueva: {0}. Se actualiza con el gestor de paquetes de tu sistema.': 'There’s a new version: {0}. Update it with your system’s package manager.',
     'Todavía no se buscó una versión nueva.': 'Hasn’t checked for a new version yet.',
     '{0} de {1} MB': '{0} of {1} MB',
     'Descarga de la actualización': 'Update download',
@@ -294,6 +295,7 @@
     'Apagar y prender las pantallas con la PC': 'Turn screens off and on with the PC',
     'Al bloquear, suspender o apagar la PC se apaga la pantalla de los dispositivos conectados por cable, y se prende cuando volvés. La de un celular, solo si está mostrando la app.': 'When you lock, sleep or shut down the PC, the screens of devices connected by cable turn off, and they turn back on when you return. A phone’s screen only does this if it’s showing the app.',
     'Las pantallas siguen prendidas aunque bloquees o suspendas la PC.': 'Screens stay on even when you lock or sleep the PC.',
+    'Windows': 'Windows',
     'Iniciar con Windows': 'Start with Windows',
     'Dockit arranca en la bandeja al iniciar sesión.': 'Dockit starts in the tray when you sign in.',
     'Instalar': 'Install',
@@ -574,6 +576,8 @@
     'Desde cualquier programa, sin abrir Dockit.': 'From any program, without opening Dockit.',
     'Sin atajo: elegí uno para usarla.': 'No shortcut: choose one to use it.',
     'Otro programa ya usa este atajo: elegí otro.': 'Another program already uses this shortcut: choose a different one.',
+    'Este escritorio no deja que Dockit escuche atajos: en sus ajustes de teclado, asignale uno a la orden «dockit --nota».': 'Dockit can’t listen for shortcuts on this desktop: in its keyboard settings, assign one to the command “dockit --nota”.',
+    'Falta que lo aceptes en la ventana del sistema.': 'Accept it in the system window to finish.',
     'El atajo anda con la app de Dockit abierta.': 'The shortcut works while the Dockit app is open.',
     'Elegir': 'Choose',
     'Cambiar el atajo de la nota rápida': 'Change the quick note shortcut',
@@ -586,7 +590,8 @@
     'Guardar': 'Save',
     // Batería
     'La de tus dispositivos inalámbricos.': 'For your wireless devices.', 'Auriculares': 'Headphones', 'Buscando…': 'Searching…', 'Apagado': 'Off', '{0} % · cargando': '{0}% · charging', 'Nombre de {0}': 'Name for {0}', 'Mostrar {0}': 'Show {0}',
-    'No todos los dispositivos informan su batería.': 'Not every device reports its battery.', 'No encontramos dispositivos que informen su batería.': 'We couldn’t find any devices that report their battery.'
+    'No todos los dispositivos informan su batería.': 'Not every device reports its battery.', 'No encontramos dispositivos que informen su batería.': 'We couldn’t find any devices that report their battery.',
+    'Si el dispositivo no encuentra la PC, el firewall puede estar frenándolo. Para permitirlo: {0}': 'If the device can’t find the PC, the firewall may be blocking it. To allow it: {0}'
   };
   for (k in T) m[k] = T[k];
 })();

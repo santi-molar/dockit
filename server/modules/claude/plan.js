@@ -4,7 +4,7 @@
 // la configuración del usuario (tampoco sus ganchos) ni guarda una conversación. Tarda unos 2 s. No está documentado: si falla, queda lo
 // último que contestó, y al día se descarta.
 // Pregunta como mucho cada 5 minutos, y solo si alguien mira el widget. Guarda los porcentajes y las horas de renovación, nada más.
-var fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
+var fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process'), plataforma = require('../../plataforma');
 var CADA = 5 * 60000, VIEJO = 15 * 60000, DESCARTE = 24 * 3600000, LIMITE = 30000;
 var ARGS = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--setting-sources', '', '--strict-mcp-config', '--no-session-persistence', '--tools', ''];
 
@@ -39,6 +39,7 @@ function buscar(pids) {
   l = [path.join(os.homedir(), '.local', 'bin', n)];
   (process.env.PATH || '').split(path.delimiter).forEach(function (p) { if (path.isAbsolute(p)) l.push(path.join(p, n), path.join(p, 'node_modules', '@anthropic-ai', 'claude-code', 'bin', n)); });
   for (i = 0; i < l.length; i++) { try { if (fs.statSync(l[i]).isFile()) return Promise.resolve(l[i]); } catch (e) { /* ahí no está */ } }
+  if (plataforma.LINUX) return Promise.resolve(pids.map(plataforma.linux.ejecutable).filter(function (x) { return /(^|\/)claude(\/|$)/.test(x); })[0] || null);
   if (!win || !pids.length) return Promise.resolve(null);
   return new Promise(function (ok) {
     cp.execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '(Get-Process -Id ' + pids.map(Number).join(',') + ' -ErrorAction SilentlyContinue).Path'], { windowsHide: true, timeout: 10000 }, function (e, out) {

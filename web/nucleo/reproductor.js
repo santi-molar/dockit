@@ -279,7 +279,7 @@
       if (s >= 200 && s < 300) return;
       V.hasta = 0;
       setTimeout(function () { if (basico) sondearMedios(); else sondear(); }, 450);   // no se pudo: vuelve a mostrar el volumen real
-      SK.toast(basico ? SK.t('No se pudo cambiar el volumen de Windows') : s === 404 ? SK.t('No hay un equipo activo para cambiar el volumen') : SK.msg(s));
+      SK.toast(basico ? SK.t('No se pudo cambiar el volumen de la PC') : s === 404 ? SK.t('No hay un equipo activo para cambiar el volumen') : SK.msg(s));
     });
   }
   R.ponerVolumen = function (v, final) {

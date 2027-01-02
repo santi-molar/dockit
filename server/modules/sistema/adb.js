@@ -1,20 +1,20 @@
 'use strict';
 // Dispositivos por cable USB, con adb: hace y rehace el túnel del puerto, y apaga y prende la pantalla con la PC.
 // También instala la app (Dockit Launcher) en el dispositivo, si se pide en /pc, y la actualiza sola si ya la tiene (actualizarSola).
-var fs = require('fs'), path = require('path'), cp = require('child_process');
-var TX = require('../../idioma'), launcher = require('../../launcher'), cables = require('./cable'), id = cables.id;
+var fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
+var TX = require('../../idioma'), launcher = require('../../launcher'), plataforma = require('../../plataforma'), cables = require('./cable'), id = cables.id;
 
 // Las pruebas usan un simulador (DOCKIT_ADB_HELPER, un .js) en lugar de adb.
 var SIMULADO = process.env.DOCKIT_ADB_HELPER || '';
 
 // adb: el que viene con Dockit, el del PATH o el del SDK de Android.
 function buscar() {
-  var l = [path.join(__dirname, '..', '..', '..', 'adb')].concat(String(process.env.PATH || '').split(';'), path.join(process.env.LOCALAPPDATA || '', 'Android\\Sdk\\platform-tools')), i, f;
+  var l = [path.join(__dirname, '..', '..', '..', 'adb')].concat(String(process.env.PATH || '').split(path.delimiter), plataforma.LINUX ? path.join(os.homedir(), 'Android', 'Sdk', 'platform-tools') : path.join(process.env.LOCALAPPDATA || '', 'Android\\Sdk\\platform-tools')), i, f;
   if (SIMULADO) return process.execPath;
   for (i = 0; i < l.length; i++) {
     f = l[i].replace(/^"|"$/g, '');
     if (!f) continue;
-    f = path.join(f, 'adb.exe');
+    f = path.join(f, plataforma.LINUX ? 'adb' : 'adb.exe');
     try { if (fs.statSync(f).isFile()) return f; } catch (e) { /* siguiente */ }
   }
   return null;
@@ -28,10 +28,13 @@ function correr(adb, args, ms, cb) {
 // depuración USB en el dispositivo), 'offline'… El nombre sale del modelo y falta si no está autorizado.
 function leerLista(salida) {
   return String(salida || '').split(/\r?\n/).slice(1).map(function (x) {
-    var m = /^(\S+)\s+(device|unauthorized|offline|authorizing|connecting|recovery|sideload|no permissions)\b(.*)$/.exec(x.trim()), n;
+    var m = /^(\S+)\s+(device|unauthorized|offline|authorizing|connecting|recovery|sideload|no permissions)\b(.*)$/.exec(x.trim()), n, v, o;
     if (!m) return null;
     n = /\bmodel:(\S+)/.exec(m[3]);
-    return { serie: m[1], estado: m[2], nombre: n ? n[1].replace(/_/g, ' ').slice(0, 40) : '' };
+    v = /\btransport_id:(\d+)/.exec(m[3]);
+    o = { serie: m[1], estado: m[2], nombre: n ? n[1].replace(/_/g, ' ').slice(0, 40) : '' };
+    if (v) o.via = v[1];   // el número de esta conexión: al volver a enchufarlo es otro
+    return o;
   }).filter(Boolean);
 }
 function lista(x) { return x.estado === 'device'; }
@@ -113,7 +116,7 @@ function motivo(s) { var m = MOTIVOS.filter(function (x) { return x[0].test(s); 
 // dormir(listo) y despertar(todas): las pantallas; sin adb no hacen nada.
 // ocupada(): si alguien está usando el control remoto o el pomodoro, que actualizar la app cortaría.
 function vigilar(puerto, log, archivo, cable, ocupada) {
-  var adb = buscar(), activo = !!adb && process.platform === 'win32' && (puerto === 3000 || !!SIMULADO) && process.env.DOCKIT_ADB !== '0';
+  var adb = buscar(), activo = !!adb && (plataforma.WIN || plataforma.LINUX) && (puerto === 3000 || !!SIMULADO) && process.env.DOCKIT_ADB !== '0';
   var apps = {}, mirado = 0;   // apps: serie → { codigo (0: no está), at, instalando, error }
   var enPropio = {}, otraVez = false, revisado = false;   // enPropio: serie → si su túnel va a su puerto
   var ARCHIVO_SOLA = path.join(path.dirname(archivo), 'app-sola.json'), PANTALLA = launcher.ID + '/app.dockit.launcher.Principal';
@@ -127,10 +130,15 @@ function vigilar(puerto, log, archivo, cable, ocupada) {
       function listo() { if (--n > 0) return; vistos = l; ocupado = false; revisado = true; if (otraVez) { otraVez = false; setTimeout(revisar, 0); } Object.keys(apps).forEach(function (s) { if (!apps[s].instalando && !l.some(function (d) { return d.serie === s; })) delete apps[s]; }); }
       if (!n) return listo();
       l.forEach(function (d) {
+        var antes = vistos.filter(function (x) { return x.serie === d.serie && x.via && x.via === d.via && x.tunel; })[0];
         d.tunel = false;
         if (!lista(d)) return listo();
         verApp(d.serie);
         actualizarSola(d);
+        // El túnel dura lo que dura la conexión: si es la misma y va a donde tiene que ir (al puerto propio o al de siempre), se vuelve
+        // a preguntar una vez por minuto, y no abrir adb de más.
+        if (antes && !!enPropio[d.serie] === (cable.formato(d.serie) !== 'auto') && Date.now() - antes.probado < 55000) { d.tunel = true; d.probado = antes.probado; return listo(); }
+        d.probado = Date.now();
         correr(adb, ['-s', d.serie, 'reverse', '--list'], 5000, function (e2, r) {
           var hay = !e2 && (new RegExp('(?:^|\\s)' + tunel + ' (tcp:\\d+)(?:\\s|$)').exec(r) || [])[1];
           cable.puerto(d.serie, function (propio) {

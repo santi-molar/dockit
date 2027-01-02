@@ -6,7 +6,7 @@
 // Es un formato interno, sin documentar: lo que falte o no se entienda se saltea.
 // Contesta solo si el widget está puesto: los nombres de los chats no salen de la PC si nadie los pidió.
 var fs = require('fs'), os = require('os'), path = require('path'), execFile = require('child_process').execFile, H = require('../../http'), cuadricula = require('../../../web/nucleo/cuadricula');
-var TX = require('../../idioma'), detalle = require('./detalle'), uso = require('./uso'), ganchos = require('./ganchos'), plan = require('./plan');
+var TX = require('../../idioma'), plataforma = require('../../plataforma'), detalle = require('./detalle'), uso = require('./uso'), ganchos = require('./ganchos'), plan = require('./plan');
 var RECIENTE = 30 * 60000, MAX = 3, CACHE = 1000;
 var ORDEN = { espera: 0, trabaja: 1, listo: 2, reposo: 3 };
 
@@ -16,6 +16,8 @@ function vivo(pid) { try { process.kill(pid, 0); return true; } catch (e) { retu
 var inicios = {};
 function esElMismo(pid, procStart) {
   var k = pid + ':' + procStart;
+  // En Linux alcanza con mirar qué programa es: procStart no es una fecha.
+  if (plataforma.LINUX) { k = plataforma.linux.orden(pid); return Promise.resolve(!k || /claude|node/i.test(k)); }
   if (process.platform !== 'win32' || !/^\d{15,20}$/.test(String(procStart))) return Promise.resolve(true);
   return inicios[k] || (inicios[k] = new Promise(function (ok) {
     execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "$p = Get-Process -Id " + pid + " -ErrorAction SilentlyContinue; if ($p -and $p.StartTime) { $p.StartTime.ToFileTimeUtc() } else { 'no' }"],

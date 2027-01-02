@@ -4,7 +4,7 @@
 
 [Español](README.md) · **English**
 
-Turn an old tablet or phone into a dashboard for your Windows PC. Free and open source.
+Turn an old tablet or phone into a dashboard for your Windows or, in beta, Linux PC. Free and open source.
 
 ![Dockit's Home on a tablet: shortcuts, weather, notes, PC status, the mate, pomodoro and player](capturas/en/inicio.png)
 
@@ -15,7 +15,7 @@ Turn an old tablet or phone into a dashboard for your Windows PC. Free and open 
 - **PC status:** CPU, GPU and RAM usage and, if you install that part, temperatures. It can also shut the PC down. Over a cable, the device’s screen turns off when you lock, sleep or shut down the PC, and turns back on when you return.
 - **Shortcuts:** opens programs, websites and keyboard shortcuts on the PC.
 - **Remote control:** use the device as a mouse and keyboard for the PC, with shortcuts such as copy, paste or switch windows. While it’s in use, the PC shows a notice and you can stop it from there.
-- **Alerts:** shows Windows notifications.
+- **Alerts:** shows the PC’s notifications.
 - **Widgets:** weather, pomodoro, notes with text, lists, photos and drawings (make them on the PC, or press Alt + Shift + N from any program, and tick off tasks on the device), Spotify, a mate gourd and Claude Code (how each chat is going and how many tokens you use; if you want, allow or deny what it asks for from the device). Home is a grid: on the PC you see the device’s screen and drag each widget and shortcut into place, in the size you want, separately for the tablet and the phone. You can also hide the bars.
 
 Everything is set up on the PC. The device only displays and controls, so an old one is enough.
@@ -30,11 +30,13 @@ Everything is set up on the PC. The device only displays and controls, so an old
 
 ## What you need
 
-- A PC with 64-bit Windows 10 (version 1903 or later) or 11.
+- A 64-bit PC with Windows 10 (version 1903 or later) or 11, or with Linux (beta): Ubuntu 24.04, Debian 13 or a distribution from around then or newer.
 - A tablet or phone with Chrome 84 or later. The Dockit app for the device is optional and needs Android 6 or later; Android 5 is experimental: it hasn’t been tested on a real device yet.
 - A USB cable, or both on the same WiFi network.
 
 ## Installation
+
+### Windows
 
 1. Download `Dockit-Setup` from the [releases page](https://github.com/santi-molar/dockit/releases/latest) and open it. It doesn't need administrator rights unless you choose to install temperature readings.
 2. The installer isn't signed, so Windows may show “Windows protected your PC”. To continue, choose **More info** and then **Run anyway**. Only do this if you downloaded it from this page.
@@ -43,6 +45,23 @@ Everything is set up on the PC. The device only displays and controls, so an old
 This video shows how to connect it, by WiFi and by cable (1:45, no sound, in Spanish):
 
 https://github.com/user-attachments/assets/bf881f3e-f327-40aa-a125-85f8b48a34d9
+
+### Linux (beta)
+
+This is the first version for Linux and it may have bugs: [tell us what you find](https://github.com/santi-molar/dockit/issues). Download the file from the [releases page](https://github.com/santi-molar/dockit/releases):
+
+| Distribution | File | How to install it |
+|---|---|---|
+| Debian, Ubuntu, Mint | `.deb` | `sudo apt install ./dockit_*_amd64.deb` |
+| Others | `.tar.xz` | Extract it and run `./instalar.sh`. It goes in your home folder, no password needed. It requires WebKitGTK 6.0 |
+
+Then open Dockit from your apps and follow the steps under **Devices**. Connecting by cable requires `adb` (package `adb` or `android-tools`).
+
+It works on KDE Plasma, GNOME and Xfce. Some things depend on the desktop:
+
+- **Remote control and keyboard shortcuts:** on GNOME and KDE with Wayland, the system asks for your permission the first time.
+- **GNOME:** to see the tray icon you need the [AppIndicator](https://extensions.gnome.org/extension/615/appindicator-support/) extension. With Wayland, Dockit's windows can't choose their position or stay on top.
+- **Alerts:** you see the ones that arrive while Dockit is open.
 
 ## Optional connections
 
@@ -56,7 +75,7 @@ All three are off by default. You connect them under **Connections**, in the PC 
 
 ## Privacy
 
-Dockit has no servers of its own and collects no statistics. Your data stays on your PC, in `%APPDATA%\Dockit`. Over WiFi, devices are paired with a code and the connection is encrypted. To use remote control over WiFi, each one also needs your permission.
+Dockit has no servers of its own and collects no statistics. Your data stays on your PC: in `%APPDATA%\Dockit` or, on Linux, in `~/.local/share/dockit`. Over WiFi, devices are paired with a code and the connection is encrypted. To use remote control over WiFi, each one also needs your permission.
 
 It connects to the internet only for these:
 

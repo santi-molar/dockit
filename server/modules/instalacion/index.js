@@ -2,15 +2,15 @@
 // Lo que depende de tener Dockit instalado en la PC: actualizaciones, inicio con Windows y servicio de temperaturas.
 // Lo que hay que ejecutar (instaladores) lo abre la app, por el canal de app.js. Ninguna ruta se habilita por WiFi.
 var fs = require('fs'), path = require('path');
-var H = require('../../http'), TX = require('../../idioma'), app = require('../../app');
+var H = require('../../http'), TX = require('../../idioma'), app = require('../../app'), plataforma = require('../../plataforma');
 
 function crear(ctx) {
   var E = process.env, RAIZ = ctx.cfg.RAIZ, EXE = app.ACTIVA && E.DOCKIT_APP_EXE || '';
   // Instalado: está el desinstalador. Desde el código (npm start, app\build) no se busca ni se instala nada.
-  var INSTALADO = app.ACTIVA && fs.existsSync(path.join(RAIZ, 'unins000.exe'));
+  var PAQUETE = plataforma.LINUX ? require('./paquete').leer(RAIZ) : null, INSTALADO = app.ACTIVA && (plataforma.LINUX ? !!PAQUETE : fs.existsSync(path.join(RAIZ, 'unins000.exe')));
   // La versión de los sensores (armar.ps1) está en el paquete y, si se instalaron bien, en Archivos de programa.
   var SENSORES = path.join(RAIZ, 'sensores', 'version.txt'), PUESTOS = path.join(E.ProgramW6432 || E.ProgramFiles || 'C:\\Program Files', ctx.cfg.PRODUCTO.nombre + ' Sensores', 'version.txt');
-  var act = require('./actualizaciones').crear(ctx, INSTALADO, app.decir), inicio = INSTALADO && EXE ? require('./inicio').crear(ctx.cfg.PRODUCTO.nombre, EXE) : null;
+  var act = require('./actualizaciones').crear(ctx, INSTALADO, app.decir, PAQUETE), inicio = INSTALADO && EXE ? require(plataforma.LINUX ? './inicio-linux' : './inicio').crear(ctx.cfg.PRODUCTO.nombre, EXE) : null;
 
   function leer(f) { try { return fs.readFileSync(f, 'utf8').trim(); } catch (e) { return ''; } }
   // null (no hay nada que hacer), 'instalar' o 'actualizar'.

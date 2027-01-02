@@ -129,11 +129,11 @@ async function sinUso() {
     r = await call('GET', '/sw.js');
     t('/sw.js con versión por contenido y la lista de web/', r.s === 200 && /var VERSION = 'sk-[0-9a-f]{12}';/.test(r.b) && r.b.indexOf('"/index.html"') > 0 && r.b.indexOf('"/todo.js"') > 0 && r.b.indexOf('/api.js') < 0 && r.b.indexOf('"/sw.js"') < 0 && r.h['service-worker-allowed'] === '/');
     t('el marco del control remoto no va en la caché (el WebView no lo dejaría abrir el canal)', r.b.indexOf('/canal.html') < 0 && (await call('GET', '/canal.html')).s === 200);
-    t('carpeta de datos en %APPDATA%\\Dockit, puerto 3000 y nombre de producto.json', (function () {
+    t('carpeta de datos (en Windows, %APPDATA%\\Dockit), puerto 3000 y nombre de producto.json', (function () {
       var e = {}, k; for (k in process.env) if (k.indexOf('DOCKIT_') !== 0) e[k] = process.env[k];
-      e.APPDATA = path.join(tmp, 'appdata'); e.DOCKIT_SIN_ENV = '1';
+      e.APPDATA = e.XDG_DATA_HOME = path.join(tmp, 'appdata'); e.DOCKIT_SIN_ENV = '1'; var en = path.join(e.APPDATA, process.platform === 'linux' ? 'dockit' : 'Dockit');
       var o = JSON.parse(cp.execFileSync(process.execPath, ['-e', "var c = require('./server/entorno'); process.stdout.write(JSON.stringify([c.PUERTO, c.DATOS, c.APPS, c.PRODUCTO.nombre]))"], { cwd: path.join(__dirname, '..'), env: e }).toString());
-      return o[0] === 3000 && o[1] === path.join(e.APPDATA, 'Dockit') && o[2] === path.join(e.APPDATA, 'Dockit', 'apps') && o[3] === 'Dockit';
+      return o[0] === 3000 && o[1] === en && o[2] === path.join(en, 'apps') && o[3] === 'Dockit';
     })());
     console.log('Configuración (página de la PC)');
     r = await call('GET', '/api/auth/status'); t('sin Client ID: Spotify sin configurar', r.j && r.j.configured === false && r.j.connected === false);
@@ -385,7 +385,7 @@ async function sinUso() {
     r = await call('GET', '/api/notificaciones/logo?a=ffffffffffffffff'); t('ícono de una app desconocida → 404', r.s === 404);
     t('por WiFi: lo que suena siempre; las notificaciones, con permiso', !permisos.negar('GET', '/api/medios', {}) && !permisos.negar('POST', '/api/medios/accion', {}) && !!permisos.negar('GET', '/api/notificaciones/logo', {}) && !permisos.negar('GET', '/api/notificaciones/logo', { notificaciones: true }));
     ponerMed({ acceso: 'Denied' }); await sleep(1100);
-    r = await call('GET', '/api/notificaciones'); t('sin acceso de Windows: lo explica', r.s === 200 && r.j.supported === false && /Privacidad/.test(r.j.reason));
+    r = await call('GET', '/api/notificaciones'); t('sin acceso del sistema: lo explica', r.s === 200 && r.j.supported === false && (process.platform === 'linux' ? /notificaciones/ : /Privacidad/).test(r.j.reason));
     ponerMed({ acceso: 'Allowed' });
     await call('POST', '/api/config', J({ notificaciones: false, medios: false }));
     r = await call('GET', '/api/notificaciones'); t('notificaciones apagadas desde la PC', r.j.supported === false && /desactivadas/.test(r.j.reason));

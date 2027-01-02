@@ -23,6 +23,9 @@ var SVG = {
   'icono-chico': svg('56 56 400 400', '<rect x="56" y="56" width="400" height="400" rx="94" fill="#181818"/>' + PIEZAS)
 };
 Object.keys(SVG).forEach(function (n) { fs.writeFileSync(path.join(RAIZ, 'marca', n + '.svg'), SVG[n]); });
+// El de la bandeja en Linux: el escritorio lo pinta con el color de su barra (GTK y GNOME pisan el relleno; KDE usa la clase).
+fs.writeFileSync(path.join(RAIZ, 'marca', 'bandeja-linux.svg'), svg('72 72 368 368', '<style id="current-color-scheme" type="text/css">.ColorScheme-Text{color:#fff}</style>' +
+  piezas('currentColor', 'currentColor').replace(/<path /g, '<path class="ColorScheme-Text" ').replace(/(.*)<path /, '$1<path fill-opacity=".6" ')));
 
 var tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dockit-marca-'));
 function foto(html, ancho, alto, destino) {

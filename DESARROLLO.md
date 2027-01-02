@@ -67,6 +67,23 @@ powershell -ExecutionPolicy Bypass -File instalador\armar.ps1    # deja instalad
 
 Dockit mira la última *release* del repositorio de `producto.json` al minuto de arrancar y una vez por día (`server/modules/instalacion/actualizaciones.js`). No cuentan los borradores ni las *prerelease*. Baja el instalador solo cuando el usuario toca Actualizar, comprueba el SHA-256 que informa GitHub y lo abre en silencio (`/ACTUALIZAR=1`): cierra Dockit, reemplaza el programa entero y lo vuelve a abrir. La versión anterior queda aparte hasta que termina: si algo falla, vuelve, y `/pc` lo dice (el motivo queda en `actualizacion.log`, en la carpeta de datos). Desde el código no se busca nada. Para las pruebas: `DOCKIT_GITHUB_BASE`, `DOCKIT_GITHUB_ESPERA` y `DOCKIT_RUN_BASE`.
 
+## Linux
+
+La app y los ayudantes están en `linux/`, en Rust. Son dos programas: `dockit` (`src/app/`: la ventana con WebKitGTK, la bandeja, la nota rápida y el atajo) y `dockit-ayudante` (`src/ayudante.rs`, sin GTK: música y avisos, mezclador, control remoto, batería, íconos), que habla por líneas con el servidor igual que los de Windows. En el servidor, lo propio de Linux está en `server/plataforma/` y se elige con `plataforma.LINUX`; el código de Windows no cambia de lugar.
+
+```
+cd linux && cargo build --release        # en Ubuntu 24.04: libgtk-4-dev libwebkitgtk-6.0-dev libpulse-dev libhidapi-dev
+npm run test:app-linux                   # la app de verdad, en una pantalla virtual (Xvfb)
+dbus-run-session -- python3 linux/pruebas/ayudantes.py <dockit-ayudante>   # música, avisos y mezclador, en una sesión aparte
+xvfb-run -a dbus-run-session python3 linux/pruebas/control.py <dockit-ayudante>   # el control remoto, en una pantalla virtual: nunca mueve el mouse real
+bash linux/paquetes/armar.sh             # deja .deb, .rpm y .tar.xz en linux/paquetes/build
+```
+
+- Los paquetes se arman en Ubuntu 24.04, para que anden en las distribuciones más nuevas. Hacen falta `dpkg-deb`, `rpmbuild` y, para la APK, haberla compilado antes en Windows. La receta de AUR (`linux/paquetes/aur`) usa el `.deb` publicado.
+- El archivo `paquete` de la carpeta del programa dice cómo se instaló (`deb`, `rpm`, `tar` o `aur`), y con eso `actualizaciones.js` elige qué bajar. Lo instala `actualizar.sh` con el gestor de paquetes del sistema, que pide la contraseña.
+- Los datos quedan en `~/.local/share/dockit`. Los textos que nombran a Windows tienen su versión en `web/idiomas/pc-linux.js` y `server/idiomas/linux.json`.
+- Mientras Linux sea beta, sale en versiones preliminares aparte, sin el `.exe`: `dockit_x.y.z_amd64.deb` y `dockit-x.y.z-linux-x86_64.tar.xz`, con esos nombres exactos. El `.rpm` todavía no se publica.
+
 ## Idiomas
 
 Dockit tiene un solo idioma para la PC y todos los dispositivos. Se elige en `/pc` › General y se guarda en `config.json` (`idioma`: `auto`, `es` o `en`); `auto` usa español si Windows está en español y, si no, inglés. Al cambiarlo, los dispositivos se enteran con la próxima respuesta de la PC (cabecera `X-Idioma`) y se recargan solos, salvo en Letra, con una ventana abierta o con algo a medio escribir: esperan.

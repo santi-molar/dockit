@@ -1,0 +1,19 @@
+# La receta para AUR (paquete dockit-bin): reempaqueta el .deb publicado. La versión y el SHA-256 los pone linux/paquetes/aur/actualizar.sh.
+pkgname=dockit-bin
+pkgver=0.0.0
+pkgrel=1
+pkgdesc='Turn an old tablet or phone into a dashboard for your PC'
+arch=(x86_64)
+url='https://github.com/santi-molar/dockit'
+license=(GPL-3.0-only)
+depends=(gtk4 webkitgtk-6.0 libpulse hidapi xdg-utils)
+optdepends=('android-tools: USB connection' 'xdg-desktop-portal: global shortcut and remote control' 'gnome-shell-extension-appindicator: tray icon on GNOME')
+provides=(dockit)
+conflicts=(dockit)
+options=(!strip !debug)
+source=("$url/releases/download/v$pkgver/dockit_${pkgver}_amd64.deb")
+sha256sums=(SKIP)
+package() {
+  tar xf data.tar.xz -C "$pkgdir"
+  echo aur > "$pkgdir/usr/lib/dockit/paquete"
+}

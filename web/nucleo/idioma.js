@@ -16,8 +16,9 @@
   SK.idioma = valido(d) ? d : /^es\b/i.test(navigator.language || 'es') ? 'es' : 'en';
   document.documentElement.lang = SK.idioma === 'es' ? 'es-AR' : 'en';
 
+  // SK.enLinux: los textos de /pc que en Linux son otros (idiomas/pc-linux.js).
   SK.t = function (s) {
-    var a = arguments, m = SK.IDIOMAS[SK.idioma], r = m && Object.prototype.hasOwnProperty.call(m, s) ? m[s] : s;
+    var a = arguments, m = SK.IDIOMAS[SK.idioma], x = SK.enLinux && SK.enLinux[SK.idioma], r = x && Object.prototype.hasOwnProperty.call(x, s) ? x[s] : m && Object.prototype.hasOwnProperty.call(m, s) ? m[s] : s;
     return a.length < 2 ? r : r.replace(/\{(\d)\}/g, function (x, n) { var v = a[+n + 1]; return v == null ? '' : String(v); });
   };
   // Separador de miles: 1.234 o 1,234.

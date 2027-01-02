@@ -133,7 +133,7 @@
         if (a.type === 'accion') return SK.toast(SK.t('{0} · listo en la PC', a.name));
         return SK.toast(SK.t(d.already ? '{0} ya está abierto en la PC' : 'Abriendo {0} en la PC', a.name));
       }
-      SK.toast(s === 404 && d && d.reason ? d.reason : s === 503 ? SK.t('Abrir aplicaciones solo funciona en Windows') :
+      SK.toast(s === 404 && d && d.reason ? d.reason : s === 503 ? SK.t('Esta PC no puede abrir aplicaciones desde acá') :
         s === 0 ? SK.msg(0) : d && d.reason ? d.reason : SK.t('No se pudo abrir {0}', a.name));
     });
   }

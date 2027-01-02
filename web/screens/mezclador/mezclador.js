@@ -5,7 +5,7 @@
 // El ancho depende de la cantidad de canales: 140 px por canal; con más de 7, la fila se desplaza de costado.
 (function () {
   'use strict';
-  var SK = window.SK, E = SK.estado;
+  var SK = window.SK;
   var CANAL = 140, PAD = 72, MIN = 562, MAX_CANALES = 7;
   if (SK.movil) { CANAL = 92; PAD = 32; MIN = 480; }   // el máximo es el ancho libre de la pantalla
   var FIJAS = ['spotify', 'discord', 'steam', 'valorant'];   // van primero si están sonando
@@ -138,11 +138,11 @@
     var l, firma, i;
     if (M.dedo) return;
     clearTimeout(M.espera);
-    if (s !== 200 || !d) return aviso(s === 0 ? SK.msg(0) : SK.t('No se pudo leer el mezclador de Windows') + (d && d.detail ? ': ' + d.detail : ''));
+    if (s !== 200 || !d) return aviso(s === 0 ? SK.msg(0) : SK.t('No se pudo leer el mezclador de la PC') + (d && d.detail ? ': ' + d.detail : ''));
     // Apagado en la PC: tampoco hay salidas para elegir. Al volver a prenderlo, se piden de nuevo.
     if (d.supported === false && !M.apagado) { M.apagado = true; cerrarMenu(); M.salida.classList.add('oculto'); }
     else if (d.supported !== false && M.apagado) { M.apagado = false; M.salida.classList.remove('oculto'); salidas(); }
-    if (d.supported === false) return aviso(d.reason || SK.t('El mezclador solo funciona en Windows.'));
+    if (d.supported === false) return aviso(d.reason || SK.t('El mezclador no está disponible en esta PC.'));
     M.aviso.classList.add('oculto');
     M.fila.classList.remove('oculto');
     l = canales(d);
@@ -164,7 +164,7 @@
     if (c.master) ico = SK.icono('volumen', 28);
     else ico = SK.iconoApp(c.clave, 28) || '<span class="mx-inicial">' + SK.esc(c.nombre.charAt(0).toUpperCase()) + '</span>';
     f.desl = SK.deslizador({ vertical: true, icono: ico, diferir: true, valor: valorDe(c),
-      etiqueta: c.master ? SK.t('Volumen general de Windows') : SK.t('Volumen de {0}', c.nombre),
+      etiqueta: c.master ? SK.t('Volumen general de la PC') : SK.t('Volumen de {0}', c.nombre),
       alCambiar: function (v, final) { mover(f, v, final); } });
     f.el.appendChild(f.desl.el);
     f.el.appendChild(SK.texto('div', 'mx-nombre', c.nombre)).title = c.nombre;

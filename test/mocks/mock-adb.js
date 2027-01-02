@@ -14,6 +14,7 @@ else if (a[0] === 'shell' && serie === 'CUELGA') setTimeout(function () { }, 200
 else if (a[0] === 'shell' && serie === 'RECHAZA') { console.error('error: closed'); process.exit(1); }
 // La pantalla: CEL es un celular, y muestra la app si existe '.frente'; los demás son tablets. Lo hecho queda en '.pantalla'.
 else if (a[0] === 'shell' && /keyevent 22[34]/.test(a[1])) {
+  if (/223/.test(a[1]) && leer('.lento')) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, +leer('.lento'));   // tarda en apagarla
   if (serie !== 'CEL' || !/^case/.test(a[1]) || (/223/.test(a[1]) && fs.existsSync(f + '.frente'))) { fs.appendFileSync(f + '.pantalla', serie + ' ' + /keyevent (\d+)/.exec(a[1])[1] + '\n'); console.log('hecho'); }
 }
 else if (a[0] === 'shell') fs.appendFileSync(f + '.shell', a.slice(1).join(' ') + '\n');

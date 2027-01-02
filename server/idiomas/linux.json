@@ -1,0 +1,22 @@
+{
+  "es": {
+    "Los controles multimedia de Windows están desactivados en la PC.": "Los controles multimedia están desactivados en la PC.",
+    "Windows no le da acceso a Dockit a las notificaciones: se habilita en Configuración › Privacidad y seguridad › Notificaciones.": "El sistema no deja que Dockit lea las notificaciones.",
+    "Windows no dejó cambiar el inicio automático.": "No se pudo cambiar el inicio automático.",
+    "Solo Windows": "No está disponible en esta PC",
+    "Solo funciona en Windows": "No está disponible en esta PC",
+    "Elegí una tecla y al menos dos entre Ctrl, Alt, Shift y Win.": "Elegí una tecla y al menos dos entre Ctrl, Alt, Shift y Super.",
+    "Windows u otro programa ya usa esas teclas. Probá con otras.": "El sistema u otro programa ya usa esas teclas. Probá con otras.",
+    "No se pudo iniciar PowerShell: {0}": "No se pudo abrir el ayudante del mezclador: {0}"
+  },
+  "en": {
+    "Los controles multimedia de Windows están desactivados en la PC.": "Media controls are turned off on the PC.",
+    "Windows no le da acceso a Dockit a las notificaciones: se habilita en Configuración › Privacidad y seguridad › Notificaciones.": "The system isn’t letting Dockit read notifications.",
+    "Windows no dejó cambiar el inicio automático.": "Couldn’t change automatic startup.",
+    "Solo Windows": "Not available on this PC",
+    "Solo funciona en Windows": "Not available on this PC",
+    "Elegí una tecla y al menos dos entre Ctrl, Alt, Shift y Win.": "Choose a key and at least two of Ctrl, Alt, Shift and Super.",
+    "Windows u otro programa ya usa esas teclas. Probá con otras.": "The system or another program already uses those keys. Try others.",
+    "No se pudo iniciar PowerShell: {0}": "Couldn’t start the mixer helper: {0}"
+  }
+}

@@ -47,7 +47,7 @@ function crear(ctx) {
       if (!r.ok) throw new Error(r.error || 'error del ayudante');
       b = { supported: true, hay: !!r.hay, volumen: x[1], at: Date.now() };
       if (r.hay) {
-        b.app = nombreApp(r.app); b.spotify = esSpotify(r.app);
+        b.app = r.nombre || nombreApp(r.app); b.spotify = esSpotify(r.app);
         b.titulo = r.titulo || ''; b.artista = r.artista || ''; b.album = r.album || '';
         b.sonando = !!r.sonando; b.pos = r.pos || 0; b.dur = r.dur || 0; b.puede = r.puede || {};
         b.tapa = r.tapa ? sha([r.app, b.titulo, b.artista, b.album].join('\u0000')) : '';
@@ -67,11 +67,22 @@ function crear(ctx) {
     if (!config.get().medios || !/^[0-9a-f]{16}$/.test(k)) return json(res, 404, { error: 'not_found' });
     if (TAPA.k !== k) {
       try { b = await leerEstado(); r = b.tapa === k ? await ayudante.pedir('tapa') : null; } catch (e) { return error(res, e); }
+      if (r && r.ok && r.url) r = await bajar(r.url);
       if (!r || !r.ok || !/^image\//.test(r.tipo || 'image/')) return json(res, 404, { error: 'not_found' });
       TAPA = { k: k, tipo: r.tipo && /^image\/[a-z+.-]+$/.test(r.tipo) ? r.tipo : 'image/jpeg', b: Buffer.from(r.b64, 'base64') };
     }
     res.writeHead(200, { 'Content-Type': TAPA.tipo, 'Content-Length': TAPA.b.length, 'Cache-Control': 'private, max-age=86400' });
     res.end(TAPA.b);
+  }
+  // En Linux, algunas apps dan la dirección de la tapa en vez de la imagen.
+  async function bajar(url) {
+    var r, b;
+    try {
+      r = await fetch(url, { signal: AbortSignal.timeout(6000) });
+      if (!r.ok || +r.headers.get('content-length') > 4194304) return null;
+      b = Buffer.from(await r.arrayBuffer());
+      return b.length > 4194304 ? null : { ok: true, tipo: r.headers.get('content-type') || '', b64: b.toString('base64') };
+    } catch (e) { return null; }
   }
   async function accion(req, res) {
     var b = await H.leerJson(req, 512), r;

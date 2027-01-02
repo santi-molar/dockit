@@ -51,6 +51,7 @@
       ws.onmessage = function (e) {
         var p = String(e.data).split(','), l;
         if (p[0] === 'l') { C.fallas = 0; return guia(); }   // la primera vez, la PC tarda un par de segundos en estar lista
+        if (p[0] === 'a') return aviso(SK.t('Aceptá el permiso en la pantalla de la PC'));   // Linux, la primera vez
         if (p[0] !== 'p') return;
         C.demoras.push(performance.now() - p[1]);
         if (C.demoras.length > 9) C.demoras.shift();

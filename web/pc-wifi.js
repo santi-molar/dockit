@@ -36,6 +36,7 @@
     if (E.error) p.appendChild(SK.texto('p', 'nota mal', E.error));
     else if (!E.activo) p.appendChild(SK.texto('p', 'nota', SK.t('Para usar Dockit desde una tablet o un celular sin cable, con la app de Dockit. Funciona solo en la red de tu casa y cada dispositivo se vincula con un código.')));
     else if (!E.dispositivos.length) p.appendChild(SK.texto('p', 'nota', SK.t('Todavía no hay dispositivos vinculados. Si Windows pregunta por el acceso a la red, permitilo.')));
+    if (E.activo && !E.error && E.firewall && !E.dispositivos.some(function (d) { return d.conectado; })) p.appendChild(SK.texto('p', 'nota', SK.t('Si el dispositivo no encuentra la PC, el firewall puede estar frenándolo. Para permitirlo: {0}', E.firewall)));
     if (E.activo) E.dispositivos.forEach(fila);
     if (E.activo && E.dispositivos.length) SK.notaFormato(p);
     if (E.activo && E.dispositivos.length) p.appendChild(SK.texto('p', 'nota', SK.t('Por WiFi no se pueden cambiar los accesos ni las cuentas conectadas. Lo que está marcado es lo que ese dispositivo puede hacer además de lo común.')));

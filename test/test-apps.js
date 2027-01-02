@@ -55,6 +55,8 @@ async function main() {
   t('sin type se descarta', !v.some(function (x) { return x.id === 'sinid'; }));
   t('sin lista "apps" devuelve null', appsLib.validate({ foo: 1 }, function () { }) === null);
 
+  // Lo que sigue usa rutas de Windows; los accesos de Linux están en test-linux.js.
+  if (process.platform !== 'win32') { console.log('\n' + pass + ' OK, ' + fail + ' fallas (solo la validación: lo demás es de Windows)'); process.exit(fail ? 1 : 0); }
   console.log('Lectura del archivo, relectura y lista pública');
   var file = path.join(tmp, 'apps.json'), dir = path.join(tmp, 'img'), logs = [], spawned = [], execs = [], running = {}, psCalls = [], frentes = [], ventana = {};
   fs.mkdirSync(dir);
@@ -187,7 +189,7 @@ async function main() {
   t('.lnk se abre con explorer.exe', r.status === 200 && spawned[spawned.length - 1].c === 'explorer.exe' && spawned[spawned.length - 1].a[0] === lnk);
   r = await A.launch(A.get('falta'));
   t('exe inexistente → 404 con el nombre', r.status === 404 && r.body.reason === 'No se encontró Falta en la PC');
-  var B = appsLib.create({ file: file, dir: dir, platform: 'linux', spawn: function () { throw new Error('no'); } });
+  var B = appsLib.create({ file: file, dir: dir, platform: 'darwin', spawn: function () { throw new Error('no'); } });
   r = await B.launch(B.get('web'));
   t('fuera de Windows → 503', r.status === 503);
   t('fuera de Windows no hay ícono automático (no hay PowerShell para la silueta)', B.publicList()[1].icon === null && B.publicList()[5].icon === null &&
@@ -225,7 +227,7 @@ async function main() {
   fs.writeFileSync(path.join(sm, 'Árbol de Ñandú.lnk'), 'L'); fs.writeFileSync(path.join(sm2, 'obs studio.lnk'), 'L'); fs.writeFileSync(path.join(sm2, 'nota.txt'), 'x');
   fs.writeFileSync(path.join(sm2, 'Hades.url'), '[InternetShortcut]\r\nURL=steam://rungameid/1145360\r\n'); fs.writeFileSync(path.join(sm2, 'Sitio.url'), '[InternetShortcut]\r\nURL=https://example.com/\r\n');
   var file3 = path.join(tmp, 'ed', 'apps.json');
-  var C = appsLib.create({ file: file3, dir: path.join(tmp, 'ed', 'iconos'), platform: 'linux', startMenus: [sm, sm2] });
+  var C = appsLib.create({ file: file3, dir: path.join(tmp, 'ed', 'iconos'), platform: 'darwin', startMenus: [sm, sm2] });
   var inst = C.installed();
   function clave(n) { return inst.filter(function (x) { return x.name === n; })[0].key; }
   t('instaladas: .lnk y juegos de Steam del menú Inicio, sin desinstaladores, enlaces web ni repetidos', inst.map(function (x) { return x.name; }).join() === 'Árbol de Ñandú,Hades,OBS Studio');

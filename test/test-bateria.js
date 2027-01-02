@@ -21,6 +21,8 @@ function cuentas() {
   a = L.deReceptores(['RECEPTOR\t373b:10c9\t\t1\t40\t0\tNearlink Mouse Dongle', 'RECEPTOR\t373b:10c9\t\t1\t41\t0\tNearlink Mouse Dongle', 'RECEPTOR\t3554:f58a\t\t0\t\t0\tVXE R1', 'RECEPTOR\t3554:f58b\t\t1\t255\t0\tX', nodo({ k: 'a', p: 5 })].join('\r\n'));
   t('mouse con receptor: su porcentaje, una vez cada uno, y apagado si no contesta', a.length === 3 && a[0].on && a[0].p === 40 && a[0].n === '' && a[0].t === 'mouse' && !a[0].c && !a[1].on && a[1].p === null && !a[2].on, a);
   t('mouse con receptor: no se mezcla con lo de Bluetooth', L.deBluetooth('RECEPTOR\t373b:10c9\t\t1\t40\t0\tNearlink').length === 0);
+  a = L.deSistema(['SISTEMA\taa:bb:cc:11:22:33\tauriculares\t1\t64\t0\tGalaxy Buds2', 'SISTEMA\t4082-ab\tmouse\t1\t70\t1\tMX Master 3', 'SISTEMA\tx\t\t1\t\t0\tSin porcentaje', 'SISTEMA\ty\t\t1\t30\t0\tXbox Wireless Controller'].join('\n'));
+  t('Linux: lo que conoce el sistema, con su tipo', a.map(function (x) { return x.n + ':' + x.t + ':' + x.p + ':' + x.c; }).join() === 'Galaxy Buds2:buds:64:false,MX Master 3:mouse:70:true,Xbox Controller:joystick:30:false' && a[0].id !== a[1].id && /^b-/.test(a[0].id), a);
   t('auriculares: una salida rota no rompe nada', L.deAuriculares('').length === 0 && L.deAuriculares('{"devices":3}').length === 0 && L.deAuriculares('null').length === 0);
 }
 

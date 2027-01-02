@@ -3,7 +3,7 @@
 // Fuente por defecto: el ayudante de sensors/sensors.ps1. Con DOCKIT_THERMALS_SOURCE=lhm se conserva
 // el modo de respaldo que lee el servidor web de LibreHardwareMonitor.
 // Módulo aislado: si el servicio no está iniciado, no tiene permisos o falla, solo esta sección queda sin datos.
-var TX = require('../../idioma');
+var TX = require('../../idioma'), plataforma = require('../../plataforma');
 var DEFAULT_HELPER_URL = 'http://127.0.0.1:8086/thermals';
 var DEFAULT_LHM_URL = 'http://127.0.0.1:8085/data.json';
 var TIMEOUT = 2500, TTL = 1000;
@@ -25,6 +25,8 @@ function where() {
   try { return new URL(url()).host; }
   catch (e) { return source() === 'lhm' ? '127.0.0.1:8085' : '127.0.0.1:8086'; }
 }
+// En Linux se leen directo, salvo que se pida otra fuente (también las pruebas).
+function enLinux() { return plataforma.LINUX && source() === 'helper' && !process.env.DOCKIT_THERMALS_HELPER_URL; }
 function supported() { return !disabled() && loopback(url()); }
 function reason() {
   if (disabled()) return TX.t('Las temperaturas están desactivadas en la PC.');
@@ -130,6 +132,7 @@ function validHelper(j) {
 // Devuelve la lectura normalizada. Una sola petición en vuelo y resultado cacheado 1 s.
 function read() {
   if (!supported()) return Promise.reject(fail(reason(), disabled() ? '' : TX.t('Configurá {0} con una dirección local, por ejemplo {1}.', envName(), source() === 'lhm' ? DEFAULT_LHM_URL : DEFAULT_HELPER_URL)));
+  if (enLinux()) return plataforma.linux.sensores();
   if (cache && cache.url === url() && Date.now() - cache.t < TTL) return Promise.resolve(cache.d);
   if (inflight) return inflight;
   var mode = source(), target = url();

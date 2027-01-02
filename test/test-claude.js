@@ -2,7 +2,7 @@
 // Pruebas de Claude Code (server/modules/claude): estado de los chats, detalle, uso y respuestas, con archivos inventados.
 var fs = require('fs'), os = require('os'), path = require('path');
 var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dockit-claude-')), ses = path.join(dir, 'sessions');
-process.env.DOCKIT_CLAUDE_DIR = dir;
+process.env.DOCKIT_CLAUDE_DIR = dir; process.env.DOCKIT_LANG = 'es';
 var M = require('../server/modules/claude'), D = require('../server/modules/claude/detalle'), U = require('../server/modules/claude/uso'), G = require('../server/modules/claude/ganchos'), P = require('../server/modules/claude/plan'), L = require('../web/nucleo/lugares');
 var pass = 0, fail = 0, MIN = 60000, T = Date.now(), lugares = null, celular = { p: [[], []] }, guardado, c, d, o, r, g, est, opc, i;
 var datos = fs.mkdtempSync(path.join(os.tmpdir(), 'dockit-claude-datos-')), CTX = { cfg: { DATOS: datos, PUERTO: 3000 }, log: function () {} };

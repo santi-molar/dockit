@@ -52,7 +52,7 @@ async function hasta(fn, ms) { var fin = Date.now() + ms, v; while (!(v = await 
     r = await vistos();
     t('sin elegir nada, los dos quedan en automático', r && r.length === 2 && r.every(function (u) { return u.formato === 'auto'; }), r);
     t('automático: el túnel es el de siempre, y una sola orden', leer('.ordenes').split('\n').filter(Boolean).sort().join('|') === 'CEL tcp:' + P + ' tcp:' + P + '|TAB tcp:' + P + ' tcp:' + P, leer('.ordenes'));
-    r = await pedir(P, '/api/interfaz');
+    a = new http.Agent({ keepAlive: true }); r = await pedir(P, '/api/interfaz', { agente: a }); a.destroy();   // Node 18, sin esto, pide cerrar
     t('automático: responde igual, sin cerrar la conexión, y no guarda nada', r.s === 200 && r.f === 'auto' && !r.cierra && !fs.existsSync(arch), r);
 
     // Elegir.
@@ -122,6 +122,15 @@ async function hasta(fn, ms) { var fin = Date.now() + ms, v; while (!(v = await 
     r = (await pedir(P, '/api/dispositivos')).d.usb[0];
     t('si falla el túnel propio, queda con el de siempre', r.tunel === true && !r.fallo && destino('NOPROPIO') === P && r.formato === 'tablet', r);
     t('y mientras tanto no se le dice que se olvide', (await pedir(P, '/api/interfaz')).f === undefined);
+
+    // Con el número de conexión que da el adb real, no se vuelve a preguntar por el túnel en cada vuelta; elegir se nota igual enseguida.
+    await elegir('NOPROPIO', 'auto'); fs.writeFileSync(f, 'VIA device model:Real transport_id:7\n');
+    await hasta(async function () { var d = (await pedir(P, '/api/dispositivos')).d; return d && d.usb.length === 1 && d.usb[0].nombre === 'Real' && d.usb[0].tunel; }, 13000);
+    await elegir('VIA', 'tablet');
+    r = await hasta(function () { var d = destino('VIA'); return d !== P && d; }, 4000); await vistos();
+    t('misma conexión: elegir cambia el túnel enseguida', r && (await pedir(r, '/api/interfaz')).f === 'tablet', r);
+    await elegir('VIA', 'auto');
+    t('misma conexión: volver a automático, también', await hasta(function () { return destino('VIA') === P; }, 4000));
     fs.writeFileSync(arch, '{"zz":{"formato":"tablet"},"aaaaaaaaaaaa":{"formato":"x"},"bbbbbbbbbbbb":{"formato":"tablet","puerto":80},"cccccccccccc":null}');
     r = cables.crear(arch, function () {}, function () {});
     t('un archivo dañado no molesta', r.hay() === true && r.formato('TAB') === 'auto');

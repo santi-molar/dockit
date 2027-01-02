@@ -7,7 +7,7 @@
 // DE_GENTE; su volumen, para uno solo, se cambia con SET_USER_VOICE_SETTINGS.
 // Estados: not_configured | discord_closed | connecting | needs_auth | authorizing | scope_error | auth_error | error | ready
 // Nunca se simula un estado: mute/deaf salen siempre de Discord (GET_VOICE_SETTINGS o el evento de actualización).
-var TX = require('../../idioma');
+var TX = require('../../idioma'), plataforma = require('../../plataforma');
 var net = require('net'), fs = require('fs'), path = require('path');
 var OP = { HANDSHAKE: 0, FRAME: 1, CLOSE: 2, PING: 3, PONG: 4 };
 var DE_GENTE = ['VOICE_STATE_CREATE', 'VOICE_STATE_UPDATE', 'VOICE_STATE_DELETE', 'SPEAKING_START', 'SPEAKING_STOP'];
@@ -104,7 +104,8 @@ function create(o) {
     var i, out = [], dirs;
     if (cfg.dir) { for (i = 0; i < 10; i++) out.push(path.join(cfg.dir, 'discord-ipc-' + i)); return out; }
     if (process.platform === 'win32') { for (i = 0; i < 10; i++) out.push('\\\\?\\pipe\\discord-ipc-' + i); return out; }
-    dirs = [process.env.XDG_RUNTIME_DIR, process.env.TMPDIR, process.env.TMP, process.env.TEMP, '/tmp'].filter(Boolean);
+    if (plataforma.LINUX) dirs = plataforma.linux.canalesDiscord();
+    else dirs = [process.env.XDG_RUNTIME_DIR, process.env.TMPDIR, process.env.TMP, process.env.TEMP, '/tmp'].filter(Boolean);
     dirs.forEach(function (d) { for (i = 0; i < 10; i++) out.push(path.join(d, 'discord-ipc-' + i)); });
     return out;
   }

@@ -1,0 +1,37 @@
+/* Los colores de web/styles/tokens.css. */
+window.dockit { background: #0f0f11; color: #f4f3f7; }
+window.dockit .barra { min-height: 40px; background: #0f0f11; }
+window.dockit .barra .nombre { font-weight: 600; font-size: 12.7px; }
+window.dockit:backdrop .barra .nombre { color: #a9a7b4; }
+window.dockit .barra button { min-width: 40px; min-height: 28px; margin: 6px 3px; padding: 0; border: none; border-radius: 14px; background: none; box-shadow: none; color: #f4f3f7; }
+window.dockit:backdrop .barra button { color: #a9a7b4; }
+window.dockit .barra button image { background: none; box-shadow: none; padding: 0; -gtk-icon-size: 16px; color: inherit; }
+/* Con su nombre y su color: hay temas (el de KDE) que los dibujan como fondo. */
+window.dockit .barra button.minimize image { -gtk-icon-source: -gtk-icontheme("window-minimize-symbolic"); }
+window.dockit .barra button.maximize image { -gtk-icon-source: -gtk-icontheme("window-maximize-symbolic"); }
+window.dockit.maximized .barra button.maximize image { -gtk-icon-source: -gtk-icontheme("window-restore-symbolic"); }
+window.dockit .barra button.close image { -gtk-icon-source: -gtk-icontheme("window-close-symbolic"); }
+window.dockit .barra button:hover { background: #26252b; }
+window.dockit .barra button.close:hover { background: #4a2321; color: #ffb4ab; }
+window.dockit .aviso .titulo { font-size: 24px; }
+window.dockit .aviso .detalle { font-size: 14px; color: #a9a7b4; }
+button.pastilla { min-height: 40px; padding: 0 20px; border: none; border-radius: 20px; background: #26252b; color: #f4f3f7; box-shadow: none; font-size: 14px; font-weight: 500; }
+button.pastilla:hover { background: #35343c; }
+button.pastilla.primaria { background: #0f4a37; color: #a9f2d3; }
+button.pastilla.primaria:hover { background: #165c46; }
+
+window.nota, window.cartel { background: none; box-shadow: none; }
+window.nota textview, window.nota textview text { background: none; font-size: 28px; font-weight: 600; }
+window.nota .ayuda { font-size: 28px; font-weight: 600; opacity: .55; }
+window.nota .pie { font-size: 13px; font-weight: 600; }
+window.nota button { border: none; box-shadow: none; padding: 0; }
+window.nota button.color { min-width: 34px; min-height: 34px; border-radius: 19px; border: 2px solid; }
+window.nota button.color.si { border-radius: 12px; }
+window.nota button.pegar { min-height: 44px; padding: 0 24px; border-radius: 22px; font-size: 16px; font-weight: 600; }
+
+window.cartel .aviso { background: #2b2a31; border: 1px solid #47464f; border-radius: 21px; color: #f4f3f7; font-size: 14px; padding: 4px 4px 4px 15px; }
+window.cartel .aviso .punto { min-width: 8px; min-height: 8px; border-radius: 4px; background: #34d399; }
+window.cartel .aviso button { min-height: 32px; padding: 0 15px; border: none; border-radius: 16px; background: #4a2321; color: #ffb4ab; font-weight: 600; box-shadow: none; }
+window.cartel .aviso button:hover { background: #5c2f2c; }
+window.cartel .hecho { background: #222127; border-radius: 20px; color: #f4f3f7; font-size: 16px; font-weight: 600; padding: 12px 24px 12px 14px; }
+window.cartel .hecho .tilde { min-width: 40px; min-height: 40px; border-radius: 20px; background: #0f4a37; color: #a9f2d3; }

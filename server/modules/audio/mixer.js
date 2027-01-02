@@ -3,7 +3,7 @@
 // Operaciones del ayudante: list, volume, mute, devices y setdefault. Va en un proceso
 // aparte, que se abre al precalentar el servidor (una vez) o al usarlo, y se cierra a los 10 min sin uso: ocupa unos 70 MB. Si falla o se cuelga, Spotify y el resto de Dockit siguen igual.
 var TX = require('../../idioma');
-var cp = require('child_process'), path = require('path'), readline = require('readline'), config = require('../../config');
+var cp = require('child_process'), path = require('path'), readline = require('readline'), config = require('../../config'), plataforma = require('../../plataforma');
 
 var SCRIPT = path.join(__dirname, 'mixer.ps1');
 var HELPER = process.env.DOCKIT_MIXER_HELPER || ''; // solo para pruebas: reemplaza a PowerShell por un simulador
@@ -11,8 +11,8 @@ var SIN_USO = HELPER && +process.env.DOCKIT_MIXER_IDLE || 10 * 60 * 1000;
 var child = null, ready = false, pending = {}, seq = 0, errTail = '', idle = null, lastExit = 0, tibio = false;
 
 // Se apaga desde la página de la PC (config.mezclador); el ayudante abierto se cierra al apagarlo.
-function supported() { return config.get().mezclador && (process.platform === 'win32' || !!HELPER); }
-function reason() { return !config.get().mezclador ? TX.t('El mezclador está desactivado en la PC.') : TX.t('El mezclador solo funciona en Windows.'); }
+function supported() { return config.get().mezclador && (plataforma.WIN || !!HELPER || (plataforma.LINUX && !!plataforma.linux.programa())); }
+function reason() { return !config.get().mezclador ? TX.t('El mezclador está desactivado en la PC.') : TX.t('El mezclador no está disponible en esta PC.'); }
 config.alCambiar(function (c) { if (!c.mezclador) stop(); });
 function fail(code, detail) { var e = new Error(detail || code); e.code = code; return e; }
 
@@ -34,6 +34,7 @@ function dropAll(err) { var k; for (k in pending) { clearTimeout(pending[k].t); 
 function start() {
   ready = false; errTail = '';
   var c = HELPER ? cp.spawn(process.execPath, [HELPER], { stdio: ['pipe', 'pipe', 'pipe'] })
+    : plataforma.LINUX ? cp.spawn(plataforma.linux.programa(), ['ayudante', 'audio'], { stdio: ['pipe', 'pipe', 'pipe'] })
     : cp.spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', SCRIPT], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
   child = c; contar();
   readline.createInterface({ input: c.stdout }).on('line', function (l) {

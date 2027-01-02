@@ -1,16 +1,18 @@
 'use strict';
 // De dónde sale la batería: ayudante.cs, con lo que Windows guarda de cada dispositivo Bluetooth y lo que contestan los mouse con receptor
 // CompX (ATK, VXE), y, para los auriculares con receptor, HeadsetControl. Los dos terminan solos: no queda nada abierto.
+// En Linux, en lugar de ayudante.cs va el de linux/src/ayudantes/bateria.rs: todo lo que conoce el sistema y los mismos mouse.
 // DOCKIT_BATERIA_HELPER (solo pruebas) reemplaza a los dos por un simulador en Node.
-var cp = require('child_process'), crypto = require('crypto'), fs = require('fs'), path = require('path'), cs = require('../../compilar-cs');
+var cp = require('child_process'), crypto = require('crypto'), fs = require('fs'), path = require('path'), cs = require('../../compilar-cs'), plataforma = require('../../plataforma');
 var SIMULADOR = process.env.DOCKIT_BATERIA_HELPER || '', RAIZ = path.join(__dirname, '..', '..', '..');
 // El que viene con Dockit o, en desarrollo, el que bajó instalador/armar.ps1.
 var HC = [path.join(RAIZ, 'auriculares', 'headsetcontrol.exe'), path.join(RAIZ, 'app', 'paquetes', 'headsetcontrol-4.4.0.exe')];
+if (plataforma.LINUX) HC = [path.join(RAIZ, 'auriculares', 'headsetcontrol'), '/usr/bin/headsetcontrol', '/usr/local/bin/headsetcontrol'];
 
 function id(tipo, x) { return tipo + '-' + crypto.createHash('sha1').update(String(x).toLowerCase()).digest('hex').slice(0, 12); }
 // 'mouse' | 'teclado' | 'auriculares' | 'buds' | 'joystick' | '' (no se sabe), por el nombre.
 function porNombre(n) {
-  return /\bbuds?\b|earbud|airpod|\bpods\b/i.test(n) ? 'buds' : /headset|headphone|earphone|auricular|\bcloud\b/i.test(n) ? 'auriculares' : /controller|gamepad|joystick|joy-?con|dualsense|dualshock|\bmando\b/i.test(n) ? 'joystick' :
+  return /\bbuds?\d*\b|earbud|airpod|\bpods\b/i.test(n) ? 'buds' : /headset|headphone|earphone|auricular|\bcloud\b/i.test(n) ? 'auriculares' : /controller|gamepad|joystick|joy-?con|dualsense|dualshock|\bmando\b/i.test(n) ? 'joystick' :
     /mouse|\bmice\b|rat[oó]n|trackball/i.test(n) ? 'mouse' : /keyboard|teclado|\bkeys\b/i.test(n) ? 'teclado' : '';
 }
 // Por el tipo que declara por Bluetooth (Class of Device): audio (4) o periférico (5).
@@ -46,6 +48,13 @@ function deBluetooth(salida) {
     return { id: id('b', k), n: limpiar(d.n), t: porNombre(d.n) || porClase(d.cod) || d.hid, on: d.on, p: d.p, c: false };
   });
 }
+// Los renglones SISTEMA de bateria.rs: solo están los prendidos, y traen el tipo.
+function deSistema(salida) {
+  return String(salida || '').split(/\r?\n/).map(function (l) { return l.split('\t'); }).filter(function (x) { return x.length === 7 && x[0] === 'SISTEMA' && x[4] !== '' && +x[4] >= 0 && +x[4] <= 100; }).map(function (x) {
+    var t = porNombre(x[6]);
+    return { id: id('b', x[1]), n: limpiar(x[6]), t: t === 'buds' ? t : x[2] || t, on: true, p: Math.round(+x[4]), c: x[5] === '1' };
+  });
+}
 // Los renglones RECEPTOR de ayudante.cs. Si no contesta, está apagado.
 function deReceptores(salida) {
   var ya = {};
@@ -71,11 +80,11 @@ function correr(exe, args) {
 function leer(dirDatos, avisar) {
   var hc = HC.filter(function (f) { return fs.existsSync(f); })[0];
   function uno(p, fn) { return p.then(fn, function (e) { avisar(e.message); return []; }); }
-  if (!SIMULADOR && process.platform !== 'win32') return Promise.resolve([]);
+  if (!SIMULADOR && !plataforma.puede('bateria')) return Promise.resolve([]);
   return Promise.all([
-    uno(SIMULADOR ? correr(process.execPath, [SIMULADOR, 'bluetooth']) : cs.compilar('bateria', path.join(__dirname, 'ayudante.cs'), function () { return []; }, dirDatos).then(function (exe) { return correr(exe, []); }), function (s) { return deBluetooth(s).concat(deReceptores(s)); }),
+    uno(SIMULADOR ? correr(process.execPath, [SIMULADOR, 'bluetooth']) : plataforma.LINUX ? plataforma.linux.ayudante('bateria').then(function (a) { return correr(a.exe, a.args); }) : cs.compilar('bateria', path.join(__dirname, 'ayudante.cs'), function () { return []; }, dirDatos).then(function (exe) { return correr(exe, []); }), function (s) { return deBluetooth(s).concat(deSistema(s), deReceptores(s)); }),
     uno(SIMULADOR ? correr(process.execPath, [SIMULADOR, 'auriculares']) : hc ? correr(hc, ['-b', '-o', 'json']) : Promise.resolve(''), deAuriculares)
   ]).then(function (l) { return l[0].concat(l[1]); });
 }
 
-module.exports = { leer: leer, deBluetooth: deBluetooth, deReceptores: deReceptores, deAuriculares: deAuriculares, limpiar: limpiar, porNombre: porNombre, porClase: porClase };
+module.exports = { leer: leer, deBluetooth: deBluetooth, deReceptores: deReceptores, deSistema: deSistema, deAuriculares: deAuriculares, limpiar: limpiar, porNombre: porNombre, porClase: porClase };

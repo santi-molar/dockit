@@ -1,8 +1,8 @@
 # Componentes de terceros
 
-El instalador de Dockit incluye estos programas, bibliotecas e íconos. Los programas y las bibliotecas van sin modificar; de los íconos se guarda solo el trazo. Cada uno conserva su licencia. Los textos completos están en la carpeta `licencias` o en el archivo que se indica.
+El instalador de Dockit para Windows incluye estos programas, bibliotecas e íconos. Los programas y las bibliotecas van sin modificar; de los íconos se guarda solo el trazo. Cada uno conserva su licencia. Los textos completos están en la carpeta `licencias` o en el archivo que se indica.
 
-*The Dockit installer bundles these programs, libraries and icons. Programs and libraries are unmodified; only the outline of each icon is kept. Each one keeps its own license. The full texts are in the `licencias` folder or in the file shown.*
+*The Dockit installer for Windows bundles these programs, libraries and icons. Programs and libraries are unmodified; only the outline of each icon is kept. Each one keeps its own license. The full texts are in the `licencias` folder or in the file shown.*
 
 | Componente | Para qué | Licencia | Código |
 |---|---|---|---|
@@ -23,6 +23,20 @@ El instalador de Dockit incluye estos programas, bibliotecas e íconos. Los prog
 | Inter | Tipografía de la interfaz | SIL Open Font License (`web/assets/fuentes/OFL.txt`) | https://github.com/rsms/inter |
 | JetBrains Mono | Tipografía de los widgets de Claude | SIL Open Font License (`web/assets/fuentes/OFL-JetBrainsMono.txt`) | https://github.com/JetBrains/JetBrainsMono |
 | Outfit | Tipografía del logo | SIL Open Font License (`web/assets/fuentes/OFL-Outfit.txt`) | https://github.com/Outfitio/Outfit-Fonts |
+
+## En Linux
+
+Los paquetes para Linux incluyen Node.js, HeadsetControl, Simple Icons, Tabler Icons y las tipografías de la tabla de arriba, con las mismas versiones y licencias, y además:
+
+*The Linux packages bundle Node.js, HeadsetControl, Simple Icons, Tabler Icons and the fonts listed above, with the same versions and licenses, plus:*
+
+| Componente | Para qué | Licencia | Código |
+|---|---|---|---|
+| Bibliotecas de Rust | La app y sus ayudantes | MIT, Apache 2.0 y otras: la lista completa, con sus textos, está en `licencias/Rust.txt`, dentro del paquete | La dirección de cada una figura en ese archivo |
+
+GTK, WebKitGTK, PulseAudio, hidapi y adb no van incluidos: son los de cada distribución.
+
+*GTK, WebKitGTK, PulseAudio, hidapi and adb are not bundled: Dockit uses the ones from your distribution.*
 
 ## Marcas
 

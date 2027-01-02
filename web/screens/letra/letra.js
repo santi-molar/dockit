@@ -214,7 +214,7 @@
     if (L.pv && L.pv.el.parentNode) { L.pv.cerrar(); return; }
     if (R.sinSesion()) return;
     if (!R.basico() && (!R.d || !R.d.device)) return SK.toast(SK.t('No hay un equipo activo'));
-    if (v === null) return SK.toast(R.basico() ? SK.t('El volumen de Windows no está disponible: fijate que el mezclador esté activo en la PC') : SK.t('El equipo de Spotify no permite cambiar el volumen'));
+    if (v === null) return SK.toast(R.basico() ? SK.t('El volumen de la PC no está disponible: fijate que el mezclador esté activo') : SK.t('El equipo de Spotify no permite cambiar el volumen'));
     L.pv = SK.pestanaVolumen({ ancla: b, valor: v, silenciado: v === 0,
       alCambiar: function (x, final) { R.ponerVolumen(x, final); L.pv.silenciar(x === 0); if (x > 0) L.antes = x; },
       alSilenciar: function () {

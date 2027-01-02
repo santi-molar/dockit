@@ -6,15 +6,18 @@
 var TX = require('../../idioma');
 var fs = require('fs'), path = require('path'), crypto = require('crypto'), cp = require('child_process');
 var http = require('http'), https = require('https');
+var plataforma = require('../../plataforma'), escritorioLib = require('../../plataforma/escritorio');
 var marcas = require('./marcas'), teclas = require('../../teclas'), atajo = teclas.atajo, codigos = teclas.codigos;
 
 // MAX es lo que se lee y se conserva de apps.json; TOPE, hasta cuántos se pueden agregar (los que muestra Inicio).
 // No bajar MAX: los accesos guardados de más se perderían al guardar.
 var MAX = 20, TOPE = 16, FAVORITOS = 4, BUILTIN = ['discord', 'steam', 'valorant', 'spotify'];
+// Valorant no existe para Linux.
 var DEFAULTS = [
   { id: 'discord', name: 'Discord', type: 'builtin' }, { id: 'steam', name: 'Steam', type: 'builtin' },
   { id: 'valorant', name: 'Valorant', type: 'builtin' }, { id: 'spotify', name: 'Spotify', type: 'builtin' }
-];
+].filter(function (d) { return !plataforma.LINUX || d.id !== 'valorant'; });
+var INCLUIDAS = { discord: ['discord', 'com.discordapp.Discord', 'discord_discord'], steam: ['steam', 'com.valvesoftware.Steam', 'steam_steam'], spotify: ['spotify', 'com.spotify.Client', 'spotify_spotify', 'spotify-launcher'] };   // sus .desktop
 // Colores de marca de los accesos incluidos.
 var BUILTIN_COLOR = { discord: '#5863d4', steam: '#223a50', valorant: '#fa4454', spotify: '#1ed760' };   // los del frame 01
 var GRAY = '#2a2a2e', ID = /^[a-z0-9-]{1,32}$/, COLOR = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
@@ -23,6 +26,8 @@ var ICON_MIME = { '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/j
 var FAV_MAX = 262144, FILE_MAX = 1048576;
 // Apps de Microsoft Store (tipo "appx"): AppUserModelID "Familia_editor!App", como lo da Get-StartApps.
 var FONDO = /^(#[0-9a-f]{6})( color( #[0-9a-f]{6})?)?\s*$/;   // lo que deja silueta.cs junto al ícono
+// Apps de Linux (tipo "desktop"): el nombre de su archivo .desktop, sin la terminación.
+var DESKTOP = /^[A-Za-z0-9_.+@ ()-]{1,200}$/;
 var AUMID = /^[A-Za-z0-9.-]{1,100}_[a-z0-9]{13}![A-Za-z0-9._-]{1,100}$/;
 // Acciones de Windows (tipo "accion", GUIA-ESTILO.md §6): nombre por defecto, ícono de la interfaz y color.
 var ACCIONES = {
@@ -83,13 +88,14 @@ function entry(a, tag, warn) {
   if (a.type === 'builtin') {
     if (BUILTIN.indexOf(a.id) < 0) return 'los "builtin" solo pueden ser ' + BUILTIN.join(', ');
   } else if (a.type === 'exe') {
-    var p = typeof a.path === 'string' && a.path.length <= 1024 ? path.win32.normalize(a.path) : '';
-    if (!p || !/^[A-Za-z]:\\|^\\\\/.test(p)) return '"path" debe ser una ruta absoluta (ej. C:\\\\Programas\\\\app.exe)';
+    var p = typeof a.path === 'string' && a.path.length <= 1024 ? a.path : '', linux = plataforma.LINUX && p.charAt(0) === '/';
+    p = linux ? path.posix.normalize(p) : p && path.win32.normalize(p);
+    if (!linux && (!p || !/^[A-Za-z]:\\|^\\\\/.test(p))) return '"path" debe ser una ruta absoluta (ej. C:\\\\Programas\\\\app.exe)';
     var ext = path.win32.extname(p).toLowerCase();
-    if (ext !== '.exe' && ext !== '.lnk') return '"path" debe terminar en .exe o .lnk';
+    if (!linux && ext !== '.exe' && ext !== '.lnk') return '"path" debe terminar en .exe o .lnk';
     r.path = p;
     if (a.args != null) {
-      if (ext !== '.exe') return '"args" solo se admite con .exe';
+      if (!linux && ext !== '.exe') return '"args" solo se admite con .exe';
       if (!Array.isArray(a.args) || a.args.length > 32 || a.args.some(function (x) { return typeof x !== 'string' || x.length > 512; })) return '"args" debe ser una lista de textos';
       r.args = a.args.slice();
     }
@@ -109,6 +115,9 @@ function entry(a, tag, warn) {
   } else if (a.type === 'appx') {
     if (typeof a.aumid !== 'string' || !AUMID.test(a.aumid)) return '"aumid" no es el id de una app de Microsoft Store';
     r.aumid = a.aumid;
+  } else if (a.type === 'desktop') {
+    if (typeof a.desktop !== 'string' || !DESKTOP.test(a.desktop) || a.desktop.indexOf('..') >= 0) return '"desktop" no es el nombre de una app instalada';
+    r.desktop = a.desktop;
   } else if (a.type === 'accion') {
     if (!Object.prototype.hasOwnProperty.call(ACCIONES, a.accion)) return '"accion" debe ser ' + Object.keys(ACCIONES).join(', ');
     r.accion = a.accion;
@@ -116,7 +125,7 @@ function entry(a, tag, warn) {
     var tl = atajo(a.teclas);
     if (typeof tl === 'string') return tl;
     r.teclas = tl;
-  } else return '"type" debe ser builtin, exe, url, steam, appx, accion o teclas';
+  } else return '"type" debe ser builtin, exe, url, steam, appx, desktop, accion o teclas';
   if (a.color != null) {
     if (typeof a.color === 'string' && COLOR.test(a.color)) r.color = a.color.toLowerCase();
     else warn(tag + ': "color" inválido (usar #rgb o #rrggbb); se usa el color por defecto.');
@@ -175,6 +184,7 @@ var ORDEN_SUSPENDER = "$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName S
 function create(o) {
   o = o || {};
   var log = o.log || function () { }, platform = o.platform || process.platform;
+  var LINUX = platform === 'linux', pc = plataforma.linux, menu = o.menu || escritorioLib.crear({ idioma: TX.actual });
   var spawn = o.spawn || cp.spawn, execFile = o.execFile || cp.execFile;
   var dir = path.resolve(o.dir), cacheDir = path.join(dir, '.cache');
   var sitio = o.sitio || function (host) { return 'https://' + host; };
@@ -211,9 +221,10 @@ function create(o) {
     return st.isFile() ? { file: f, mtime: Math.round(st.mtimeMs) } : null;
   }
   // Clave del ícono automático: depende de la fuente, así que cambiar la ruta/appid/sitio lo regenera,
-  // y del estilo (ESTILO). Necesita PowerShell: fuera de Windows no hay ícono automático (la tablet muestra la inicial).
+  // y del estilo (ESTILO). null: no hay ícono automático (la tablet muestra la inicial). En Linux, los programas sueltos no traen.
   function autoKey(e) {
-    if (platform !== 'win32') return null;
+    if (LINUX ? !pc.programa() || e.type === 'exe' : platform !== 'win32') return null;
+    if (e.type === 'desktop') return ESTILO + 'desktop|' + e.desktop;
     if (e.type === 'exe') return ESTILO + 'exe|' + e.path.toLowerCase();
     if (e.type === 'steam') return ESTILO + 'steam|' + e.appid;
     if (e.type === 'url') return ESTILO + 'url|' + e.host.toLowerCase();
@@ -272,7 +283,7 @@ function create(o) {
     var l = list(), pub = publicList();
     return pub.map(function (p, i) {
       var e = l[i], m = e.si && marcas.get(e.si);
-      p.abre = e.type === 'exe' ? path.win32.basename(e.path) : e.type === 'url' ? e.host : '';
+      p.abre = e.type === 'exe' ? (e.path.charAt(0) === '/' ? path.posix : path.win32).basename(e.path) : e.type === 'url' ? e.host : '';
       p.fuente = e.si ? 'si' : override(e) ? 'archivo' : 'auto';
       p.si = e.si || null; p.siTitulo = m ? m.titulo : null; p.deMarca = !!(m && m.color);
       p.conArchivo = !!(e.icon && isFile(path.join(dir, e.icon)));
@@ -295,7 +306,7 @@ function create(o) {
     try { fs.mkdirSync(cacheDir, { recursive: true }); } catch (er) { return cb(null); }
     var dst = path.join(cacheDir, sha(k).slice(0, 20) + '.ps.png'), env = copy(process.env);
     env.SD_ICON_SRC = src; env.SD_ICON_DST = dst; env.SD_ICON_MODO = modo;
-    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', PS_SILUETA],
+    execFile(LINUX ? pc.programa() : 'powershell.exe', LINUX ? ['silueta'] : ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', PS_SILUETA],
       { windowsHide: true, timeout: 15000, env: env }, function (err) {
         var b = err ? null : readImg(dst, FILE_MAX), c = '';
         try { fs.unlinkSync(dst); } catch (er) { /* nada que borrar */ }
@@ -307,7 +318,7 @@ function create(o) {
   // Bytes ya obtenidos (Steam, favicon): pasan por un archivo temporal. SVG u otros formatos que
   // System.Drawing no lee → fallo (inicial).
   function silhouetteBytes(k, b, cb) {
-    if (!lado(b)) return cb(null);
+    if (!lado(b) && !(LINUX && sniff(b) === 'image/svg+xml')) return cb(null);
     var src = path.join(cacheDir, sha(k).slice(0, 20) + '.src.tmp');
     try { fs.mkdirSync(cacheDir, { recursive: true }); fs.writeFileSync(src, b); } catch (er) { return cb(null); }
     silhouette(k, src, 'img', function (r) {
@@ -318,6 +329,11 @@ function create(o) {
   function fromExe(e, cb) {
     if (!isFile(e.path)) return cb(null);
     silhouette(autoKey(e), e.path, 'exe', cb);
+  }
+  function fromDesktop(e, cb) {
+    var d = menu.uno(e.desktop), f = d && menu.icono(d.icon);
+    if (!f) return cb(null);
+    silhouette(autoKey(e), f, 'img', cb);
   }
   // App de Microsoft Store: el logo sin fondo del paquete (logo-appx.ps1 da la ruta); el que da Windows por shell es
   // el mosaico, con el fondo de Windows.
@@ -332,6 +348,10 @@ function create(o) {
   }
   function steamDir(cb) {
     if (STEAM !== undefined) return cb(STEAM);
+    if (LINUX) {
+      STEAM = ['.steam/steam', '.local/share/Steam', '.var/app/com.valvesoftware.Steam/.local/share/Steam', 'snap/steam/common/.local/share/Steam'].map(function (d) { return path.join(require('os').homedir(), d); }).filter(function (d) { return fs.existsSync(path.join(d, 'appcache')); })[0] || null;
+      return cb(STEAM);
+    }
     execFile('reg', ['query', 'HKCU\\Software\\Valve\\Steam', '/v', 'SteamPath'], { windowsHide: true, timeout: 5000 }, function (err, so) {
       var m = !err && /SteamPath\s+REG_\w+\s+(.+)/i.exec(String(so || ''));
       STEAM = m ? path.normalize(m[1].trim()) : null;
@@ -406,9 +426,9 @@ function create(o) {
     var hecho = readImg(path.join(cacheDir, sha(k).slice(0, 20)), FILE_MAX);
     if (hecho && sniff(hecho)) return Promise.resolve(hecho);
     if (!PEND[k]) PEND[k] = new Promise(function (res) {
-      var fn = e.type === 'exe' ? fromExe : e.type === 'appx' ? fromAppx : e.type === 'steam' ? fromSteam : fromUrl;
+      var fn = e.type === 'exe' ? fromExe : e.type === 'desktop' ? fromDesktop : e.type === 'appx' ? fromAppx : e.type === 'steam' ? fromSteam : fromUrl;
       // exe y appx ya devuelven el PNG; Steam y los sitios devuelven la imagen original, que se convierte acá.
-      var fin = e.type === 'exe' || e.type === 'appx' ? res : function (b) { if (!b) return res(null); silhouetteBytes(k, b, res); };
+      var fin = e.type === 'exe' || e.type === 'appx' || e.type === 'desktop' ? res : function (b) { if (!b) return res(null); silhouetteBytes(k, b, res); };
       try { fn(e, fin); } catch (er) { res(null); }
     }).then(function (b) {
       delete PEND[k];
@@ -425,7 +445,11 @@ function create(o) {
   var SIN_FIGURA = {};
   function figura(nombre, aumid, pedir) {
     var m = nombre && (marcas.porNombre(nombre) || marcas.porNombre(nombre.replace(/^Microsoft /i, ''), true)), marca = m && { b: marcas.svg(m.slug), tipo: 'image/svg+xml', color: m.color ? vivo(m.color) : '' };
-    if (m && m.color || platform !== 'win32' || !aumid) return Promise.resolve(marca || null);
+    if (LINUX) {
+      if (!aumid) aumid = nombre;
+      pedir = function () { var d = menu.buscar(aumid) || menu.buscar(nombre), f = d && menu.icono(d.icon); return Promise.resolve(f ? readImg(f, FILE_MAX) : null); };
+    }
+    if (m && m.color || (LINUX ? !pc.programa() : platform !== 'win32') || !aumid) return Promise.resolve(marca || null);
     var k = ESTILO + 'aviso|' + aumid.toLowerCase(), b = autoFondo(k) && readImg(path.join(cacheDir, sha(k).slice(0, 20)), FILE_MAX);
     function lista(b) {
       var f = b && autoFondo(k), color = f ? vivo(f.entero ? f.manda : f.color) : '';
@@ -477,6 +501,7 @@ function create(o) {
   // Atajo de teclado en la PC (teclas.ps1, SendInput sobre la ventana que esté al frente). true si se apretó.
   var PS_TECLAS = path.join(__dirname, 'teclas.ps1');
   function pulsar(t) {
+    if (LINUX) return o.pulsar(codigos(t));
     return new Promise(function (ok) {
       execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', PS_TECLAS],
         { windowsHide: true, timeout: 8000, env: Object.assign({}, process.env, { SK_TECLAS: codigos(t).join(',') }) },
@@ -523,10 +548,49 @@ function create(o) {
     if (e.process) return e.process;
     return /^SpotifyAB\.SpotifyMusic_/i.test(e.aumid || '') || /(^|[\\/])spotify\.(exe|lnk)$/i.test(e.path || '') ? 'Spotify.exe' : null;
   }
+  // ---------- En Linux ----------
+  var BIEN = { status: 200, body: { ok: true } };
+  function noEsta(e) { return { status: 404, body: { error: 'not_found', reason: TX.t('No se encontró {0} en la PC', nombreDe(e)) } }; }
+  function salio(ok) { return ok ? BIEN : { status: 500, body: { error: 'launch_failed' } }; }
+  // Abrir una que ya está abierta trae la suya al frente: en Linux se encarga cada app.
+  function abrirDesktop(d, e) {
+    var c = d && menu.orden(d);
+    return c ? (o.lanzar || pc.lanzar)(c.exe, c.args, { cwd: c.cwd, env: pc.entornoLimpio() }).then(salio) : Promise.resolve(noEsta(e));
+  }
+  function primera(l) { return l.map(menu.uno).filter(Boolean)[0]; }
+  function apretado(r) { return r === true ? BIEN : r === 'permiso' ? { status: 409, body: { error: 'permiso', reason: TX.t('Aceptá el permiso en la pantalla de la PC y volvé a tocarlo') } } : { status: 500, body: { error: 'keys_failed', reason: TX.t('No se pudo apretar el atajo en la PC') } }; }
+  function accionLinux(a) {
+    var abrir = o.abrir || pc.abrir;
+    if (a === 'control') return Promise.resolve(BIEN);
+    if (a === 'suspender') return (o.suspender ? o.suspender() : pc.energia('suspend')).then(function (e) { return e ? { status: 500, body: { error: 'launch_failed', detail: e } } : BIEN; });
+    if (a === 'explorador') return abrir(require('os').homedir()).then(salio);
+    if (a === 'descargas') return abrir(pc.descargas()).then(salio);
+    if (a === 'tareas') return abrirDesktop(primera((/KDE/.test(process.env.XDG_CURRENT_DESKTOP || '') ? ['org.kde.plasma-systemmonitor', 'org.kde.ksysguard'] : []).concat('org.gnome.SystemMonitor', 'gnome-system-monitor', 'org.kde.plasma-systemmonitor', 'org.kde.ksysguard', 'io.missioncenter.MissionCenter', 'xfce4-taskmanager', 'mate-system-monitor', 'lxtask', 'btop', 'htop')), { name: TX.t('el monitor del sistema') });
+    // La captura termina cuando la persona eligió qué: si no falló enseguida, ya se abrió.
+    return Promise.race([pc.orden1(['accion', a], a === 'captura' ? { timeout: 120000 } : null)].concat(a === 'captura' ? new Promise(function (ok) { setTimeout(function () { ok({ codigo: 0 }); }, 3000); }) : [])).then(function (r) {
+      if (r.codigo === 0) return BIEN;
+      return a === 'escritorio' ? pulsar(['win', 'd']).then(apretado) : salio(false);
+    });
+  }
+  function launchLinux(e, frente) {
+    var incl = INCLUIDAS[e.id];
+    if (e.type === 'url') return pc.abrir(e.url).then(salio);
+    if (e.type === 'steam') return pc.abrir('steam://rungameid/' + e.appid).then(salio);
+    if (e.type === 'accion') return accionLinux(e.accion);
+    if (e.type === 'teclas') return pulsar(e.teclas).then(apretado);
+    // Con Spotify abierto, su acceso lleva a la pantalla de Spotify (web/screens/inicio/inicio.js).
+    if (!frente && (e.id === 'spotify' || INCLUIDAS.spotify.indexOf(e.desktop) >= 0) && pc.corriendo('spotify')) return { status: 200, body: { ok: true, already: true } };
+    if (e.type === 'builtin') return incl ? abrirDesktop(primera(incl), e) : noEsta(e);
+    if (e.type === 'desktop') return abrirDesktop(menu.uno(e.desktop), e);
+    if (e.type !== 'exe') return { status: 400, body: { error: 'bad_app' } };
+    if (e.path.charAt(0) !== '/' || !isFile(e.path)) return noEsta(e);
+    return pc.lanzar(e.path, e.args || [], { cwd: path.dirname(e.path), env: pc.entornoLimpio() }).then(salio);
+  }
   // frente: si ya está abierto, traer su ventana al frente; si no tiene ventana (p. ej. en la bandeja), abrirlo otra
   // vez, que en los programas de una sola instancia muestra la que ya existe.
   function launch(e, frente) {
     return Promise.resolve().then(function () {
+      if (LINUX) return launchLinux(e, frente);
       if (platform !== 'win32') return { status: 503, body: { error: 'unsupported' } };
       if (e.type === 'url') { shellOpen(e.url); return { status: 200, body: { ok: true } }; }
       if (e.type === 'steam') { shellOpen('steam://rungameid/' + e.appid); return { status: 200, body: { ok: true } }; }
@@ -627,6 +691,13 @@ function create(o) {
       };
       startMenus().forEach(function (d) { recorrer(d, 0); });
       escritorios().forEach(function (d) { recorrer(d, 3); });   // nivel 3: sin entrar en carpetas
+      if (LINUX) menu.todas().forEach(function (d) {
+        var n = d.name, k;
+        if (/^app\.dockit\./.test(d.id) || RUIDO.test(d.original) || vistos[n.toLowerCase()]) return;
+        vistos[n.toLowerCase()] = 1; k = sha('desktop|' + d.id).slice(0, 16);
+        por[k] = d.steam ? { name: n, appid: d.steam } : { name: n, desktop: d.id };
+        out.push({ key: k, name: n });
+      });
       TIENDA.list.forEach(function (x) {
         if (!x.name || RUIDO.test(x.name) || vistos[x.name.toLowerCase()]) return;
         vistos[x.name.toLowerCase()] = 1;
@@ -639,10 +710,10 @@ function create(o) {
     }
     // added: ya hay un acceso con esa ruta o ese juego (se calcula en cada pedido).
     var ya = {};
-    list().forEach(function (e) { if (e.path) ya['p|' + e.path.toLowerCase()] = 1; if (e.appid) ya['s|' + e.appid] = 1; if (e.aumid) ya['a|' + e.aumid] = 1; });
+    list().forEach(function (e) { if (e.path) ya['p|' + e.path.toLowerCase()] = 1; if (e.appid) ya['s|' + e.appid] = 1; if (e.aumid) ya['a|' + e.aumid] = 1; if (e.desktop) ya['d|' + e.desktop] = 1; });
     return INST.list.map(function (x) {
       var e = INST.por[x.key];
-      return { key: x.key, name: x.name, added: !!(e.path ? ya['p|' + e.path.toLowerCase()] : e.aumid ? ya['a|' + e.aumid] : ya['s|' + e.appid]) };
+      return { key: x.key, name: x.name, added: !!(e.path ? ya['p|' + e.path.toLowerCase()] : e.aumid ? ya['a|' + e.aumid] : e.desktop ? ya['d|' + e.desktop] : ya['s|' + e.appid]) };
     });
   }
   function slug(n, usados) {
@@ -665,7 +736,24 @@ function create(o) {
   }
   // Examinar…: la ventana de Windows para elegir un .exe o .lnk. Devuelve { key, name }; la clave sirve para add. Una por vez.
   var ELEGIDOS = {}, EXAMINANDO = false, PS_EXAMINAR = path.join(__dirname, 'examinar.ps1');
+  // En Linux, la ventana la abre el escritorio (portal). Vale un programa suelto o el .desktop de una app instalada.
+  function examinarLinux() {
+    EXAMINANDO = true;
+    return pc.orden1(['elegir'], { timeout: 300000, env: Object.assign({}, process.env, { SK_TITULO: TX.t('Elegir un programa para Dockit') }) }).then(function (r) {
+      var p = r.texto.trim(), d, k, n;
+      EXAMINANDO = false;
+      if (r.codigo) return { status: 500, body: { error: 'dialog_failed', reason: TX.t('No se pudo abrir la ventana para elegir el programa') } };
+      if (!p) return { status: 200, body: { ok: true, cancelado: true } };
+      if (/\.desktop$/.test(p)) d = menu.uno(path.basename(p).slice(0, -8));
+      try { if (!d) { if (/\.desktop$/.test(p) || !isFile(p)) throw 0; fs.accessSync(p, fs.constants.X_OK); } } catch (e) { return { status: 400, body: { error: 'bad_file', reason: TX.t('Elegí un programa o una app instalada') } }; }
+      n = d ? d.name : path.basename(p).replace(/[-_.](x86_64|amd64|linux).*$/i, '').replace(/\.(appimage|sh|bin|run)$/i, ''); k = sha('elegido|' + p).slice(0, 16);
+      ELEGIDOS[k] = d ? { name: n, desktop: d.id } : { name: n, path: p };
+      return { status: 200, body: { ok: true, key: k, name: n } };
+    });
+  }
   function examinar() {
+    if (LINUX && !EXAMINANDO) return examinarLinux();
+    if (LINUX) return Promise.resolve({ status: 409, body: { error: 'busy', reason: TX.t('Ya hay una ventana abierta para elegir el programa') } });
     if (platform !== 'win32') return Promise.resolve({ status: 503, body: { error: 'unsupported' } });
     if (EXAMINANDO) return Promise.resolve({ status: 409, body: { error: 'busy', reason: TX.t('Ya hay una ventana abierta para elegir el programa') } });
     EXAMINANDO = true;
@@ -714,7 +802,8 @@ function create(o) {
     stamp = null;   // releer aunque la fecha no cambie
   }
   // Si se llama como una marca, usa su ícono. Los números de los juegos son parte del nombre.
-  function marcaDe(a) { return ['exe', 'appx', 'steam', 'url'].indexOf(a.type) < 0 ? null : marcas.porNombre(a.name, a.type === 'steam'); }
+  function marcaDe(a) { return a.desktop === 'org.kde.dolphin' ||   // el administrador de archivos de KDE: la marca Dolphin es otra cosa
+    ['exe', 'appx', 'desktop', 'steam', 'url'].indexOf(a.type) < 0 ? null : marcas.porNombre(a.name, a.type === 'steam'); }
   function save() {
     var a = arguments, p = FILA.then(function () { return guardar.apply(null, a); });
     FILA = p.catch(function () { /* el error lo ve quien lo pidió */ });
@@ -756,7 +845,7 @@ function create(o) {
       if (!e) return Promise.resolve({ status: 404, body: { error: 'not_found', reason: TX.t('Ese programa ya no está en la PC') } });
       var id = slug(e.name, usados);
       usados[id] = 1;
-      nuevas.push(e.aumid ? { id: id, name: e.name.slice(0, 24).trim(), type: 'appx', aumid: e.aumid } :
+      nuevas.push(e.desktop ? { id: id, name: e.name.slice(0, 24).trim(), type: 'desktop', desktop: e.desktop } : e.aumid ? { id: id, name: e.name.slice(0, 24).trim(), type: 'appx', aumid: e.aumid } :
         e.appid ? { id: id, name: e.name.slice(0, 24).trim(), type: 'steam', appid: e.appid } : { id: id, name: e.name.slice(0, 24).trim(), type: 'exe', path: e.path });
     }
     if (fav) for (i = 0; i < fav.length; i++) if (!crudo[fav[i]] || quitar[fav[i]]) return Promise.resolve({ status: 400, body: { error: 'bad_id', id: fav[i] } });
@@ -821,7 +910,7 @@ function create(o) {
   function ponerMarcas() {
     return FILA = FILA.then(function () {
       var raw;
-      if (platform !== 'win32') return;
+      if (platform !== 'win32' && !LINUX) return;
       try { raw = JSON.parse(fs.readFileSync(o.file, 'utf8').replace(/^\uFEFF/, '')); } catch (er) { return; }
       if (!raw || !Array.isArray(raw.apps) || raw.marcas) return;
       raw.apps.forEach(function (a) {

@@ -12,6 +12,7 @@
 var TX = require('../../idioma');
 var tls = require('tls'), http = require('http'), dgram = require('dgram'), net = require('net'), crypto = require('crypto'), fs = require('fs'), os = require('os'), path = require('path');
 var H = require('../../http'), launcher = require('../../launcher'), entrega = require('./entrega'), json = H.json, certificado = require('./certificado'), srp = require('./srp'), permisos = require('./permisos'), cables = require('../sistema/cable');
+var plataforma = require('../../plataforma');
 
 var CODIGO_MS = 120000, INTENTOS = 5, MAX_DISPOSITIVOS = 10, ESPERA_MS = 8000, MAX_SUELTAS = 40, MAX_POR_IP = 8;   // sueltas: conexiones que todavía no se presentaron
 var HOST_APK = /^127\.0\.0\.1:\d{2,5}$/;
@@ -222,7 +223,7 @@ function crear(ctx) {
   function estado(res) {
     var c = vigente(), a = launcher.app(), listo = codigo && codigo.listo;
     json(res, 200, {
-      activo: cfg.activo, error: textoError(), pc: os.hostname(), puerto: PUERTO, direcciones: cfg.activo ? direcciones() : [],
+      activo: cfg.activo, error: textoError(), pc: os.hostname(), puerto: PUERTO, direcciones: cfg.activo ? direcciones() : [], firewall: cfg.activo && plataforma.LINUX ? plataforma.linux.firewall(PUERTO) : null,
       codigo: c ? { codigo: c.codigo, resta: Math.ceil((c.hasta - Date.now()) / 1000) } : null, vinculado: listo || null, vinculadoId: listo ? codigo.id : null, agotado: !!(codigo && !listo && codigo.vencido && codigo.intentos >= INTENTOS),
       app: a ? { version: a.version, resta: apk.resta() } : null,
       dispositivos: cfg.dispositivos.map(function (d) { return { id: d.id, vieja: !!(a && appDe[d.id] && appDe[d.id] < a.codigo), nombre: d.nombre, visto: d.visto, conectado: !!(abiertas[d.id] && abiertas[d.id].size), notificaciones: d.notificaciones, energia: d.energia, control: d.control, claude: d.claude, formato: d.formato }; })

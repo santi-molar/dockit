@@ -2,6 +2,9 @@
   "versiones": [
     {
       "v": "0.9.0",
+      "arreglos": [
+        { "v": "0.9.1", "es": ["Primera versión para Linux, en beta: puede tener errores. Contanos lo que encuentres."], "en": ["First version for Linux, in beta: it may have bugs. Tell us what you find."] }
+      ],
       "novedades": [
         { "probar": "s:dispositivos",
           "es": ["Tablet o celular, como elijas", "Si Dockit se confunde, decile cómo ver cada dispositivo."],

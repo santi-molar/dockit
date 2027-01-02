@@ -7,7 +7,7 @@
   var COLORES = ['#5863d4', '#2d62a8', '#2f6f73', '#3d6b3a', '#9a6b12', '#a8432a', '#a03060', '#6c3fa0', '#3f4a5c', '#2a2a2e'];
   var ACCIONES = [['captura', SK.t('Captura'), 'captura'], ['bloquear', SK.t('Bloquear PC'), 'candado'], ['escritorio', SK.t('Escritorio'), 'escritorio'], ['tareas', SK.t('Tareas'), 'tareas'],
     ['explorador', SK.t('Explorador'), 'carpeta'], ['descargas', SK.t('Descargas'), 'descargas'], ['suspender', SK.t('Suspender'), 'luna'], ['control', SK.t('Control remoto'), 'mouse']];
-  var TIPOS = { builtin: SK.t('Programa'), exe: SK.t('Programa'), steam: SK.t('Juego de Steam'), appx: SK.t('App de Microsoft Store'), url: SK.t('Página web'), accion: SK.t('Acción de Windows'), teclas: SK.t('Atajo de teclado') };
+  var TIPOS = { builtin: SK.t('Programa'), exe: SK.t('Programa'), desktop: SK.t('Programa'), steam: SK.t('Juego de Steam'), appx: SK.t('App de Microsoft Store'), url: SK.t('Página web'), accion: SK.t('Acción de Windows'), teclas: SK.t('Atajo de teclado') };
   // Grilla de 4 columnas con 16 lugares; la quinta fila aparece solo si quedaron guardados más, para poder manejarlos.
   var LUGARES = 20;
   var L = [], firma = '', elegido = null, cola = [], ocupado = false, tablet = false, tAviso = 0, arrastre = null, version = null;
@@ -342,7 +342,7 @@
     tipos = d.appendChild(SK.el('div', 'chips'));
     sec = d.appendChild(SK.el('div', 'seccion'));
     fila = d.appendChild(SK.el('div', 'fila'));
-    [[SK.t('Programa'), verProgramas], [SK.t('Página web'), verWeb], ['Windows', verWindows], [SK.t('Atajo'), verAtajo]].forEach(function (x) {
+    [[SK.t('Programa'), verProgramas], [SK.t('Página web'), verWeb], [SK.t('Windows'), verWindows], [SK.t('Atajo'), verAtajo]].forEach(function (x) {
       var b = tipos.appendChild(boton('chip', x[0], function () {
         [].forEach.call(tipos.children, function (o) { marcar(o, o === b); });
         sec.textContent = ''; fila.textContent = '';

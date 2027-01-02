@@ -209,10 +209,13 @@
   }
 
   // ---------- Nota rápida: la abre la app de la PC con un atajo (app/NotaRapida.cs) ----------
+  function pedirAtajo() { SK.lx('GET', '/api/notas/atajo', null, function (s, d) { if (s === 200 && d) verAtajo(d); }); }
   function verAtajo(d) {
-    var l = d.teclas || [], mal = d.estado === 'ocupado' || d.estado === 'sinapp';
+    var l = d.teclas || [], mal = d.estado === 'ocupado' || d.estado === 'nohay' || d.estado === 'sinapp';
     O.atajo = d;
-    el.rapida.textContent = !l.length ? SK.t('Sin atajo: elegí uno para usarla.') : d.estado === 'ocupado' ? SK.t('Otro programa ya usa este atajo: elegí otro.') : d.estado === 'sinapp' ? SK.t('El atajo anda con la app de Dockit abierta.') : SK.t('Desde cualquier programa, sin abrir Dockit.');
+    clearTimeout(O.tAtajo);
+    if (d.estado === 'preguntando') O.tAtajo = setTimeout(function () { if (aLaVista()) pedirAtajo(); }, 2000);
+    el.rapida.textContent = !l.length ? SK.t('Sin atajo: elegí uno para usarla.') : d.estado === 'ocupado' ? SK.t('Otro programa ya usa este atajo: elegí otro.') : d.estado === 'nohay' ? SK.t('Este escritorio no deja que Dockit escuche atajos: en sus ajustes de teclado, asignale uno a la orden «dockit --nota».') : d.estado === 'preguntando' ? SK.t('Falta que lo aceptes en la ventana del sistema.') : d.estado === 'sinapp' ? SK.t('El atajo anda con la app de Dockit abierta.') : SK.t('Desde cualquier programa, sin abrir Dockit.');
     el.rapida.classList.toggle('ojo', mal && !!l.length);
     el.teclas.textContent = '';
     l.forEach(function (k) { el.teclas.appendChild(SK.texto('kbd', 'nt-tecla', SK.atajo([k]))); });
@@ -619,7 +622,7 @@
   function entrar() {
     if (!aLaVista()) { clearTimeout(reloj); if (O.sel) { soltar(); dibujar(); } enviarTodo(); return; }
     medir();
-    SK.lx('GET', '/api/notas/atajo', null, function (s, d) { if (s === 200 && d) verAtajo(d); });
+    pedirAtajo();
     leer();
   }
   armar();

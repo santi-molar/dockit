@@ -2,7 +2,7 @@
 // Sistema: clima, estado de la PC (CPU/GPU/RAM), apagado/reinicio, accesos directos y ajustes.
 var TX = require('../../idioma');
 var fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
-var app = require('../../app'), H = require('../../http'), thermals = require('./thermals'), appsLib = require('./apps'), marcas = require('./marcas'), adb = require('./adb'), cables = require('./cable'), launcher = require('../../launcher'), abrirProtocolo = require('../spotify').abrirProtocolo, permisosWifi = require('../wifi/permisos');
+var app = require('../../app'), plataforma = require('../../plataforma'), H = require('../../http'), thermals = require('./thermals'), appsLib = require('./apps'), marcas = require('./marcas'), adb = require('./adb'), cables = require('./cable'), launcher = require('../../launcher'), abrirProtocolo = require('../spotify').abrirProtocolo, permisosWifi = require('../wifi/permisos');
 
 var PLAN_ALTO = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c';
 var APP_PROCS = { discord: 'Discord.exe', steam: 'steam.exe', spotify: 'Spotify.exe', valorant: 'VALORANT-Win64-Shipping.exe' };
@@ -137,7 +137,7 @@ function crear(ctx) {
     ajustes.setPower(null);
   }
   async function estadoPc(res) {
-    var total = os.totalmem(), free = os.freemem();
+    var mem = plataforma.LINUX ? plataforma.linux.memoria() : { total: os.totalmem(), libre: os.freemem() }, total = mem.total, free = mem.libre;
     var out = {
       ok: true, version: ctx.version, platform: process.platform, accesos: apps.version(), config: ctx.config.version(), bateria: ctx.bateria.version(),
       ram: { total: total, used: total - free, percent: Math.round((total - free) / total * 100) },
@@ -157,6 +157,7 @@ function crear(ctx) {
   async function energia(req, res) {
     var b = await H.leerJson(req, 2048), a = b ? b.action : null;
     if (a !== 'shutdown' && a !== 'restart' && a !== 'suspend') return json(res, 400, { error: 'bad_action' });
+    if (plataforma.LINUX) { a = await energiaLinux(a); return a ? json(res, 500, { error: 'power_failed', reason: TX.t('El sistema no lo permitió') }) : json(res, 200, { ok: true }); }
     if (process.platform !== 'win32') return json(res, 503, { error: 'unsupported' });
     if (a === 'suspend') { var r = await apps.launch({ type: 'accion', accion: 'suspender' }); return json(res, r.status, r.body); }   // igual que su acceso
     json(res, 200, { ok: true }); // primero la respuesta: la tablet no queda esperando
@@ -169,8 +170,26 @@ function crear(ctx) {
     });
   }
 
+  // En Linux: primero las pantallas y después la orden, también desde su acceso. El aviso que le llega a la app de la PC no las apaga de nuevo.
+  // Cumple con '' o con lo que dijo el sistema si no dejó (otra persona con la sesión abierta, un programa que lo frena): ahí se prenden otra vez.
+  var yendo = null;   // otro pedido de suspender mientras tanto no suma nada
+  function energiaLinux(a) {
+    if (a === 'suspend' && yendo) return yendo;
+    var p = new Promise(function (ok) {
+      function dar() {
+        plataforma.linux.energia(a).then(function (e) {
+          if (e) { log('Energía: ' + e); clearTimeout(sinAviso); apagadas = 0; usb.despertar(a !== 'suspend' || ctx.config.get().pantallas); }
+          ok(e);
+        });
+      }
+      if (a === 'suspend') antesDeSuspender(dar); else usb.dormir(function () { apagadas = Date.now(); dar(); });
+    });
+    if (a === 'suspend') { yendo = p; p.then(function () { yendo = null; }); }
+    return p;
+  }
+
   // ---------- Accesos directos (apps/apps.json) ----------
-  var apps = appsLib.create({ file: path.join(ctx.cfg.APPS, 'apps.json'), dir: path.join(ctx.cfg.APPS, 'iconos'), log: log, antesDeSuspender: antesDeSuspender });
+  var apps = appsLib.create({ pulsar: function (c) { return ctx.control.pulsar(c); }, file: path.join(ctx.cfg.APPS, 'apps.json'), dir: path.join(ctx.cfg.APPS, 'iconos'), log: log, antesDeSuspender: antesDeSuspender, suspender: function () { return energiaLinux('suspend'); } });
   ctx.figura = apps.figura;   // los avisos (modules/medios) usan los mismos íconos que los accesos
   async function iconoApp(req, res, u) {
     var r = await apps.icon(String(u.searchParams.get('id') || ''));
@@ -228,6 +247,7 @@ function crear(ctx) {
     if (w && ent.type === 'accion' && ent.accion === 'suspender' && !w.d.energia) return json(res, 403, { error: 'wifi', reason: permisosWifi.MOTIVO.energia });
     if (ent.type !== 'builtin') { var lr = await apps.launch(ent, b.frente === true); return json(res, lr.status, lr.body); }
     if (!APP_PROCS[app]) return json(res, 400, { error: 'bad_app' });
+    if (plataforma.LINUX) { var ir = await apps.launch(ent, b.frente === true); return json(res, ir.status, ir.body); }
     if (process.platform !== 'win32') return json(res, 503, { error: 'unsupported' });
     if (await procesoAbierto(APP_PROCS[app])) return json(res, 200, { ok: true, already: true });
     if (app === 'valorant') {

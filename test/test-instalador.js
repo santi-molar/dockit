@@ -22,6 +22,9 @@ function enInicio() { return cp.spawnSync('reg.exe', ['query', CLAVE + '\\Run', 
   var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dockit-inst-')), inst = path.join(dir, 'Dockit ñandú'), datos = path.join(dir, 'datos'), exe = path.join(inst, P.nombre + '.exe'), sil = ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'];
   var puerto = testSrv.guard(await testSrv.freePort()), env = {}, k, r, j, gh, falso, sha = '', setup = path.join(dir, P.nombre + '-Setup-' + NUEVA + '.exe'), base = 'http://127.0.0.1:' + puerto;
   function api(m, u, b) { return fetch(base + '/api/instalacion' + u, { method: m, headers: { 'X-Dockit': '1' }, body: b ? JSON.stringify(b) : undefined }).then(function (x) { return x.json(); }, function () { return null; }); }
+  // Lo de la persona, para ver que la actualización lo deja igual: configuración, accesos, notas, fotos y WiFi (con su certificado).
+  function pedir(u, b) { return fetch(base + u, { method: b ? 'POST' : 'GET', headers: { 'X-Dockit': '1' }, body: Buffer.isBuffer(b) ? b : b && JSON.stringify(b) }).then(function (x) { return x.json(); }); }
+  async function suyo() { var w = ['wifi.json', 'wifi-certificado.json'].map(function (f) { return fs.readFileSync(path.join(datos, f), 'utf8'); }), l = []; for (var u of ['/api/config', '/api/interfaz', '/api/apps', '/api/notas']) l.push(await pedir(u)); delete l[0].version; return JSON.stringify([l, w, fs.readdirSync(path.join(datos, 'fotos'))]); }
   function fase(f, ms) { return hasta(async function () { var x = await api('GET', ''); return x && x.actualizaciones && x.actualizaciones.fase === f && x; }, ms); }
   try {
     r = await ps('app/compilar.ps1');
@@ -37,7 +40,7 @@ function enInicio() { return cp.spawnSync('reg.exe', ['query', CLAVE + '\\Run', 
     await new Promise(function (si) { gh.listen(0, '127.0.0.1', si); });
     for (k in process.env) if (k.indexOf('DOCKIT_') !== 0 && k.indexOf('SPOTIFY_') !== 0) env[k] = process.env[k];
     Object.assign(env, { DOCKIT_PORT: String(puerto), DOCKIT_DATA_DIR: datos, DOCKIT_CLAUDE_DIR: path.join(dir, 'claude'), DOCKIT_LANG: 'es', DOCKIT_WARM: '0', DOCKIT_ADB: '0', DOCKIT_THERMALS: 'off', DOCKIT_MEDIA: 'off', DOCKIT_NOTIFICATIONS: 'off', DOCKIT_RUN_BASE: CLAVE,
-      DOCKIT_GITHUB_BASE: 'http://127.0.0.1:' + gh.address().port, DOCKIT_GITHUB_ESPERA: '1000' });
+      DOCKIT_GITHUB_BASE: 'http://127.0.0.1:' + gh.address().port, DOCKIT_GITHUB_ESPERA: '1000', DOCKIT_WIFI_HOST: '127.0.0.1', DOCKIT_WIFI_PORT: String(testSrv.guard(await testSrv.freePort())) });
 
     r = await correr(path.join(dir, P.nombre + '-Setup-' + VIEJA + '.exe'), sil.concat('/TASKS=inicio', '/DIR=' + inst), env);
     t('instala sin administrador', r.codigo === 0 && fs.existsSync(exe) && fs.existsSync(path.join(inst, 'node', 'node.exe')) && fs.existsSync(path.join(inst, 'adb', 'adb.exe')), String(r.codigo));
@@ -77,6 +80,14 @@ function enInicio() { return cp.spawnSync('reg.exe', ['query', CLAVE + '\\Run', 
     r = await correr(path.join(dir, P.nombre + '-Setup-' + VIEJA + '.exe'), sil.concat('/ACTUALIZAR=1', '/DIR=' + inst), env);
     t('y se puede volver a instalar', r.codigo === 0 && !fs.existsSync(path.join(inst, 'anterior')) && await fase('hay', 20000), String(r.codigo));
 
+    await pedir('/api/notas', { id: 'a1', k: 'texto', c: 'rosa', s: 1, x: 20, y: 20, g: 0, z: 1, t: 'Comprar yerba' });
+    await pedir('/api/apps/save', { order: (await pedir('/api/apps')).apps.map(function (x) { return x.id; }), nuevos: [{ type: 'url', name: 'Mi sitio', url: 'http://127.0.0.1:9/' }] });
+    r = await pedir('/api/fotos/imagen', Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]));
+    await pedir('/api/config', { interfaz: Object.assign((await pedir('/api/config')).interfaz, { tema: 'lavanda', fotos: { l: [{ i: r.img, x: 50, y: 50 }], forma: 'cuadro', cada: 300 } }) });
+    await pedir('/api/wifi', { activo: true });
+    await hasta(function () { return fs.existsSync(path.join(datos, 'wifi-certificado.json')); }, 5000);
+    var antes = await suyo();
+
     // Un archivo que la versión nueva no trae, y un "adb" propio que quedó abierto (Node con otro nombre).
     fs.writeFileSync(path.join(inst, 'web', 'viejo.js'), '');
     fs.copyFileSync(process.execPath, path.join(inst, 'adb', 'adb.exe'));
@@ -84,6 +95,7 @@ function enInicio() { return cp.spawnSync('reg.exe', ['query', CLAVE + '\\Run', 
     await api('POST', '/buscar'); await api('POST', '/actualizar');
     j = await hasta(async function () { var x = await api('GET', ''); return x && x.version === NUEVA && x; }, 60000);
     t('se actualiza y se vuelve a abrir sola', j, JSON.stringify(await api('GET', '')));
+    r = await suyo(); t('con todo lo de la persona: accesos, notas, fotos, tema y WiFi', r === antes && /Comprar yerba/.test(r) && /Mi sitio/.test(r) && /BEGIN/.test(r) && fs.readdirSync(path.join(datos, 'fotos')).length === 1, antes + '\n' + r);
     t('y tiene para contar las novedades de la nueva', j && j.novedades.join() === N.versiones[0].v, JSON.stringify(j && j.novedades));
     t('cierra su adb y lo reemplaza', falso.exitCode !== null || falso.signalCode !== null ? fs.statSync(path.join(inst, 'adb', 'adb.exe')).size < 2e7 : false);
     t('no deja archivos de la versión anterior', !fs.existsSync(path.join(inst, 'web', 'viejo.js')) && fs.existsSync(path.join(inst, 'web', 'index.html')));

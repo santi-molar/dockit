@@ -137,7 +137,7 @@
   SK.hsl = function (h, s, l) { return 'hsl(' + Math.round(h) + ',' + (s * 100).toFixed(1) + '%,' + (l * 100).toFixed(1) + '%)'; };
 
   // Atajo de teclado para mostrar: ['ctrl','shift','f9'] → 'Ctrl + Shift + F9'.
-  var TECLA_TXT = { ctrl: 'Ctrl', alt: 'Alt', shift: 'Shift', win: 'Win', esc: 'Esc', espacio: SK.t('Espacio'), retroceso: SK.t('Retroceso'), inicio: SK.t('Inicio'), fin: SK.t('Fin'),
+  var TECLA_TXT = { ctrl: 'Ctrl', alt: 'Alt', shift: 'Shift', win: SK.enLinux ? 'Super' : 'Win', esc: 'Esc', espacio: SK.t('Espacio'), retroceso: SK.t('Retroceso'), inicio: SK.t('Inicio'), fin: SK.t('Fin'),
     arriba: SK.t('Arriba'), abajo: SK.t('Abajo'), izquierda: SK.t('Izquierda'), derecha: SK.t('Derecha'), pausa: SK.t('Pausa'), reproducir: SK.t('Reproducir'),
     siguiente: SK.t('Siguiente'), anterior: SK.t('Anterior'), silencio: SK.t('Silencio'), supr: SK.t('Supr'), repag: SK.t('RePág'), avpag: SK.t('AvPág'), imppant: SK.t('ImpPant'), 'vol+': 'Vol +', 'vol-': 'Vol −' };
   SK.atajo = function (l) {

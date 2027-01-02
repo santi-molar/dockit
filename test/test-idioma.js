@@ -85,7 +85,7 @@ function web() {
 
 function servidor() {
   var en = JSON.parse(leer('server/idiomas/en.json')), faltan = [], fuentes = '';
-  archivos('server', /\.(js|cs)$/).forEach(function (f) {
+  archivos('server', /\.(js|cs)$/).concat(archivos('linux/src', /\.rs$/)).forEach(function (f) {
     var s = leer(f); fuentes += s;
     if (!/\.js$/.test(f)) return;
     textos(s).forEach(function (x) {
@@ -96,6 +96,16 @@ function servidor() {
   // Con las barras escapadas como en el código. «Proceso {0}» lo arma idioma.js a partir de «Proceso 123».
   var sobran = Object.keys(en).filter(function (k) { return fuentes.indexOf(k.replace(/\\/g, '\\\\')) < 0; });
   t('servidor: ninguna traducción sobra', !sobran.length, sobran.join(' | '));
+  // Los que en Linux son otros: siguen existiendo, están en los dos idiomas y ninguno nombra a Windows. pc: los de /pc.
+  function linux(nombre, L, todos) {
+    var m = ['es', 'en'].reduce(function (a, id) { return a.concat(Object.keys(L[id]).filter(function (k) { return !tiene(todos, k) || !tiene(L.es, k) || !tiene(L.en, k) || huecos(k) !== huecos(L[id][k]) || /Windows|\bWin\b|\.exe\b/.test(L[id][k]) || (id === 'en' && ESPANOL.test(L.en[k])); })); }, []);
+    t(nombre + ': los textos de Linux están en los dos idiomas', !m.length, m.join(' | '));
+  }
+  linux('servidor', JSON.parse(leer('server/idiomas/linux.json')), en);
+  var w = { SK: {} }; vm.runInNewContext(leer('web/idiomas/pc-linux.js'), { window: w, navigator: { userAgent: 'X11; Linux x86_64' } }); linux('/pc', w.SK.enLinux, diccionario('web/idiomas/pc-en.js'));
+  t('/pc: en Linux dice que es una beta', w.SK.beta === true);
+  w = { SK: {} }; vm.runInNewContext(leer('web/idiomas/pc-linux.js'), { window: w, navigator: { userAgent: 'Windows NT 10.0' } }); t('/pc: en Windows, los de siempre', !w.SK.enLinux);
+  t('/pc: en Windows no dice «beta»', !w.SK.beta);
   var rotos = Object.keys(en).filter(function (k) { return huecos(k) !== huecos(en[k]) || ESPANOL.test(en[k]); });
   t('servidor: las traducciones conservan los {0} y no quedó español', !rotos.length, rotos.join(' | '));
 }
@@ -123,7 +133,7 @@ async function conServidor() {
   try {
     await abrir({ DOCKIT_LANG: '' });
     var r = await call('GET', '/api/config');
-    t('de fábrica: automático, el de Windows', r.j.idioma === 'auto' && /^(es|en)$/.test(r.j.idiomaEnUso));
+    t('de fábrica: automático, el del sistema', r.j.idioma === 'auto' && /^(es|en)$/.test(r.j.idiomaEnUso));
     r = await call('POST', '/api/config', { idioma: 'fr' }); t('un idioma que no existe → 400', r.s === 400 && r.j.error === 'bad_language');
     r = await call('POST', '/api/config', { idioma: 'es' }); t('elegir español', r.s === 200 && r.j.idioma === 'es' && r.j.idiomaEnUso === 'es');
     r = await call('POST', '/api/config', { idioma: 'en' }); t('elegir inglés', r.s === 200 && r.j.idiomaEnUso === 'en');

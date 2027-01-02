@@ -1,0 +1,25 @@
+[Desktop Entry]
+Type=Application
+Name=@NOMBRE@
+GenericName=Dashboard for your devices
+GenericName[es]=Tablero para tus dispositivos
+Comment=Turn an old tablet or phone into a dashboard for your PC
+Comment[es]=Convierte una tablet o un celular viejo en un tablero de tu PC
+Exec=@N@
+Icon=@ID@
+Terminal=false
+StartupNotify=true
+SingleMainWindow=true
+Categories=Utility;
+Keywords=tablet;phone;dashboard;remote;celular;tablero;control;
+Actions=nota;salir;
+
+[Desktop Action nota]
+Name=Quick note
+Name[es]=Nota rápida
+Exec=@N@ --nota
+
+[Desktop Action salir]
+Name=Quit
+Name[es]=Salir
+Exec=@N@ --salir

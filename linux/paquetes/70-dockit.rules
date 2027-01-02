@@ -1,0 +1,4 @@
+# Dockit: leer la batería de los auriculares y mouse con receptor USB. Solo para quien está usando la PC (uaccess).
+# Mouse con receptor CompX (ATK, VXE)
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", TAG+="uaccess"
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", TAG+="uaccess"

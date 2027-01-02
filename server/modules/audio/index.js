@@ -2,9 +2,9 @@
 // Mezclador de audio de Windows (ayudante mixer.ps1 vía mixer.js).
 // Corrección (AUDITORIA.md §2.3): las salidas de audio quedan bajo /api/mixer/devices y /api/mixer/default,
 // la ruta que pedía el frontend viejo (el servidor viejo las tenía en /api/audio/*, por eso nunca aparecía la salida).
-var H = require('../../http'), mixer = require('./mixer');
+var H = require('../../http'), mixer = require('./mixer'), plataforma = require('../../plataforma');
 
-var CLAVE = /^[^\u0000-\u001f"\\]{1,80}$/, DISPOSITIVO = /^\{[0-9A-Fa-f.\-]+\}\.\{[0-9A-Fa-f\-]+\}$/;
+var CLAVE = /^[^\u0000-\u001f"\\]{1,80}$/, DISPOSITIVO = plataforma.LINUX ? /^[\w.:+@~{}\-]{3,200}$/ : /^\{[0-9A-Fa-f.\-]+\}\.\{[0-9A-Fa-f\-]+\}$/;
 
 function crear() {
   var json = H.json, LISTA = { t: 0, body: null };
